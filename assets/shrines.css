@@ -404,7 +404,10 @@ body:not(.entered) .hud-index, body:not(.entered) #shrine-layer, body:not(.enter
   .hud-index h2::after { content: "+"; color: var(--ice); margin-left: 4px; }
   .hud-index.open h2 { margin-bottom: 10px; }
   .hud-index.open h2::after { content: "–"; }
-  .hud-index:not(.open) #index-list, .hud-index:not(.open) .radio-btn { display: none; }
+  .hud-index:not(.open) #index-list { display: none; }
+  /* the Aether radio stays visible under the folded index, as its own entry */
+  .hud-index:not(.open) .radio-btn { margin-top: 14px; }
+  .hud-index:not(.open) .radio-btn .r-sub { display: none; }   /* room for the atmosphere switch beside it */
   .hud-index::before { height: 40vh; }
   .hud-atmo { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   #panel { max-height: 60vh; }
