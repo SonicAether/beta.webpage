@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202611291752";
+import { SHRINES } from "./shrines-data.js?v=202611291934";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -1107,7 +1107,8 @@ const hasScan = (idx) => idx >= 0 && SHRINES[idx].scan !== false;
 function showLinks() {
   const atStop = mode === "europe" && stopIdx >= 0 && !busy && hasScan(stopIdx);
   scanBtn.hidden = !(atStop || mode === "detail");
-  scanBtn.textContent = mode === "detail" ? "← Back to the overview map" : "Detailed LIDAR view ↓";
+  scanBtn.innerHTML = mode === "detail" ? '<span class="lbl-long">← Back to the overview map</span><span class="lbl-short">← Map</span>'
+    : '<span class="lbl-long">Detailed LIDAR view ↓</span><span class="lbl-short">LIDAR view ↓</span>';
   scanLink.hidden = !atStop;
   backBtn.hidden = mode !== "detail";
 }
@@ -1342,7 +1343,24 @@ function renderMini(dt) {
   euGroup.visible = true; detGroup.visible = false;
   uniforms.uPx.value = px;
 }
-panel.querySelector(".player").after(scanBtn);
+// below the player: on phones three small buttons (the prayer, the recording's data, the scan);
+// prayer and data open as a sheet over the player. On wide screens only the scan button shows.
+const actions = document.createElement("div");
+actions.className = "p-actions";
+actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="info">Recording info</button>`;
+actions.appendChild(scanBtn);
+panel.querySelector(".player").after(actions);
+const sheetClose = document.createElement("button");
+sheetClose.type = "button"; sheetClose.className = "sheet-close u"; sheetClose.textContent = "Close ×";
+panel.querySelector(".p-scroll").prepend(sheetClose);
+function openSheet(which) {
+  panel.classList.toggle("sheet-prayer", which === "prayer");
+  panel.classList.toggle("sheet-info", which === "info");
+  actions.querySelectorAll(".p-tab").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.sheet === which)));
+  if (which) { panel.querySelector(".p-scroll").scrollTop = 0; panel.scrollTop = 0; }
+}
+actions.querySelectorAll(".p-tab").forEach((b) => b.addEventListener("click", () => openSheet(panel.classList.contains("sheet-" + b.dataset.sheet) ? null : b.dataset.sheet)));
+sheetClose.addEventListener("click", () => openSheet(null));
 shrineLayer.appendChild(scanLink);
 
 
