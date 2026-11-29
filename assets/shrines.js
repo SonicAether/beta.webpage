@@ -881,7 +881,7 @@ function buildDetail(idx, img) {
   placeInScan(idx);
 }
 /* the way inside a scan: it comes in from the side of the previous station, passes every shrine on
-   this ground in their order, and leaves towards the next one. It is found like a footpath: around
+   this ground in their order, and leaves towards the next one, always from edge to edge. It is found like a footpath: around
    the water, the cheapest course across the ground, made to wander by a gentle field of costs. */
 const scanWayMat = new THREE.MeshBasicMaterial({ color: 0x9ad8ea, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
 function bearing(a, b) {   // direction from shrine a to shrine b on the scan (x east, z south)
@@ -917,11 +917,29 @@ function buildScanWay(idx, img) {
     for (let k = t; k > 0; k--) { const x = Math.round(x0 + dir[0] * k), y = Math.round(y0 + dir[1] * k); if (cost[y * GW + x] < 40) return [x, y]; }
     return [Math.round(x0 + dir[0] * t), Math.round(y0 + dir[1] * t)];
   };
-  const stops = [];
-  if (ground[0] > 0) stops.push(edge(ground[0], bearing(ground[0], ground[0] - 1)));
+  // the way always runs from edge to edge: at the start of the way it comes from the side away from
+  // the next station, at its end it goes on, away from the previous one
+  const first = ground[0], last = ground[ground.length - 1], N = SHRINES.length;
+  const back = (d) => [-d[0], -d[1]];
+  const inDir = first > 0 ? bearing(first, first - 1) : last < N - 1 ? back(bearing(first, last + 1)) : [0, 1];
+  const outDir = last < N - 1 ? bearing(last, last + 1) : first > 0 ? back(bearing(last, first - 1)) : [0, -1];
+  // if the edge in that direction lies across the water, turn the direction step by step until the way
+  // can reach a real edge of the map over dry ground
+  const toEdge = (from, dir) => {
+    const [x0, y0] = toCell(spotIn(from));
+    let best = null, bd = -1;
+    for (const a of [0, 25, -25, 50, -50, 75, -75, 100, -100, 130, -130]) {
+      const r = (a * Math.PI) / 180, d = [dir[0] * Math.cos(r) - dir[1] * Math.sin(r), dir[0] * Math.sin(r) + dir[1] * Math.cos(r)];
+      const p = edge(from, d), dist = Math.hypot(p[0] - x0, p[1] - y0);
+      const atRim = p[0] <= 3 || p[1] <= 3 || p[0] >= GW - 4 || p[1] >= GH - 4;
+      if (atRim) return p;
+      if (dist > bd) { bd = dist; best = p; }
+    }
+    return best;
+  };
+  const stops = [toEdge(first, inDir)];
   for (const i of ground) stops.push(toCell(spotIn(i)));
-  const last = ground[ground.length - 1];
-  if (last < SHRINES.length - 1) stops.push(edge(last, bearing(last, last + 1)));
+  stops.push(toEdge(last, outDir));
   // A* between consecutive stops
   const find = (a, b) => {
     const N = GW * GH, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
