@@ -515,3 +515,23 @@ body.listening #pilgrim { opacity: 1; }   /* the pilgrimage line stays clear whi
 #p-pil .p-pil-ctl { margin-left: auto; display: flex; gap: 16px; }
 #p-pil button { font-size: 9px; letter-spacing: .2em; color: var(--dim); padding: 2px; transition: color .3s; }
 #p-pil button:hover { color: var(--ice); }
+
+/* the panel can fold to its name and the player, so the land shows (a click on − / + or on the name) */
+.p-btns { display: flex; gap: 2px; flex: none; }
+#p-min { width: 28px; height: 28px; position: relative; color: var(--dim); }
+#p-min::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px; background: currentColor; }
+#p-min::after { content: ""; position: absolute; top: 8px; bottom: 8px; left: 50%; width: 1px; background: currentColor; transform: scaleY(0); transition: transform .3s; }
+#p-min:hover, #close:hover { color: var(--ice); }
+body.panel-min #p-min::after { transform: none; }
+body.panel-min #panel { bottom: auto; max-height: none; flex-direction: row; flex-wrap: wrap; align-items: center; }
+body.panel-min #panel #p-pil { flex-basis: 100%; }
+body.panel-min #panel .p-head { flex: 1 1 0; min-width: 0; order: 2; padding: 12px 16px 12px 0; align-items: center; }
+body.panel-min #panel .p-head h1 { font-size: var(--s-2); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+body.panel-min #panel .player { order: 1; padding: 10px 14px 10px 16px; border: 0; }
+body.panel-min #panel .player-row { gap: 10px; }
+body.panel-min #panel #play { width: 40px; height: 40px; }
+body.panel-min #panel .clock .now { font-size: 20px; }
+body.panel-min #panel .clock .meta { display: none; }
+body.panel-min #panel .region, body.panel-min #panel .spectro-wrap, body.panel-min #panel #seek, body.panel-min #panel .seek-meta,
+body.panel-min #panel .p-note, body.panel-min #panel .p-scroll { display: none !important; }
+@media (max-width: 720px) { body.panel-min #panel { top: auto; bottom: 0; } }
