@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202611291645";
+import { SHRINES } from "./shrines-data.js?v=202611291702";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -1190,7 +1190,8 @@ const panel = $("#panel");
 const audio = $("#audio");
 let current = -1;
 
-function openShrine(idx, direct) {
+function openShrine(idx, direct, fromPilgrimage) {
+  if (PIL.on && !fromPilgrimage) { if (idx !== current) { player.unlock(); pilgrimJump(idx); } return; }
   if (busy || (mode === "detail" && idx === detIdx)) return;
   if ((MINI.on || !miniBox.hidden) && !(direct && MINI.on && terrainOf(MINI.idx) === terrainOf(idx))) closeMini();
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
@@ -1240,6 +1241,7 @@ function openShrine(idx, direct) {
 
 // closing a shrine leads back up to Europe
 function closePanel() {
+  if (PIL.on) { setPanelMin(true); return; }   // the pilgrimage goes on: the panel only folds
   if (busy) return;
   closeMini();
   player.pause();
@@ -1968,24 +1970,24 @@ const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasS
 // the next recording on the same ground takes its place in the open window
 async function arrive(i, tok, direct) {
   const keep = MINI.on && mode === "europe" && terrainOf(MINI.idx) === terrainOf(i) && hasScan(i);
-  openShrine(i, direct || keep); await idle(tok);
+  openShrine(i, direct || keep, true); await idle(tok);
   if (tok !== PIL.token) return;
   if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = `${SHRINES[i].id} · ${SHRINES[i].name}`; return; }
   if (mode === "europe" && hasScan(i)) await openMini();
 }
-async function pilgrimage() {
+async function pilgrimage(from = 0) {
   const tok = ++PIL.token; PIL.on = true; let arrivedByWay = false;
-  document.body.classList.add("pilgrim");
+  document.body.classList.add("pilgrim"); pilBtnLabel();
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
-  if (current !== 0) player.load(SHRINES[0]);
+  if (current !== from || !player.isPlaying()) player.load(SHRINES[from]);
   player.unlock();                                           // still inside the click: playback may start later on its own
   await idle(tok);
-  if (mode === "detail" && !sameGround(detIdx, 0)) { await leaveScan(false); await idle(tok); }
-  for (let i = 0; i < SHRINES.length && tok === PIL.token; i++) {
+  if (mode === "detail" && !sameGround(detIdx, from)) { await leaveScan(false); await idle(tok); }
+  for (let i = from; i < SHRINES.length && tok === PIL.token; i++) {
     PIL.i = i;
     const s = SHRINES[i];
     pilStrip(`station ${i + 1} of ${SHRINES.length} · ${fmtKm(WAY.at[i] || 0)}`); pilHud.hidden = true;
-    await arrive(i, tok, i > 0 && arrivedByWay); if (tok !== PIL.token) break;
+    await arrive(i, tok, i > from && arrivedByWay); if (tok !== PIL.token) break;
     arrivedByWay = false;
     await listenThrough(tok); if (tok !== PIL.token) break;
     if (i === SHRINES.length - 1) break;
@@ -2015,12 +2017,25 @@ function endPilgrimage() {
   if (!PIL.on) return;
   PIL.on = false; PIL.token++;
   if (PIL.skip) PIL.skip();
-  document.body.classList.remove("pilgrim"); pilHud.hidden = true; $("#p-pil").hidden = true;
+  document.body.classList.remove("pilgrim"); pilHud.hidden = true; $("#p-pil").hidden = true; pilBtnLabel();
   aetherOut(3); player.fade(1, 0.5);
   markWay(-1);
   controls.enabled = true;
 }
-pilBtn.addEventListener("click", () => { if (!busy && !journey) pilgrimage(); });
+// the button at the top of the index begins the pilgrimage, and stops it
+function pilBtnLabel() {
+  pilBtn.querySelector(".u").textContent = PIL.on ? "Stop pilgrimage" : "Begin pilgrimage";
+  pilBtn.querySelector(".r-sub").textContent = PIL.on ? "the way ends here" : "all shrines in the order of the way";
+  pilBtn.setAttribute("aria-pressed", String(PIL.on));
+}
+pilBtn.addEventListener("click", () => { if (PIL.on) endPilgrimage(); else if (!busy && !journey) pilgrimage(); });
+// a shrine chosen during the pilgrimage: the pilgrimage goes on from there
+function pilgrimJump(idx) {
+  aetherOut(2);
+  if (journey) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); }
+  busy = false; flight = null;
+  pilgrimage(idx);
+}
 // Next: on to the following station; its recording starts on arrival (the click allows playback)
 document.querySelectorAll(".pil-end").forEach((b) => b.addEventListener("click", endPilgrimage));
 document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click", () => {
@@ -2028,10 +2043,8 @@ document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click"
   if (PIL.skip) { const skip = PIL.skip; PIL.skip = null; player.fade(0, 2.5); setTimeout(() => { player.pause(); skip(); }, 2500); }
   else if (journey) journey.start -= journey.dur;
 }));
-// any other choice ends the pilgrimage
-document.addEventListener("click", (e) => {
-  if (PIL.on && e.isTrusted && e.target.closest("#index-list, #shrine-layer, #close, #back, #scan-btn, #radio-btn, #next-shrine")) endPilgrimage();
-}, true);
+// everything else (another view, the overview, the miniature, full screen) leaves the pilgrimage running;
+// only "Stop pilgrimage" ends it
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.1);
