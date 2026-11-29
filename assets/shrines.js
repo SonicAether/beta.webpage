@@ -1410,6 +1410,7 @@ const player = (() => {
     if (corsOK && !mediaNode) {
       mediaNode = ctx.createMediaElementSource(audio);
       mediaNode.connect(analyser);
+      clearInterval(fadeTimer); audio.volume = 1;   // from now on the graph carries volume and fades
     }
   }
 
@@ -1575,8 +1576,9 @@ const player = (() => {
     ensureCtx();
     const t = ctx.currentTime;
     fader.gain.cancelScheduledValues(t); fader.gain.setValueAtTime(fader.gain.value, t); fader.gain.linearRampToValueAtTime(to, t + Math.max(0.01, sec));
-    if (mode === "file" && !mediaNode) {
-      clearInterval(fadeTimer);
+    clearInterval(fadeTimer);
+    if (mediaNode) audio.volume = 1;   // routed through the audio graph: the fader alone sets the level
+    else if (mode === "file") {
       const from = audio.volume, end = +ui.vol.value * to, t0 = performance.now();
       fadeTimer = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000 || 1)); audio.volume = from + (end - from) * k; if (k >= 1) clearInterval(fadeTimer); }, 50);
     }
