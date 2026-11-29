@@ -567,3 +567,4 @@ body.panel-min #panel .p-note, body.panel-min #panel .p-scroll { display: none !
   #mini-view { aspect-ratio: auto; height: calc(100vh - 400px); min-height: 160px; }   /* the panel folds while it is open */
 }
 body.mini-open .scan-link { display: none !important; }   /* the miniature is open: no second way into it */
+body.listening .shrine.sib { opacity: .7; }   /* another recording on this ground stays findable while one plays */
