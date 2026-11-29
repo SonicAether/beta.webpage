@@ -507,3 +507,11 @@ body.pilgrim .pilgrim-btn { opacity: .35; pointer-events: none; }
 /* during the journey only the land, the way and the line at the top */
 body.journey .hud-index, body.journey .hud-atmo, body.journey .hud-readout { opacity: 0 !important; pointer-events: none; }
 body.listening #pilgrim { opacity: 1; }   /* the pilgrimage line stays clear while a recording plays */
+/* the pilgrimage inside the player's panel: one quiet line above the shrine's name */
+#p-pil { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 20px 10px; border-bottom: 1px solid var(--line);
+  font-size: 9px; letter-spacing: .18em; color: var(--dim); }
+#p-pil[hidden] { display: none; }
+#p-pil .p-pil-k { color: var(--ice); letter-spacing: .26em; }
+#p-pil .p-pil-ctl { margin-left: auto; display: flex; gap: 16px; }
+#p-pil button { font-size: 9px; letter-spacing: .2em; color: var(--dim); padding: 2px; transition: color .3s; }
+#p-pil button:hover { color: var(--ice); }
