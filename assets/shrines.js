@@ -1100,7 +1100,7 @@ async function flyToStop(idx) {
 }
 
 // step two: into the scan
-async function enterScan() {
+async function enterScan(from) {
   if (busy || mode !== "europe" || stopIdx < 0) return;
   busy = true; showLinks();
   if (!hasScan(stopIdx)) { busy = false; showLinks(); return; }
@@ -1114,6 +1114,7 @@ async function enterScan() {
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
     controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view));
+    if (from) { controls.target.copy(from.t); camera.position.copy(from.p); }   // the view of the miniature, now on the whole screen
     document.body.classList.add("detail");
     // the scan assembles point by point where it lies; the camera does not move
     setEuForm(0); setDetForm(0);
@@ -1167,6 +1168,7 @@ let current = -1;
 
 function openShrine(idx, direct) {
   if (busy || (mode === "detail" && idx === detIdx)) return;
+  if (MINI.on || !miniBox.hidden) closeMini();
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
   if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) enterScan(); return; }
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
@@ -1214,6 +1216,7 @@ function openShrine(idx, direct) {
 // closing a shrine leads back up to Europe
 function closePanel() {
   if (busy) return;
+  closeMini();
   player.pause();
   panel.classList.remove("open");
   document.body.classList.remove("has-panel", "listening");
@@ -1226,8 +1229,92 @@ function closePanel() {
 }
 $("#close").addEventListener("click", closePanel);
 backBtn.addEventListener("click", () => leaveScan(false));
-scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : enterScan()));
-scanLink.addEventListener("click", enterScan);
+scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : openMini()));
+scanLink.addEventListener("click", () => openMini());
+
+/* ───────────── the scan in miniature ─────────────
+   "Detailed LIDAR view" first opens the scan small, in a window over the map; it turns slowly and
+   can be turned by dragging. "Full screen" then descends into it. Drawn by the same renderer, then
+   copied into the window's own canvas. */
+const MINI = { on: false, idx: -1, wasMin: null, cam: new THREE.PerspectiveCamera(40, 1.6, 0.5, 9000), t: new THREE.Vector3(), r: 1, a: 0, e: 0.5, drag: null, tok: 0 };
+const miniBox = $("#mini"), miniView = $("#mini-view"), miniCv = $("#mini-cv"), miniCtx = miniCv.getContext("2d");
+async function openMini() {
+  if (busy || mode !== "europe" || stopIdx < 0 || !hasScan(stopIdx)) return;
+  if (MINI.on && MINI.idx === stopIdx) return;
+  const idx = stopIdx, tok = ++MINI.tok, sc = scanOf(idx);
+  miniBox.hidden = false; requestAnimationFrame(() => miniBox.classList.add("open"));
+  document.body.classList.add("mini-open");
+  // phones: the panel folds to make room, and opens again with the miniature's close
+  if (innerWidth <= 720 && MINI.wasMin == null) { MINI.wasMin = document.body.classList.contains("panel-min"); setPanelMin(true); }
+  $("#mini-title").textContent = `${SHRINES[idx].id} · ${SHRINES[idx].name}`;
+  $("#mini-src").innerHTML = linkSources(SHRINES[idx].source || "");
+  miniBox.classList.add("loading");
+  if (!(await sc.ready) || tok !== MINI.tok || mode !== "europe") return;
+  buildDetail(idx, sc.img);
+  detGroup.visible = false;
+  miniBox.classList.remove("loading");
+  MINI.on = true; MINI.idx = idx;
+  // the same first view as on the whole screen, as an orbit that can be turned
+  const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55), p = homeCam(vt, SHRINES[idx].view);
+  const d = p.clone().sub(vt);
+  MINI.t.copy(vt); MINI.r = d.length(); MINI.a = Math.atan2(d.x, d.z); MINI.e = Math.asin(Math.min(0.99, d.y / MINI.r));
+  setDetForm(0);
+  tween(SHRINES[idx].solid ? 2600 : 1500, (k) => tok === MINI.tok && setDetForm(k));
+}
+function closeMini() {
+  MINI.tok++;
+  if (MINI.on && mode === "europe") clearDetail();
+  MINI.on = false; MINI.idx = -1;
+  miniBox.classList.remove("open", "loading"); document.body.classList.remove("mini-open");
+  if (MINI.wasMin != null) { if (!MINI.wasMin) setPanelMin(false); MINI.wasMin = null; }
+  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
+}
+function miniPose() {
+  const ce = Math.cos(MINI.e);
+  return MINI.t.clone().add(new THREE.Vector3(Math.sin(MINI.a) * ce, Math.sin(MINI.e), Math.cos(MINI.a) * ce).multiplyScalar(MINI.r));
+}
+$("#mini-close").addEventListener("click", closeMini);
+$("#mini-full").addEventListener("click", () => {
+  if (!MINI.on) return;
+  const from = { p: miniPose(), t: MINI.t.clone() };
+  MINI.tok++; MINI.on = false; MINI.idx = -1;
+  miniBox.classList.remove("open"); document.body.classList.remove("mini-open");
+  MINI.wasMin = null;   // full screen: the panel stays folded, the land is the point now
+  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
+  enterScan(from);
+});
+// turning the miniature: drag sideways and up and down; the wheel moves closer
+miniView.addEventListener("pointerdown", (e) => { MINI.drag = { x: e.clientX, y: e.clientY, a: MINI.a, e: MINI.e }; miniView.setPointerCapture(e.pointerId); });
+miniView.addEventListener("pointermove", (e) => {
+  if (!MINI.drag) return;
+  MINI.a = MINI.drag.a - (e.clientX - MINI.drag.x) * 0.008;
+  MINI.e = Math.max(0.12, Math.min(1.45, MINI.drag.e + (e.clientY - MINI.drag.y) * 0.006));
+});
+miniView.addEventListener("pointerup", () => { MINI.drag = null; });
+miniView.addEventListener("pointercancel", () => { MINI.drag = null; });
+miniView.addEventListener("wheel", (e) => { e.preventDefault(); MINI.r = Math.max(40, Math.min(900, MINI.r * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+miniView.addEventListener("dblclick", () => $("#mini-full").click());
+function renderMini(dt) {
+  if (!MINI.on || !det || mode !== "europe") return;
+  const cr = renderer.domElement.getBoundingClientRect(), r = miniView.getBoundingClientRect();
+  const x = r.left - cr.left, y = cr.bottom - r.bottom, w = r.width, h = r.height;
+  if (w < 4 || h < 4) return;
+  if (!MINI.drag && !reduceMotion) MINI.a += dt * 0.06;
+  MINI.cam.aspect = w / h; MINI.cam.updateProjectionMatrix();
+  MINI.cam.position.copy(miniPose()); MINI.cam.lookAt(MINI.t);
+  const px = uniforms.uPx.value;
+  uniforms.uPx.value = px * Math.max(0.5, Math.min(1, (h / cr.height) * 1.5));   // finer points in the small picture
+  euGroup.visible = false; detGroup.visible = true;
+  renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h);
+  renderer.render(scene, MINI.cam);
+  // copied at once into the window's own canvas, which covers the map's labels beneath it
+  const pr = renderer.getPixelRatio(), cw = Math.round(w * pr), ch = Math.round(h * pr);
+  if (miniCv.width !== cw || miniCv.height !== ch) { miniCv.width = cw; miniCv.height = ch; }
+  miniCtx.drawImage(renderer.domElement, Math.round(x * pr), Math.round((cr.height - y - h) * pr), cw, ch, 0, 0, cw, ch);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
+  euGroup.visible = true; detGroup.visible = false;
+  uniforms.uPx.value = px;
+}
 panel.querySelector(".player").after(scanBtn);
 shrineLayer.appendChild(scanLink);
 
@@ -1931,6 +2018,7 @@ function loop() {
   uniforms.uTempOn.value += ((TEMP.on && mode === "europe" ? 1 : 0) - uniforms.uTempOn.value) * Math.min(1, dt * 1.2);
 
   renderer.render(scene, camera);
+  renderMini(dt);
   placeLabels();
   if (!panel.hidden) { player.render(); drawSpectro(); }
   stepScale();
@@ -2045,6 +2133,7 @@ window.SA_MAP = { radioAt, radioOff };
 /* ───────────── keyboard ───────────── */
 addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea")) return;
+  if (e.key === "Escape" && !miniBox.hidden) { closeMini(); return; }
   if (e.key === "Escape" && !panel.hidden) closePanel();
   if (e.code === "Space" && !panel.hidden && !e.target.matches("button")) { e.preventDefault(); player.toggle(); }
   if (/^[1-9]$/.test(e.key) && SHRINES[+e.key - 1]) openShrine(+e.key - 1);

@@ -535,3 +535,35 @@ body.panel-min #panel .clock .meta { display: none; }
 body.panel-min #panel .region, body.panel-min #panel .spectro-wrap, body.panel-min #panel #seek, body.panel-min #panel .seek-meta,
 body.panel-min #panel .p-note, body.panel-min #panel .p-scroll { display: none !important; }
 @media (max-width: 720px) { body.panel-min #panel { top: auto; bottom: 0; } }
+
+/* the scan in miniature: a window over the map; its middle is the canvas itself, drawn into from below */
+#mini { position: fixed; z-index: 12; top: calc(84px + env(safe-area-inset-top, 0px));
+  --mw: min(620px, calc(100vw - 600px)); width: var(--mw); left: max(96px, calc((100vw - 484px - var(--mw)) / 2));
+  display: flex; flex-direction: column; border: 1px solid var(--line); pointer-events: auto;
+  opacity: 0; transform: translateY(-8px); transition: opacity .45s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+#mini.open { opacity: 1; transform: none; }
+#mini[hidden] { display: none; }
+#mini .mini-head, #mini .mini-foot { background: var(--glass); backdrop-filter: blur(18px) saturate(0.6); -webkit-backdrop-filter: blur(18px) saturate(0.6); }
+#mini .mini-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); }
+#mini-title { font-size: 9px; letter-spacing: .2em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mini .mini-btns { display: flex; align-items: center; gap: 6px; flex: none; }
+#mini-full { font-size: 9px; letter-spacing: .2em; color: var(--ink); padding: 6px 10px; border: 1px solid var(--line); transition: border-color .3s, color .3s; }
+#mini-full:hover { color: var(--ice); border-color: var(--ice); }
+#mini-close { width: 26px; height: 26px; position: relative; color: var(--dim); }
+#mini-close::before, #mini-close::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 1px; background: currentColor; transform: rotate(45deg); }
+#mini-close::after { transform: rotate(-45deg); }
+#mini-close:hover { color: var(--ice); }
+#mini-view { position: relative; aspect-ratio: 16 / 10; cursor: grab; touch-action: none; background: var(--void); }
+#mini-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#mini-view:active { cursor: grabbing; }
+#mini .mini-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; letter-spacing: .22em; color: var(--faint); opacity: 0; transition: opacity .3s; }
+#mini.loading .mini-wait { opacity: 1; }
+#mini .mini-foot { padding: 6px 14px; font-size: 9px; letter-spacing: .06em; color: var(--faint); border-top: 1px solid var(--line); }
+#mini .mini-foot a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(169, 219, 232, .25); }
+@media (max-width: 1100px) { #mini { --mw: min(560px, calc(100vw - 520px)); } }
+@media (max-width: 900px) { #mini { --mw: calc(100vw - 520px); left: 22px; } }
+@media (max-width: 720px) {
+  #mini { --mw: auto; left: 10px; right: 10px; top: calc(146px + env(safe-area-inset-top, 0px)); }
+  #mini-view { aspect-ratio: auto; height: calc(100vh - 400px); min-height: 160px; }   /* the panel folds while it is open */
+}
+body.mini-open .scan-link { display: none !important; }   /* the miniature is open: no second way into it */

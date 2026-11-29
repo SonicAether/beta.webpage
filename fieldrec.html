@@ -89,6 +89,12 @@
   <button id="next-shrine" type="button" hidden></button>
 </div>
 
+<section id="mini" hidden aria-label="LIDAR scan, small view">
+  <div class="mini-head"><span id="mini-title" class="u"></span><span class="mini-btns"><button id="mini-full" type="button" class="u">Full screen ⤢</button><button id="mini-close" type="button" aria-label="Close the small view"></button></span></div>
+  <div id="mini-view"><canvas id="mini-cv" aria-hidden="true"></canvas><span class="mini-wait u">reading the scan…</span></div>
+  <div id="mini-src" class="mini-foot"></div>
+</section>
+
 <aside id="panel" hidden aria-labelledby="p-name">
   <div id="p-pil" class="u" hidden><span class="p-pil-k">Pilgrimage</span><span id="p-pil-txt"></span><span class="p-pil-ctl"><button type="button" class="pil-next">Next ›</button><button type="button" class="pil-end">End</button></span></div>
   <div class="p-head">
