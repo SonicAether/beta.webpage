@@ -563,6 +563,21 @@ const radioMark = document.createElement("div");
 radioMark.className = "shrine radio-mark off";
 radioMark.innerHTML = `<span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"></span>`;
 
+// the index names a shrine only once it has been visited (remembered in this browser)
+let found = new Set();
+try { found = new Set(JSON.parse(localStorage.getItem("shrines-found") || "[]")); } catch (e) {}
+function nameInIndex(li, s) {
+  const known = found.has(s.id), el = li.querySelector(".ix-name");
+  el.textContent = known ? s.name : "undiscovered";
+  li.classList.toggle("unknown", !known);
+  li.querySelector("button").setAttribute("aria-label", `${s.id}, ${known ? s.name : "undiscovered"}`);
+}
+function discover(idx) {
+  const s = SHRINES[idx]; if (found.has(s.id)) return;
+  found.add(s.id);
+  try { localStorage.setItem("shrines-found", JSON.stringify([...found])); } catch (e) {}
+  if (shrineObjs[idx]) nameInIndex(shrineObjs[idx].li, s);
+}
 function buildShrines() {
   const list = $("#index-list");
   $("#shrine-count").textContent = SHRINES.length;
@@ -577,7 +592,8 @@ function buildShrines() {
 
   SHRINES.forEach((s, idx) => {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button"><span>${s.id}</span>${s.name}</button>`;
+    li.innerHTML = `<button type="button"><span>${s.id}</span><em class="ix-name"></em></button>`;
+    nameInIndex(li, s);
     li.querySelector("button").addEventListener("click", () => openShrine(idx));
     li.addEventListener("pointerenter", () => hoverShrine(idx, true));
     li.addEventListener("pointerleave", () => hoverShrine(idx, false));
@@ -1212,7 +1228,8 @@ function openShrine(idx, direct) {
   for (const [dt, dd] of [["#d-rig-label", "#d-rig"], ["#d-temp-label", "#d-temp"], ["#d-weather-label", "#d-weather"], ["#d-wind-label", "#d-wind"]])
     $(dt).hidden = $(dd).hidden = !$(dd).textContent || $(dd).textContent === "—";
 
-  player.load(s);
+  if (!(PIL.on && player.current() === s && player.isPlaying())) player.load(s);
+  discover(idx);   // a pilgrimage may have started it on the way
   const wasHidden = panel.hidden;
   panel.hidden = false;
   if (wasHidden) sizeSpectro();
@@ -1331,7 +1348,7 @@ shrineLayer.appendChild(scanLink);
    (offline, blocked host) a quiet generated placeholder takes over so the
    interface stays testable. */
 const player = (() => {
-  let ctx, analyser, master, mediaNode, corsOK = false, mode = "file";
+  let ctx, analyser, master, fader, mediaNode, corsOK = false, mode = "file";
   let synth = null, synthStart = 0, synthOffset = 0, synthPlaying = false;
   const SYNTH_DUR = 360;
   let shrine = null, triedNoCors = false;
@@ -1353,7 +1370,8 @@ const player = (() => {
     analyser.smoothingTimeConstant = 0.6;
     master = ctx.createGain();
     master.gain.value = +ui.vol.value;
-    analyser.connect(master).connect(ctx.destination);
+    fader = ctx.createGain();            // fades in and out (the pilgrimage), apart from the volume
+    analyser.connect(fader).connect(master).connect(ctx.destination);
   }
 
   function load(s) {
@@ -1551,7 +1569,20 @@ const player = (() => {
     const p = audio.play(); if (p && p.catch) p.catch(() => {});
     if (!was) audio.pause();
   }
-  return { load, toggle, play, pause, render, level, spectrum, isPlaying, now, duration, unlock, hooks, get ctx() { return ctx; } };
+  // fade to a level over sec seconds (through the audio graph; without it, through the element's volume)
+  let fadeTimer = 0;
+  function fade(to, sec = 0) {
+    ensureCtx();
+    const t = ctx.currentTime;
+    fader.gain.cancelScheduledValues(t); fader.gain.setValueAtTime(fader.gain.value, t); fader.gain.linearRampToValueAtTime(to, t + Math.max(0.01, sec));
+    if (mode === "file" && !mediaNode) {
+      clearInterval(fadeTimer);
+      const from = audio.volume, end = +ui.vol.value * to, t0 = performance.now();
+      fadeTimer = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000 || 1)); audio.volume = from + (end - from) * k; if (k >= 1) clearInterval(fadeTimer); }, 50);
+    }
+  }
+  const current = () => shrine;
+  return { load, toggle, play, pause, render, level, spectrum, isPlaying, now, duration, unlock, hooks, fade, current, get ctx() { return ctx; } };
 })();
 
 /* spectrogram — a scrolling time/frequency image of what is playing */
@@ -1876,16 +1907,16 @@ function legPath(i) {
 }
 const smoother = (k) => k * k * k * (k * (k * 6 - 15) + 10);
 // one leg of the journey; resolves on arrival (or when the pilgrimage is stopped)
-function travel(i, tok) {
+function travel(i, tok, onNear) {
   const path = legPath(i);
-  if (!path || path.len < 0.5) return Promise.resolve();
+  if (!path || path.len < 0.5) { if (onNear) onNear(); return Promise.resolve(); }
   return new Promise((res) => {
     const dur = reduceMotion ? 1500 : Math.max(8, Math.min(48, 6 + 0.9 * Math.sqrt(path.km))) * 1000;
     const dist = Math.max(22, Math.min(44, 20 + path.len * 0.04));
     const p0 = camera.position.clone(), t0 = controls.target.clone();
     const heading = path.glide(Math.min(path.len, dist * 2)).sub(path.glide(0)).setY(0).normalize();
     document.body.classList.add("journey");
-    journey = { path, dur, dist, start: performance.now(), p0, t0, heading, tok, res, elev: 15 * Math.PI / 180 };
+    journey = { onNear, lead: Math.min(7000, dur * 0.6), path, dur, dist, start: performance.now(), p0, t0, heading, tok, res, elev: 15 * Math.PI / 180 };
     controls.enabled = false;
   });
 }
@@ -1905,6 +1936,7 @@ function stepJourney(dt) {
   controls.target.copy(j.t0).lerp(tgt, b);
   camera.position.copy(j.p0).lerp(cam, b);
   camera.lookAt(controls.target);
+  if (j.onNear && performance.now() - j.start >= j.dur - j.lead) { const f = j.onNear; j.onNear = null; f(); }
   if (k >= 1) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); }
 }
 // listening: resolves when the recording ends, on "next", or when the pilgrimage stops
@@ -1918,9 +1950,17 @@ function listenThrough(tok) {
       const d = player.duration();
       if (d && !player.isPlaying() && player.now() >= d - 0.3) done();
     }, 500);
-    player.play();
+    if (!player.isPlaying()) { player.fade(0, 0.01); player.play(); player.fade(1, 2); }
   });
 }
+// between two stations: the drone of the start page, quietly; the next place fades in as it nears
+let aether = null;
+function aetherIn() {
+  if (aether || !window.createTransmission) return;
+  player.fade(1, 0); const ctx = player.ctx; if (!ctx) return;
+  aether = window.createTransmission(ctx, ctx.destination, { level: 0.15 }); aether.start(4);
+}
+function aetherOut(sec = 6) { if (aether) { aether.stop(sec); aether = null; } }
 const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
 // at a station the scan opens in the miniature window (full screen stays the listener's choice);
 // the next recording on the same ground takes its place in the open window
@@ -1957,7 +1997,13 @@ async function pilgrimage() {
     panel.classList.remove("open"); document.body.classList.remove("has-panel");
     setTimeout(() => { if (!panel.classList.contains("open")) panel.hidden = true; }, 500);
     stopIdx = -1; euCam = null; showLinks(); markWay(i + 1);
-    await travel(i, tok);
+    aetherIn();
+    await travel(i, tok, () => {
+      if (tok !== PIL.token) return;
+      // the next place is heard before it is reached
+      player.load(n); player.fade(0, 0.01); player.play(); player.fade(1, 7);
+      aetherOut(7);
+    });
     euCam = { p: startPos(), t: START.target.clone() };      // closing a shrine later still rises to all of Europe
     arrivedByWay = true;
   }
@@ -1968,6 +2014,7 @@ function endPilgrimage() {
   PIL.on = false; PIL.token++;
   if (PIL.skip) PIL.skip();
   document.body.classList.remove("pilgrim"); pilHud.hidden = true; $("#p-pil").hidden = true;
+  aetherOut(3); player.fade(1, 0.5);
   markWay(-1);
   controls.enabled = true;
 }
@@ -1976,7 +2023,8 @@ pilBtn.addEventListener("click", () => { if (!busy && !journey) pilgrimage(); })
 document.querySelectorAll(".pil-end").forEach((b) => b.addEventListener("click", endPilgrimage));
 document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click", () => {
   player.unlock();
-  if (PIL.skip) { player.pause(); PIL.skip(); } else if (journey) journey.start -= journey.dur;
+  if (PIL.skip) { const skip = PIL.skip; PIL.skip = null; player.fade(0, 2.5); setTimeout(() => { player.pause(); skip(); }, 2500); }
+  else if (journey) journey.start -= journey.dur;
 }));
 // any other choice ends the pilgrimage
 document.addEventListener("click", (e) => {

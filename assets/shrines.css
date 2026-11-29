@@ -568,3 +568,8 @@ body.panel-min #panel .p-note, body.panel-min #panel .p-scroll { display: none !
 }
 body.mini-open .scan-link { display: none !important; }   /* the miniature is open: no second way into it */
 body.listening .shrine.sib { opacity: .7; }   /* another recording on this ground stays findable while one plays */
+
+/* the index: a shrine not yet visited shows only its number */
+#index-list .ix-name { font-style: normal; }
+#index-list li.unknown .ix-name { color: var(--faint); letter-spacing: .14em; font-size: 9px; text-transform: uppercase; }
+#index-list li.unknown button:hover .ix-name { color: var(--dim); }
