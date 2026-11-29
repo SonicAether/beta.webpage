@@ -39,6 +39,7 @@
   <h2 class="u"><span class="i-mark" aria-hidden="true"></span>Shrines · <span id="shrine-count">6</span></h2>
   <ul id="index-list"></ul>
   <button id="radio-btn" type="button" class="radio-btn" aria-pressed="false" aria-controls="radio"><span class="r-dot" aria-hidden="true"></span><span class="u">Aether radio</span></button>
+  <button id="pilgrim-btn" type="button" class="pilgrim-btn"><span class="p-cross" aria-hidden="true"></span><span class="u">Begin pilgrimage</span><span class="r-sub">all shrines in the order of the way</span></button>
   <button id="sources-btn" type="button" class="u" aria-expanded="false" aria-controls="sources">Sources</button>
   <p id="sources" hidden>LIDAR <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a> · <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="https://dcenr.maps.arcgis.com/" target="_blank" rel="noopener noreferrer">GSI Ireland</a><br>survey <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener noreferrer">EMODnet Bathymetry</a><br>relief <a href="https://github.com/jaanga/terrain" target="_blank" rel="noopener noreferrer">jaanga/terrain</a> · <a href="http://viewfinderpanoramas.org/dem3.html" target="_blank" rel="noopener noreferrer">viewfinderpanoramas</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a><br>outlines © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors<br>places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
 </section>
@@ -71,6 +72,11 @@
   <dt class="hint" id="wx-source">pressure now · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="privacy.html">privacy</a></dt>
 </dl>
 
+<div id="pilgrim" class="hud" hidden aria-live="polite">
+  <div class="u pil-k">Pilgrimage</div>
+  <div id="pil-text"></div>
+  <div class="pil-ctl"><button type="button" id="pil-next" class="u">Next ›</button><button type="button" id="pil-stop" class="u">End</button></div>
+</div>
 <div class="hud-atmo">
   <button id="atmo-btn" class="u" type="button" aria-pressed="false"><span class="a-mark" aria-hidden="true"></span>Atmosphere <span id="atmo-stamp"></span></button>
   <button id="temp-btn" class="u" type="button" aria-pressed="false" hidden><span class="t-mark" aria-hidden="true"></span>2 m temperature</button>
