@@ -398,15 +398,17 @@ body.detail.has-panel .hud-detail { right: calc(min(440px, 100vw - 44px) + 44px)
 /* before entering, only the map shows through the intro */
 body:not(.entered) .hud-index, body:not(.entered) #shrine-layer, body:not(.entered) .hud-atmo { opacity: 0; pointer-events: none; }
 .hud-index, #shrine-layer, .hud-atmo { transition: opacity 1.2s ease; }
+/* the index folds to its heading (on every screen); a click on the heading opens and closes it */
+.hud-index h2 { pointer-events: auto; cursor: pointer; user-select: none; }
+.hud-index h2::after { content: "+"; color: var(--ice); margin-left: 4px; }
+.hud-index.open h2::after { content: "–"; }
+.hud-index:not(.open) h2 { margin-bottom: 0; }
+.hud-index:not(.open) #index-list, .hud-index:not(.open) #sources-btn, .hud-index:not(.open) #sources { display: none; }
+/* the Aether radio stays visible under the folded index, as its own entry */
+.hud-index:not(.open) .radio-btn { margin-top: 14px; }
 @media (max-width: 720px) {
-  /* phones: the index folds to its heading; a tap opens it */
-  .hud-index h2 { pointer-events: auto; cursor: pointer; margin: 0; }
-  .hud-index h2::after { content: "+"; color: var(--ice); margin-left: 4px; }
+  .hud-index h2 { margin: 0; }
   .hud-index.open h2 { margin-bottom: 10px; }
-  .hud-index.open h2::after { content: "–"; }
-  .hud-index:not(.open) #index-list { display: none; }
-  /* the Aether radio stays visible under the folded index, as its own entry */
-  .hud-index:not(.open) .radio-btn { margin-top: 14px; }
   .hud-index:not(.open) .radio-btn .r-sub { display: none; }   /* room for the atmosphere switch beside it */
   .hud-index::before { height: 40vh; }
   .hud-atmo { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
@@ -474,4 +476,3 @@ body.listening .data { max-height: 0; padding-top: 0; padding-bottom: 0; opacity
 #sources { margin: 6px 0 0; max-width: 300px; color: var(--faint); font-size: 9px; letter-spacing: .06em; line-height: 1.8; }
 #sources a, #scan-source a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(169, 219, 232, .25); pointer-events: auto; }
 #sources a:hover, #scan-source a:hover { color: var(--ice); border-bottom-color: var(--ice); }
-@media (max-width: 720px) { .hud-index:not(.open) #sources-btn, .hud-index:not(.open) #sources { display: none; } }
