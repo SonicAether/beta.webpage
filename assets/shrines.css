@@ -477,8 +477,8 @@ body.listening .data { max-height: 0; padding-top: 0; padding-bottom: 0; opacity
 #sources a, #scan-source a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(169, 219, 232, .25); pointer-events: auto; }
 #sources a:hover, #scan-source a:hover { color: var(--ice); border-bottom-color: var(--ice); }
 
-/* the pilgrimage: a button under the index, and a quiet line at the top while it runs */
-.pilgrim-btn { margin-top: 10px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; text-align: left; color: var(--ink); font-size: var(--s-0); }
+/* the pilgrimage: a button at the top of the index, and a line beside the panel while it runs */
+.pilgrim-btn { margin: 0 0 18px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; text-align: left; color: var(--ink); font-size: var(--s-0); }
 .pilgrim-btn .u { letter-spacing: 0.22em; }
 .pilgrim-btn .r-sub { grid-column: 2; color: var(--faint); letter-spacing: 0.06em; transition: color .3s; }
 .pilgrim-btn:hover .r-sub { color: var(--dim); }
@@ -487,20 +487,23 @@ body.listening .data { max-height: 0; padding-top: 0; padding-bottom: 0; opacity
 .pilgrim-btn .p-cross::before { left: 3px; top: 0; width: 1px; height: 12px; }
 .pilgrim-btn .p-cross::after { left: 0; top: 2.5px; width: 7px; height: 1px; }
 body.pilgrim .pilgrim-btn { opacity: .35; pointer-events: none; }
-#pilgrim { left: 50%; top: 74px; transform: translateX(-50%); text-align: center; display: grid; gap: 6px; justify-items: center; max-width: min(440px, 80vw);
-  text-shadow: 0 0 10px var(--void), 0 0 3px var(--void); }
+/* the line of the pilgrimage stands at the top left of the player's panel (placed by script) */
+#pilgrim { left: 0; top: 0; text-align: right; display: grid; gap: 7px; justify-items: end; width: max-content; max-width: min(300px, 70vw);
+  padding: 12px 16px; background: var(--glass); border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(0.6); -webkit-backdrop-filter: blur(18px) saturate(0.6); z-index: 11; }
 #pilgrim[hidden] { display: none; }
 #pilgrim .pil-k { font-size: 9px; letter-spacing: .26em; color: var(--ice); }
 #pil-text { font-size: var(--s-1); color: var(--ink); letter-spacing: .04em; line-height: 1.5; }
 #pil-text b { font-weight: 400; color: var(--ice); margin-right: .6em; }
-#pil-text span { display: block; font-size: 9px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
-#pilgrim .pil-ctl { display: flex; gap: 18px; }
-#pilgrim .pil-ctl button { font-size: 9px; letter-spacing: .2em; color: var(--faint); padding: 4px 2px; transition: color .3s; }
+#pil-text span { display: block; margin-top: 2px; font-size: 9px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+#pilgrim .pil-ctl { display: flex; gap: 18px; margin-top: 2px; }
+#pilgrim .pil-ctl button { font-size: 9px; letter-spacing: .2em; color: var(--dim); padding: 4px 2px; transition: color .3s; }
 #pilgrim .pil-ctl button:hover { color: var(--ice); }
-body.has-panel #pilgrim { left: calc((100vw - min(440px, 100vw - 44px) - 22px) / 2); }
+@media (max-width: 720px) { #pilgrim { text-align: left; justify-items: start; max-width: calc(100vw - 32px); } }
 @media (max-width: 720px) {
   .hud-index:not(.open) .pilgrim-btn .r-sub { display: none; }
-  #pilgrim, body.has-panel #pilgrim { left: 50%; top: 150px; }
+  .hud-index:not(.open) .pilgrim-btn { margin-bottom: 14px; }
 }
 /* during the journey only the land, the way and the line at the top */
 body.journey .hud-index, body.journey .hud-atmo, body.journey .hud-readout { opacity: 0 !important; pointer-events: none; }
+body.listening #pilgrim { opacity: 1; }   /* the pilgrimage line stays clear while a recording plays */

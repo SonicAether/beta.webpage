@@ -1578,7 +1578,20 @@ const pilHud = $("#pilgrim"), pilBtn = $("#pilgrim-btn");
 let journey = null;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 async function idle(tok) { while ((busy || flight || journey) && tok === PIL.token) await nextFrame(); }
-function pilSay(html) { $("#pil-text").innerHTML = html; }
+function pilSay(html) { $("#pil-text").innerHTML = html; placePil(); }
+// the line stands at the top left of the player's panel: beside it on wide screens, just above it on phones
+function placePil() {
+  if (pilHud.hidden) return;
+  const h = pilHud.offsetHeight, w = pilHud.offsetWidth;
+  if (innerWidth > 720) {
+    const right = Math.max(22, innerWidth - 22 - Math.min(440, innerWidth - 44));   // the panel's left edge
+    pilHud.style.left = Math.max(12, right - 12 - w) + "px"; pilHud.style.top = "84px";
+  } else {
+    const top = !panel.hidden && panel.classList.contains("open") ? panel.getBoundingClientRect().top : innerHeight * 0.6;
+    pilHud.style.left = "16px"; pilHud.style.top = Math.max(96, top - h - 8) + "px";
+  }
+}
+addEventListener("resize", placePil);
 
 // the way between shrine i and i + 1 as a path on the overview, measured along the ground
 function legPath(i) {
@@ -1597,7 +1610,30 @@ function legPath(i) {
     const k = (s - L[lo]) / Math.max(1e-6, L[hi] - L[lo]);
     return P[lo].clone().lerp(P[hi], k);
   };
-  return { at, len: L[L.length - 1], km: leg.km };
+  // the camera's course: the way smoothed very strongly (like a ferry crossing), so it glides
+  const len = L[L.length - 1], n = Math.max(2, Math.min(600, Math.round(len / 0.5)));
+  let S = Array.from({ length: n + 1 }, (_, k) => at((k / n) * len));
+  const win = Math.max(2, Math.round(n * 0.08));
+  for (let pass = 0; pass < 4; pass++) {
+    const T = S.map((p) => p.clone());
+    for (let k = 1; k < n; k++) {
+      const a = Math.max(0, k - win), b = Math.min(n, k + win), m = new THREE.Vector3();
+      for (let q = a; q <= b; q++) m.add(S[q]);
+      T[k] = m.divideScalar(b - a + 1);
+    }
+    S = T;
+  }
+  const SL = [0];
+  for (let k = 1; k <= n; k++) SL.push(SL[k - 1] + Math.hypot(S[k].x - S[k - 1].x, S[k].z - S[k - 1].z));
+  const glide = (s) => {
+    s = Math.max(0, Math.min(SL[n], s));
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (SL[m] <= s) lo = m; else hi = m; }
+    const v = S[lo].clone().lerp(S[hi], (s - SL[lo]) / Math.max(1e-6, SL[hi] - SL[lo]));
+    v.y = Math.max(0, eu.heightAt(v.x, v.z));
+    return v;
+  };
+  return { at, glide, len: SL[n], km: leg.km };
 }
 const smoother = (k) => k * k * k * (k * (k * 6 - 15) + 10);
 // one leg of the journey; resolves on arrival (or when the pilgrimage is stopped)
@@ -1608,7 +1644,7 @@ function travel(i, tok) {
     const dur = reduceMotion ? 1500 : Math.max(8, Math.min(48, 6 + 0.9 * Math.sqrt(path.km))) * 1000;
     const dist = Math.max(22, Math.min(44, 20 + path.len * 0.04));
     const p0 = camera.position.clone(), t0 = controls.target.clone();
-    const heading = path.at(Math.min(path.len, dist * 2)).sub(path.at(0)).setY(0).normalize();
+    const heading = path.glide(Math.min(path.len, dist * 2)).sub(path.glide(0)).setY(0).normalize();
     document.body.classList.add("journey");
     journey = { path, dur, dist, start: performance.now(), p0, t0, heading, tok, res, elev: 15 * Math.PI / 180 };
     controls.enabled = false;
@@ -1619,11 +1655,11 @@ function stepJourney(dt) {
   if (j.tok !== PIL.token) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); return; }
   const k = Math.min(1, (performance.now() - j.start) / j.dur), s = smoother(k) * j.path.len;
   const sy = euGroup.scale.y;
-  const here = j.path.at(s), ahead = j.path.at(s + j.dist * 2.2), behind = j.path.at(s - j.dist * 0.6);
-  // the heading follows the way's general course, not every small bend
+  // the camera glides along the smoothed course; the way itself winds beneath it
+  const here = j.path.glide(s), ahead = j.path.glide(s + j.dist * 1.5), behind = j.path.glide(s - j.dist * 0.5);
   const want = ahead.clone().sub(behind).setY(0);
-  if (want.lengthSq() > 1e-6) j.heading.lerp(want.normalize(), Math.min(1, dt * 1.4)).normalize();
-  const tgt = here.clone().lerp(j.path.at(s + j.dist * 0.35), 0.6); tgt.y = Math.max(here.y, 0) * sy;
+  if (want.lengthSq() > 1e-6) j.heading.lerp(want.normalize(), Math.min(1, dt * 0.8)).normalize();
+  const tgt = here.clone(); tgt.y = here.y * sy;
   const cam = tgt.clone().addScaledVector(j.heading, -j.dist * Math.cos(j.elev)); cam.y = tgt.y + j.dist * Math.sin(j.elev);
   // ease from where the camera was into the journey
   const b = smoother(Math.min(1, (performance.now() - j.start) / Math.min(3200, j.dur * 0.3)));
@@ -1654,7 +1690,7 @@ async function arrive(i, tok) {
 }
 async function pilgrimage() {
   const tok = ++PIL.token; PIL.on = true;
-  document.body.classList.add("pilgrim"); pilHud.hidden = false;
+  document.body.classList.add("pilgrim"); pilHud.hidden = false; placePil();
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
   player.load(SHRINES[0]); player.unlock();                  // still inside the click: playback may start later on its own
   await idle(tok);
@@ -1707,6 +1743,7 @@ function loop() {
     }
   }
 
+  if (PIL.on) placePil();
   if (journey) stepJourney(dt);
   else if (flight && flight.zoom) {
     const f = flight, k = Math.min(1, (performance.now() - f.t0) / f.dur), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
