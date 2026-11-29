@@ -668,7 +668,44 @@ function hoverShrine(idx, on) {
     for (const x of m.own) if (x.i === idx) x.el.classList.toggle("hover", on);
   }
 }
+/* ───────────── the pilgrim way ─────────────
+   From S-01 in the south-west to the last shrine in the north-east (assets/route.json, made by
+   tools/route.py): a fine trail of light over the overview, dashed where a ferry crosses the sea.
+   The way already walked up to the open shrine shines a little brighter. */
+const WAY = { legs: [], at: [0], km: 0, lines: [] };   // at[i]: km along the way at shrine i
+const wayLand = new THREE.LineBasicMaterial({ color: 0xa9dbe8, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false });
+const wayLandOn = new THREE.LineBasicMaterial({ color: 0xe6f7fb, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+const waySea = new THREE.LineDashedMaterial({ color: 0xa9dbe8, transparent: true, opacity: 0.32, dashSize: 1.6, gapSize: 1.9, depthWrite: false, depthTest: false });
+const waySeaOn = new THREE.LineDashedMaterial({ color: 0xcfeef6, transparent: true, opacity: 0.7, dashSize: 1.6, gapSize: 1.9, depthWrite: false, depthTest: false });
+fetch(TERRAIN + "../route.json").then((r) => r.json()).then((j) => { WAY.legs = j.legs; WAY.km = j.km; if (eu) buildWay(); }).catch(() => {});
+function buildWay() {
+  if (!WAY.legs.length || WAY.lines.length) return;
+  WAY.at = [0];
+  for (const leg of WAY.legs) WAY.at.push(WAY.at[WAY.at.length - 1] + leg.km);
+  WAY.legs.forEach((leg, li) => {
+    // runs of land and of sea, each its own line
+    let run = [], sea = leg.pts[0][2];
+    const flush = () => {
+      if (run.length < 2) return;
+      const g = new THREE.BufferGeometry().setFromPoints(run), line = new THREE.Line(g, sea ? waySea : wayLand);
+      if (sea) line.computeLineDistances();
+      line.userData = { leg: li, sea: !!sea }; line.renderOrder = 2;
+      euGroup.add(line); WAY.lines.push(line);
+    };
+    for (const [lat, lon, w] of leg.pts) {
+      const [x, z] = geoToWorld(lat, lon), v = new THREE.Vector3(x, w ? 0.3 : eu.heightAt(x, z) + 0.5, z);
+      if (w !== sea) { run.push(v); flush(); run = [v]; sea = w; } else run.push(v);
+    }
+    flush();
+  });
+  markWay(current);
+}
+function markWay(idx) {   // the way walked so far, up to shrine idx
+  for (const l of WAY.lines) l.material = l.userData.leg < idx ? (l.userData.sea ? waySeaOn : wayLandOn) : (l.userData.sea ? waySea : wayLand);
+}
+const fmtKm = (k) => (k < 10 ? k.toFixed(1) : Math.round(k).toLocaleString("en-US")) + " km";
 function markActive(idx) {
+  markWay(idx);
   for (const m of markers) {
     m.el.classList.toggle("active", idx >= 0 && shrineObjs[idx].el === m.el);
     for (const o of m.own) o.el.classList.toggle("active", o.i === idx);
@@ -911,7 +948,7 @@ function scanOf(idx) {
   if (!scans.has(idx)) {
     const s = SHRINES[idx], img = new Image();
     const ready = new Promise((res) => { img.onload = () => res(true); img.onerror = () => res(false); });
-    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png");
+    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=2";   // v=2: numbered along the pilgrim way
     scans.set(idx, { img, ready });
   }
   return scans.get(idx);
@@ -1037,6 +1074,7 @@ function openShrine(idx) {
   $("#d-weather").textContent = s.weather;
   $("#d-wind").textContent = s.wind;
   $("#d-coords").textContent = s.coords;
+  $("#d-way").textContent = WAY.legs.length ? `${idx === 0 ? "the start" : idx === SHRINES.length - 1 ? "the end" : "station " + (idx + 1)} · ${fmtKm(WAY.at[idx] || 0)} of ${fmtKm(WAY.km)}` : "—";
   fillNow(idx);
   $("#d-rig").textContent = s.rig;
   prayerOf = s; renderPrayer();
@@ -1624,12 +1662,14 @@ srcBtn.addEventListener("click", () => { srcList.hidden = !srcList.hidden; srcBt
 function fillDetailFoot(idx) {
   const s = SHRINES[idx];
   $("#scan-source").innerHTML = linkSources(s.source || "");
-  let best = -1, bd = Infinity;
-  SHRINES.forEach((o, i) => { if (i !== idx) { const d = hav(s.geo, o.geo); if (d < bd) { bd = d; best = i; } } });
+  // the next station along the way, and how far it is on foot (and by ferry)
+  const best = idx + 1 < SHRINES.length ? idx + 1 : 0;
   const nx = $("#next-shrine");
-  if (best < 0) { nx.hidden = true; return; }
+  if (SHRINES.length < 2) { nx.hidden = true; return; }
+  const bd = best ? (WAY.legs[idx] ? WAY.legs[idx].km : hav(s.geo, SHRINES[best].geo)) : 0;
   nx.hidden = false; nx.dataset.i = best;
-  nx.innerHTML = `<span>→ ${SHRINES[best].id}</span> ${SHRINES[best].name} · ${bd < 10 ? bd.toFixed(1) : Math.round(bd)} km`;
+  nx.innerHTML = best ? `<span>→ ${SHRINES[best].id}</span> ${SHRINES[best].name} · ${fmtKm(bd)} on the way`
+    : `<span>↺ ${SHRINES[0].id}</span> the end of the way · back to the start`;
 }
 $("#next-shrine").addEventListener("click", (e) => openShrine(+e.currentTarget.dataset.i));
 
@@ -1694,6 +1734,7 @@ img.onload = () => {
   useView(eu);
   controls.target.set(0, 0, 51);
   buildShrines();
+  buildWay();
   initWeather();
   resize();
   document.body.classList.add("ready");
@@ -1706,7 +1747,7 @@ $("#enter-btn").addEventListener("click", () => {
   entered = true;
   document.body.classList.add("entered");
   // the scans of all shrines are fetched quietly in the background, so a descent never waits for one
-  SHRINES.forEach((s, i) => setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png"); }, 1500 + i * 700));
+  SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=2"; }, 1500 + i * 700));
   enter.classList.add("gone");
   setTimeout(() => (enter.hidden = true), 900);
 });
