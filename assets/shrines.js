@@ -671,7 +671,7 @@ function hoverShrine(idx, on) {
 /* ───────────── the pilgrim way ─────────────
    From S-01 in the south-west to the last shrine in the north-east (assets/route.json, made by
    tools/route.py): a fine trail of light over the overview, dashed where a ferry crosses the sea.
-   The way already walked up to the open shrine shines a little brighter. */
+   On a pilgrimage, the way already walked up to the shrine shines a little brighter. */
 const WAY = { legs: [], at: [0], km: 0, lines: [] };   // at[i]: km along the way at shrine i
 const wayLand = new THREE.LineBasicMaterial({ color: 0xa9dbe8, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false });
 const wayLandOn = new THREE.LineBasicMaterial({ color: 0xe6f7fb, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
@@ -700,7 +700,8 @@ function buildWay() {
   });
   markWay(current);
 }
-function markWay(idx) {   // the way walked so far, up to shrine idx
+function markWay(idx) {   // the way walked so far, up to shrine idx: only on a pilgrimage
+  if (!PIL.on) idx = -1;
   for (const l of WAY.lines) l.material = l.userData.leg < idx ? (l.userData.sea ? waySeaOn : wayLandOn) : (l.userData.sea ? waySea : wayLand);
 }
 const fmtKm = (k) => (k < 10 ? k.toFixed(1) : Math.round(k).toLocaleString("en-US")) + " km";
@@ -1955,6 +1956,7 @@ function endPilgrimage() {
   PIL.on = false; PIL.token++;
   if (PIL.skip) PIL.skip();
   document.body.classList.remove("pilgrim"); pilHud.hidden = true; $("#p-pil").hidden = true;
+  markWay(-1);
   controls.enabled = true;
 }
 pilBtn.addEventListener("click", () => { if (!busy && !journey) pilgrimage(); });
