@@ -464,3 +464,11 @@ body.listening .data { max-height: 0; padding-top: 0; padding-bottom: 0; opacity
 
 /* the entry veil says the map is still growing */
 .veil h1 .beta { display: block; margin-top: 10px; font-family: var(--f-mono); font-size: 11px; line-height: 1; letter-spacing: .2em; color: var(--ice); }
+
+/* data sources: a quiet toggle under the index; names link to the data */
+#sources-btn { display: block; margin-top: 14px; padding: 2px 0; color: var(--faint); font-size: 9px; letter-spacing: .2em; transition: color .3s; }
+#sources-btn:hover, #sources-btn[aria-expanded="true"] { color: var(--dim); }
+#sources { margin: 6px 0 0; max-width: 300px; color: var(--faint); font-size: 9px; letter-spacing: .06em; line-height: 1.8; }
+#sources a, #scan-source a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(169, 219, 232, .25); pointer-events: auto; }
+#sources a:hover, #scan-source a:hover { color: var(--ice); border-bottom-color: var(--ice); }
+@media (max-width: 720px) { .hud-index:not(.open) #sources-btn, .hud-index:not(.open) #sources { display: none; } }

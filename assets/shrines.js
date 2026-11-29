@@ -1606,9 +1606,22 @@ const hav = (a, b) => {
   const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
 };
+// where the ground comes from: names in a source line link to the data
+const SOURCES = {
+  "Kartverket": "https://hoydedata.no/LaserInnsyn2/",
+  "Lantmäteriet": "https://minkarta.lantmateriet.se",
+  "GSI Ireland": "https://dcenr.maps.arcgis.com/",
+  "EMODnet Bathymetry": "https://emodnet.ec.europa.eu/en/bathymetry",
+  "viewfinderpanoramas": "http://viewfinderpanoramas.org/dem3.html",
+  "OpenStreetMap": "https://www.openstreetmap.org/copyright",
+};
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const linkSources = (t) => esc(t).replace(/\[([^\]]+)\]/g, (m, n) => (SOURCES[n] ? `<a href="${SOURCES[n]}" target="_blank" rel="noopener noreferrer">${n}</a>` : n));
+const srcBtn = $("#sources-btn"), srcList = $("#sources");
+srcBtn.addEventListener("click", () => { srcList.hidden = !srcList.hidden; srcBtn.setAttribute("aria-expanded", String(!srcList.hidden)); });
 function fillDetailFoot(idx) {
   const s = SHRINES[idx];
-  $("#scan-source").textContent = s.source || "";
+  $("#scan-source").innerHTML = linkSources(s.source || "");
   let best = -1, bd = Infinity;
   SHRINES.forEach((o, i) => { if (i !== idx) { const d = hav(s.geo, o.geo); if (d < bd) { bd = d; best = i; } } });
   const nx = $("#next-shrine");
