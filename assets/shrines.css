@@ -574,3 +574,32 @@ body.listening .shrine.sib { opacity: .7; }   /* another recording on this groun
 #index-list .ix-name { font-style: normal; }
 #index-list li.unknown .ix-name { color: var(--faint); letter-spacing: .14em; font-size: 9px; text-transform: uppercase; }
 #index-list li.unknown button:hover .ix-name { color: var(--dim); }
+
+/* below the player: the scan button; on phones also Prayer and Recording info, all three small */
+.p-actions { display: block; }
+.p-actions .p-tab, .p-scroll .sheet-close { display: none; }
+@media (max-width: 720px) {
+  .p-actions { display: flex; gap: 6px; padding: 2px 16px 12px; }
+  .p-actions .p-tab, .p-actions #scan-btn { display: block; flex: 1 1 0; width: auto; margin: 0; padding: 9px 6px; text-align: center;
+    font-size: 9px; letter-spacing: .14em; color: var(--dim); border: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-actions #scan-btn[hidden] { display: none; }
+  .p-actions .p-tab[aria-expanded="true"] { color: var(--ice); border-color: var(--ice); }
+  .p-actions #scan-btn { color: var(--ice); border-color: rgba(169, 219, 232, .4); }
+  #panel { overflow-y: auto; overscroll-behavior: contain; }   /* small phones: the panel scrolls as a whole */
+  #spectro { height: 56px; }
+  /* the data and the prayer stay out of the way until asked for */
+  #panel:not(.sheet-prayer):not(.sheet-info) .p-scroll { display: none; }
+  /* a sheet over the whole player: the panel grows, the sheet covers it */
+  #panel.sheet-prayer, #panel.sheet-info { height: calc(100vh - 110px); max-height: calc(100vh - 110px); overflow: hidden; }
+  #panel.sheet-prayer .p-scroll, #panel.sheet-info .p-scroll {
+    position: absolute; inset: 0; z-index: 3; overflow-y: auto;
+    background: #090c0f; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #panel.sheet-prayer .data, #panel.sheet-info .prayer { display: none; }
+  #panel.sheet-info .data { max-height: none !important; opacity: 1 !important; padding-top: 6px; }
+  .p-scroll .sheet-close { display: block; margin: 0 0 0 auto; padding: 14px 16px 6px; font-size: 9px; letter-spacing: .2em; color: var(--dim); }
+  .p-scroll .sheet-close:hover { color: var(--ice); }
+  #panel.sheet-prayer #p-prayer { max-width: none; }
+  body.panel-min #panel.sheet-prayer .p-scroll, body.panel-min #panel.sheet-info .p-scroll { display: block !important; }
+}
+#scan-btn .lbl-short { display: none; }
+@media (max-width: 720px) { .p-actions #scan-btn .lbl-long { display: none; } .p-actions #scan-btn .lbl-short { display: inline; } }
