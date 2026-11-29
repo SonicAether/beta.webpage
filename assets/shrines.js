@@ -877,7 +877,95 @@ function buildDetail(idx, img) {
   detUniforms.uDim.value = s.dense ? 0.82 : 1;
   detGroup.add(det.points);
   if (detSurface) { detSurface.renderOrder = -1; detGroup.add(detSurface); }
+  buildScanWay(idx, img);
   placeInScan(idx);
+}
+/* the way inside a scan: it comes in from the side of the previous station, passes every shrine on
+   this ground in their order, and leaves towards the next one. It is found like a footpath: around
+   the water, the cheapest course across the ground, made to wander by a gentle field of costs. */
+const scanWayMat = new THREE.MeshBasicMaterial({ color: 0x9ad8ea, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+function bearing(a, b) {   // direction from shrine a to shrine b on the scan (x east, z south)
+  const la = (SHRINES[a].geo[0] + SHRINES[b].geo[0]) / 2 * Math.PI / 180;
+  const dx = (SHRINES[b].geo[1] - SHRINES[a].geo[1]) * Math.cos(la), dz = -(SHRINES[b].geo[0] - SHRINES[a].geo[0]);
+  const l = Math.hypot(dx, dz) || 1;
+  return [dx / l, dz / l];
+}
+function buildScanWay(idx, img) {
+  const ground = SHRINES.map((_, i) => i).filter((i) => terrainOf(i) === terrainOf(idx) && hasScan(i));
+  const GW = 180, GH = Math.max(8, Math.round(GW * det.D / det.W));
+  const cv = document.createElement("canvas"); cv.width = GW; cv.height = GH;
+  const c = cv.getContext("2d", { willReadFrequently: true }); c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, GW, GH);
+  const px = c.getImageData(0, 0, GW, GH).data;
+  let seed = 7 + ground[0] * 131;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const waves = Array.from({ length: 7 }, () => [rnd() * 6.28, rnd() * 6.28, 1.5 + rnd() * 6, 1.5 + rnd() * 6]);
+  const cost = new Float32Array(GW * GH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const r = px[(y * GW + x) * 4];
+    let n = 0;
+    for (const [a, b, fx, fy] of waves) n += Math.sin((x / GW) * fx * 6.28 + a) * Math.sin((y / GH) * fy * 6.28 + b);
+    const base = r === 3 ? Infinity : r <= 1 ? 80 : r === 2 ? 10 : 1;   // outside the scan · sea and lakes · rivers · land
+    cost[y * GW + x] = base * (1 + 2.2 * Math.pow(n / 7 + 0.5, 2));
+  }
+  const toCell = (v) => [Math.max(0, Math.min(GW - 1, Math.round((v.x / det.W + 0.5) * GW))), Math.max(0, Math.min(GH - 1, Math.round((v.z / det.D + 0.5) * GH)))];
+  const toWorld = (x, y) => new THREE.Vector3((x / GW - 0.5) * det.W, 0, (y / GH - 0.5) * det.D);
+  // where the way enters or leaves: the edge of the scan in the direction of the other station, on dry ground
+  const edge = (from, dir) => {
+    const [x0, y0] = toCell(spotIn(from));
+    let t = 0;
+    while (true) { const x = x0 + dir[0] * (t + 1), y = y0 + dir[1] * (t + 1); if (x < 1 || y < 1 || x > GW - 2 || y > GH - 2) break; t++; }
+    for (let k = t; k > 0; k--) { const x = Math.round(x0 + dir[0] * k), y = Math.round(y0 + dir[1] * k); if (cost[y * GW + x] < 40) return [x, y]; }
+    return [Math.round(x0 + dir[0] * t), Math.round(y0 + dir[1] * t)];
+  };
+  const stops = [];
+  if (ground[0] > 0) stops.push(edge(ground[0], bearing(ground[0], ground[0] - 1)));
+  for (const i of ground) stops.push(toCell(spotIn(i)));
+  const last = ground[ground.length - 1];
+  if (last < SHRINES.length - 1) stops.push(edge(last, bearing(last, last + 1)));
+  // A* between consecutive stops
+  const find = (a, b) => {
+    const N = GW * GH, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+    const heap = [], push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+    const s0 = a[1] * GW + a[0], t0 = b[1] * GW + b[0];
+    g[s0] = 0; push(s0, 0);
+    while (heap.length) {
+      const [, i] = pop(); if (shut[i]) continue; shut[i] = 1; if (i === t0) break;
+      const x = i % GW, y = (i / GW) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+        const j = ny * GW + nx, cj = j === t0 ? Math.min(cost[j], 80) : cost[j]; if (!isFinite(cj) || shut[j]) continue;
+        const ng = g[i] + cj * (dx && dy ? 1.414 : 1);
+        if (ng < g[j]) { g[j] = ng; from[j] = i; push(j, ng + Math.hypot(nx - b[0], ny - b[1])); }
+      }
+    }
+    const out = []; for (let i = t0; i >= 0; i = from[i]) { out.push([i % GW, (i / GW) | 0]); if (i === s0) break; }
+    return out.reverse();
+  };
+  let cells = [];
+  for (let k = 0; k + 1 < stops.length; k++) { const part = find(stops[k], stops[k + 1]); cells = cells.concat(k ? part.slice(1) : part); }
+  if (cells.length < 2) return;
+  // smooth the steps of the grid into a footpath (the shrines keep their exact place)
+  let P = cells.map(([x, y]) => toWorld(x, y));
+  for (let pass = 0; pass < 3; pass++) {
+    const Q = [P[0]];
+    for (let k = 0; k + 1 < P.length; k++) { Q.push(P[k].clone().lerp(P[k + 1], 0.25), P[k].clone().lerp(P[k + 1], 0.75)); }
+    Q.push(P[P.length - 1]); P = Q;
+  }
+  for (const v of P) v.y = det.heightAt(v.x, v.z) + 0.35;
+  // a narrow ribbon on the ground (a line of one pixel is lost among the points)
+  const w = 0.32, pos = [], ix = [];
+  P.forEach((v, k) => {
+    const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)];
+    let nx = -(b.z - a.z), nz = b.x - a.x; const l = Math.hypot(nx, nz) || 1; nx *= w / l; nz *= w / l;
+    pos.push(v.x + nx, v.y, v.z + nz, v.x - nx, v.y, v.z - nz);
+    if (k) { const q = 2 * k; ix.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix);
+  const way = new THREE.Mesh(geo, scanWayMat); way.renderOrder = 3;
+  detGroup.add(way);
 }
 // several recordings can share one scan (terrain): the one playing stands as a beam of light,
 // the others alike; a click on another one's cross opens its recording
@@ -1046,7 +1134,7 @@ const panel = $("#panel");
 const audio = $("#audio");
 let current = -1;
 
-function openShrine(idx) {
+function openShrine(idx, direct) {
   if (busy || (mode === "detail" && idx === detIdx)) return;
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
   if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) enterScan(); return; }
@@ -1059,7 +1147,8 @@ function openShrine(idx) {
   for (const m of markers) closeCluster(m.el);
   detMark.querySelector(".shrine-label").innerHTML = `<b>${s.id}</b>`;
 
-  const go = mode === "europe" ? flyToStop(idx)
+  const go = direct && mode === "europe" ? (async () => { stopIdx = idx; euCam = { p: startPos(), t: START.target.clone() }; if (hasScan(idx)) await scanOf(idx).ready; })()   // the pilgrimage arrives on the ground already
+    : mode === "europe" ? flyToStop(idx)
     : det && terrainOf(idx) === terrainOf(detIdx) ? (async () => { placeInScan(idx); detIdx = idx; })()   // another recording on the same ground
     : hasScan(idx) ? exchange(idx)
     : (async () => { busy = false; await leaveScan(false); busy = true; await flyToStop(idx); })();   // from a scan to a shrine without one
@@ -1331,10 +1420,10 @@ const player = (() => {
   // called from a click: lets later playback start without one (the pilgrimage plays on by itself)
   function unlock() {
     ensureCtx(); if (ctx.state === "suspended") ctx.resume();
-    audio.muted = true;
-    const p = audio.play();
-    const back = () => { audio.pause(); audio.muted = false; try { audio.currentTime = 0; } catch (e) {} };
-    if (p && p.then) p.then(back, () => { audio.muted = false; }); else back();
+    if (mode !== "file" || !audio.src) return;
+    const was = !audio.paused;
+    const p = audio.play(); if (p && p.catch) p.catch(() => {});
+    if (!was) audio.pause();
   }
   return { load, toggle, play, pause, render, level, spectrum, isPlaying, now, duration, unlock, hooks, get ctx() { return ctx; } };
 })();
@@ -1579,6 +1668,7 @@ let journey = null;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 async function idle(tok) { while ((busy || flight || journey) && tok === PIL.token) await nextFrame(); }
 function pilSay(html) { $("#pil-text").innerHTML = html; placePil(); }
+function pilStrip(t) { $("#p-pil-txt").textContent = t; $("#p-pil").hidden = false; }
 // the line stands at the top left of the player's panel: beside it on wide screens, just above it on phones
 function placePil() {
   if (pilHud.hidden) return;
@@ -1683,28 +1773,31 @@ function listenThrough(tok) {
   });
 }
 const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
-async function arrive(i, tok) {
-  openShrine(i); await idle(tok);
+async function arrive(i, tok, direct) {
+  openShrine(i, direct); await idle(tok);
   if (tok !== PIL.token) return;
   if (mode === "europe" && hasScan(i)) { enterScan(); await idle(tok); }
 }
 async function pilgrimage() {
-  const tok = ++PIL.token; PIL.on = true;
-  document.body.classList.add("pilgrim"); pilHud.hidden = false; placePil();
+  const tok = ++PIL.token; PIL.on = true; let arrivedByWay = false;
+  document.body.classList.add("pilgrim");
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
-  player.load(SHRINES[0]); player.unlock();                  // still inside the click: playback may start later on its own
+  if (current !== 0) player.load(SHRINES[0]);
+  player.unlock();                                           // still inside the click: playback may start later on its own
   await idle(tok);
   if (mode === "detail" && !sameGround(detIdx, 0)) { await leaveScan(false); await idle(tok); }
   for (let i = 0; i < SHRINES.length && tok === PIL.token; i++) {
     PIL.i = i;
     const s = SHRINES[i];
-    pilSay(`<b>${s.id}</b> ${s.name}<span>station ${i + 1} of ${SHRINES.length} · ${fmtKm(WAY.at[i] || 0)}</span>`);
-    await arrive(i, tok); if (tok !== PIL.token) break;
+    pilStrip(`station ${i + 1} of ${SHRINES.length} · ${fmtKm(WAY.at[i] || 0)}`); pilHud.hidden = true;
+    await arrive(i, tok, i > 0 && arrivedByWay); if (tok !== PIL.token) break;
+    arrivedByWay = false;
     await listenThrough(tok); if (tok !== PIL.token) break;
     if (i === SHRINES.length - 1) break;
     if (sameGround(i, i + 1)) continue;                      // the next recording stands on the same ground
     const n = SHRINES[i + 1];
     pilSay(`on the way to <b>${n.id}</b> ${n.name}<span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
+    pilHud.hidden = false; placePil();
     if (mode === "detail") { await leaveScan(false); await idle(tok); }
     // the panel steps aside for the journey
     panel.classList.remove("open"); document.body.classList.remove("has-panel");
@@ -1712,19 +1805,24 @@ async function pilgrimage() {
     stopIdx = -1; euCam = null; showLinks(); markWay(i + 1);
     await travel(i, tok);
     euCam = { p: startPos(), t: START.target.clone() };      // closing a shrine later still rises to all of Europe
+    arrivedByWay = true;
   }
-  if (tok === PIL.token) { pilSay(`the end of the way<span>${fmtKm(WAY.km)} · ${SHRINES.length} shrines</span>`); setTimeout(() => tok === PIL.token && endPilgrimage(), 9000); }
+  if (tok === PIL.token) { pilStrip(`the end of the way · ${fmtKm(WAY.km)} · ${SHRINES.length} shrines`); setTimeout(() => tok === PIL.token && endPilgrimage(), 12000); }
 }
 function endPilgrimage() {
   if (!PIL.on) return;
   PIL.on = false; PIL.token++;
   if (PIL.skip) PIL.skip();
-  document.body.classList.remove("pilgrim"); pilHud.hidden = true;
+  document.body.classList.remove("pilgrim"); pilHud.hidden = true; $("#p-pil").hidden = true;
   controls.enabled = true;
 }
 pilBtn.addEventListener("click", () => { if (!busy && !journey) pilgrimage(); });
-$("#pil-stop").addEventListener("click", endPilgrimage);
-$("#pil-next").addEventListener("click", () => { if (PIL.skip) { player.pause(); PIL.skip(); } else if (journey) journey.start -= journey.dur; });
+// Next: on to the following station; its recording starts on arrival (the click allows playback)
+document.querySelectorAll(".pil-end").forEach((b) => b.addEventListener("click", endPilgrimage));
+document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click", () => {
+  player.unlock();
+  if (PIL.skip) { player.pause(); PIL.skip(); } else if (journey) journey.start -= journey.dur;
+}));
 // any other choice ends the pilgrimage
 document.addEventListener("click", (e) => {
   if (PIL.on && e.isTrusted && e.target.closest("#index-list, #shrine-layer, #close, #back, #scan-btn, #radio-btn, #next-shrine")) endPilgrimage();
