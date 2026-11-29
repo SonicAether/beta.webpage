@@ -590,7 +590,7 @@ body.listening .shrine.sib { opacity: .7; }   /* another recording on this groun
   /* the data and the prayer stay out of the way until asked for */
   #panel:not(.sheet-prayer):not(.sheet-info) .p-scroll { display: none; }
   /* a sheet over the whole player: the panel grows, the sheet covers it */
-  #panel.sheet-prayer, #panel.sheet-info { height: calc(100vh - 110px); max-height: calc(100vh - 110px); overflow: hidden; }
+  #panel.sheet-prayer, #panel.sheet-info { height: calc(100vh - 110px); max-height: calc(100vh - 110px); overflow: hidden; z-index: 15; }   /* above the scan window and the detail view's buttons */
   #panel.sheet-prayer .p-scroll, #panel.sheet-info .p-scroll {
     position: absolute; inset: 0; z-index: 3; overflow-y: auto;
     background: #090c0f; padding-bottom: env(safe-area-inset-bottom, 0px); }
