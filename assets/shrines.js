@@ -434,7 +434,7 @@ fadeEl.id = "fade";
 stage.after(fadeEl);
 const backBtn = document.createElement("button");
 backBtn.id = "back"; backBtn.type = "button"; backBtn.className = "u"; backBtn.hidden = true;
-backBtn.textContent = "← Back to the map";
+backBtn.textContent = "← Back to the overview map";
 document.body.appendChild(backBtn);
 
 function useView(c) {
@@ -833,15 +833,22 @@ const beamMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(vec3(0.66, 0.86, 0.91) * a, a);
     }`,
 });
+// the other shrines on the same ground: a quieter, cooler light that keeps still with the sound
+const beamQuietMat = beamMat.clone();
+beamQuietMat.uniforms = { uA: beamUniforms.uA, uTime: uniforms.uTime, uLevel: { value: 0 }, uListen: { value: 0 } };
+beamQuietMat.fragmentShader = beamMat.fragmentShader
+  .replace("float breathe = 0.86 + 0.14 * sin(uTime * 0.7 - vH * 5.0) + uLevel * uListen * 1.6;", "float breathe = 0.72;")
+  .replace("vec3(0.66, 0.86, 0.91)", "vec3(0.60, 0.70, 0.76)");
 const BEAM_H = 120;
-function shrineGlyph(b, hAt) {
+function shrineGlyph(b, hAt, quiet) {
+  const mat = quiet ? beamQuietMat : beamMat;
   const out = [];
   // three nested shafts: a bright core, a body, a wide faint halo
   for (const [r0, r1, gain] of [[0.5, 0.9, 1.3], [1.4, 3.4, 0.55], [3.2, 10, 0.2]]) {
     const g = new THREE.CylinderGeometry(r1, r0, BEAM_H, 40, 1, true);
     g.translate(0, BEAM_H / 2, 0);
     g.setAttribute("aGain", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(gain), 1));
-    const m = new THREE.Mesh(g, beamMat);
+    const m = new THREE.Mesh(g, mat);
     m.position.copy(b); m.renderOrder = 5;
     out.push(m);
   }
@@ -854,7 +861,7 @@ function shrineGlyph(b, hAt) {
   const uvp = pool.attributes.uv, gp = new Float32Array(uvp.count), np = pool.attributes.normal;
   for (let i = 0; i < uvp.count; i++) { const d = Math.hypot(uvp.getX(i) - 0.5, uvp.getY(i) - 0.5) * 2; gp[i] = 0.5 * (1 - d) * (1 - d); uvp.setY(i, 0); }
   pool.setAttribute("aGain", new THREE.BufferAttribute(gp, 1));
-  const pm = new THREE.Mesh(pool, beamMat);
+  const pm = new THREE.Mesh(pool, mat);
   pm.position.set(b.x, b.y + 0.5, b.z); pm.renderOrder = 4;
   out.push(pm);
   return out;
@@ -1000,7 +1007,7 @@ function buildScanWay(idx, img) {
   detGroup.add(way);
 }
 // several recordings can share one scan (terrain): the one playing stands as a beam of light,
-// the others alike; a click on another one's cross opens its recording
+// the others in a quieter light; a click on another one's cross opens its recording
 const terrainOf = (i) => SHRINES[i].terrain || SHRINES[i].id.toLowerCase() + ".png";
 const spotIn = (i) => {   // spot: [u, v] from the north-west corner; centre by default
   const [su, sv] = SHRINES[i].spot || [0.5, 0.5];
@@ -1018,9 +1025,9 @@ function placeInScan(idx) {
   SHRINES.forEach((o, j) => {
     if (j === idx || terrainOf(j) !== terrainOf(idx)) return;
     const b = spotIn(j);
-    detGlyph.push(...shrineGlyph(b, det.heightAt));   // every recording on this ground shines alike
+    detGlyph.push(...shrineGlyph(b, det.heightAt, true));   // the others on this ground: a quieter light
     const el = document.createElement("div");
-    el.className = "shrine sib active off";
+    el.className = "shrine sib off";
     el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.id} ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${o.id}</b></span></button>`;
     el.querySelector("button").addEventListener("click", () => openShrine(j));
     shrineLayer.appendChild(el);
@@ -1084,7 +1091,7 @@ const hasScan = (idx) => idx >= 0 && SHRINES[idx].scan !== false;
 function showLinks() {
   const atStop = mode === "europe" && stopIdx >= 0 && !busy && hasScan(stopIdx);
   scanBtn.hidden = !(atStop || mode === "detail");
-  scanBtn.textContent = mode === "detail" ? "← Back to the map" : "Detailed LIDAR view ↓";
+  scanBtn.textContent = mode === "detail" ? "← Back to the overview map" : "Detailed LIDAR view ↓";
   scanLink.hidden = !atStop;
   backBtn.hidden = mode !== "detail";
 }
