@@ -1176,7 +1176,7 @@ let current = -1;
 
 function openShrine(idx, direct) {
   if (busy || (mode === "detail" && idx === detIdx)) return;
-  if (MINI.on || !miniBox.hidden) closeMini();
+  if ((MINI.on || !miniBox.hidden) && !(direct && MINI.on && terrainOf(MINI.idx) === terrainOf(idx))) closeMini();
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
   if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) enterScan(); return; }
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
@@ -1922,10 +1922,14 @@ function listenThrough(tok) {
   });
 }
 const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
+// at a station the scan opens in the miniature window (full screen stays the listener's choice);
+// the next recording on the same ground takes its place in the open window
 async function arrive(i, tok, direct) {
-  openShrine(i, direct); await idle(tok);
+  const keep = MINI.on && mode === "europe" && terrainOf(MINI.idx) === terrainOf(i) && hasScan(i);
+  openShrine(i, direct || keep); await idle(tok);
   if (tok !== PIL.token) return;
-  if (mode === "europe" && hasScan(i)) { enterScan(); await idle(tok); }
+  if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = `${SHRINES[i].id} · ${SHRINES[i].name}`; return; }
+  if (mode === "europe" && hasScan(i)) await openMini();
 }
 async function pilgrimage() {
   const tok = ++PIL.token; PIL.on = true; let arrivedByWay = false;
@@ -1947,6 +1951,7 @@ async function pilgrimage() {
     const n = SHRINES[i + 1];
     pilSay(`on the way to <b>${n.id}</b> ${n.name}<span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
     pilHud.hidden = false; placePil();
+    closeMini();
     if (mode === "detail") { await leaveScan(false); await idle(tok); }
     // the panel steps aside for the journey
     panel.classList.remove("open"); document.body.classList.remove("has-panel");
