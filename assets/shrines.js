@@ -961,15 +961,23 @@ function buildScanWay(idx, img) {
     const out = []; for (let i = t0; i >= 0; i = from[i]) { out.push([i % GW, (i / GW) | 0]); if (i === s0) break; }
     return out.reverse();
   };
-  let cells = [];
-  for (let k = 0; k + 1 < stops.length; k++) { const part = find(stops[k], stops[k + 1]); cells = cells.concat(k ? part.slice(1) : part); }
-  if (cells.length < 2) return;
-  // smooth the steps of the grid into a footpath (the shrines keep their exact place)
-  let P = cells.map(([x, y]) => toWorld(x, y));
-  for (let pass = 0; pass < 3; pass++) {
-    const Q = [P[0]];
-    for (let k = 0; k + 1 < P.length; k++) { Q.push(P[k].clone().lerp(P[k + 1], 0.25), P[k].clone().lerp(P[k + 1], 0.75)); }
-    Q.push(P[P.length - 1]); P = Q;
+  let P;
+  const hand = ground.map((i) => SHRINES[i].way).find(Boolean);
+  if (hand) {
+    // a way drawn by hand: a smooth curve through its points
+    const C = hand.map((q) => (typeof q === "string" ? spotIn(SHRINES.findIndex((o) => o.id === q)) : new THREE.Vector3((q[0] - 0.5) * det.W, 0, (q[1] - 0.5) * det.D)).setY(0));
+    P = new THREE.CatmullRomCurve3(C, false, "centripetal").getSpacedPoints(400);
+  } else {
+    let cells = [];
+    for (let k = 0; k + 1 < stops.length; k++) { const part = find(stops[k], stops[k + 1]); cells = cells.concat(k ? part.slice(1) : part); }
+    if (cells.length < 2) return;
+    // smooth the steps of the grid into a footpath (the shrines keep their exact place)
+    P = cells.map(([x, y]) => toWorld(x, y));
+    for (let pass = 0; pass < 3; pass++) {
+      const Q = [P[0]];
+      for (let k = 0; k + 1 < P.length; k++) { Q.push(P[k].clone().lerp(P[k + 1], 0.25), P[k].clone().lerp(P[k + 1], 0.75)); }
+      Q.push(P[P.length - 1]); P = Q;
+    }
   }
   for (const v of P) v.y = det.heightAt(v.x, v.z) + 0.35;
   // a narrow ribbon on the ground (a line of one pixel is lost among the points)
