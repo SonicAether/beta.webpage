@@ -1676,6 +1676,29 @@ function stepCompass() {
 }
 
 /* ───────────── HUD + loop ───────────── */
+// the panel folds to its name and the player, and opens again
+function setPanelMin(on) {
+  document.body.classList.toggle("panel-min", on);
+  $("#p-min").setAttribute("aria-expanded", String(!on));
+  $("#p-min").setAttribute("aria-label", on ? "Show the details" : "Hide the details");
+  sizeSpectro();
+}
+$("#p-min").addEventListener("click", () => setPanelMin(!document.body.classList.contains("panel-min")));
+$("#p-name").addEventListener("click", () => { if (document.body.classList.contains("panel-min")) setPanelMin(false); });
+// phones: while the panel covers the lower part of the screen, the picture moves up into the free part,
+// so the shrine stays in view
+let viewOff = 0;
+function stepViewOffset(dt) {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  let want = 0;
+  if (innerWidth <= 720 && document.body.classList.contains("has-panel") && !panel.hidden) {
+    const top = panel.getBoundingClientRect().top;
+    want = Math.max(0, Math.min(H * 0.4, (H - top) / 2));
+  }
+  viewOff += (want - viewOff) * Math.min(1, dt * 3);
+  if (want === 0 && Math.abs(viewOff) < 0.5) { viewOff = 0; if (camera.view && camera.view.enabled) { camera.clearViewOffset(); } return; }
+  camera.setViewOffset(W, H, 0, viewOff, W, H);
+}
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
@@ -1873,6 +1896,7 @@ function loop() {
   }
 
   if (PIL.on) placePil();
+  stepViewOffset(dt);
   if (journey) stepJourney(dt);
   else if (flight && flight.zoom) {
     const f = flight, k = Math.min(1, (performance.now() - f.t0) / f.dur), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
