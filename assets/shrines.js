@@ -1120,6 +1120,7 @@ const player = (() => {
   let synth = null, synthStart = 0, synthOffset = 0, synthPlaying = false;
   const SYNTH_DUR = 360;
   let shrine = null, triedNoCors = false;
+  const hooks = { state: null };
   const freq = new Uint8Array(1024);
   const wave = new Uint8Array(2048);
 
@@ -1287,6 +1288,7 @@ const player = (() => {
   }
 
   function setState(st) {
+    if (hooks.state) hooks.state(st);
     if (st === "playing" && !document.body.classList.contains("listening"))
       $(".p-scroll").scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });   // the prayer comes up under the player
     document.body.classList.toggle("listening", st === "playing");
@@ -1326,7 +1328,15 @@ const player = (() => {
     analyser.getByteFrequencyData(freq);
     return freq;
   }
-  return { load, toggle, play, pause, render, level, spectrum, isPlaying, now, duration, get ctx() { return ctx; } };
+  // called from a click: lets later playback start without one (the pilgrimage plays on by itself)
+  function unlock() {
+    ensureCtx(); if (ctx.state === "suspended") ctx.resume();
+    audio.muted = true;
+    const p = audio.play();
+    const back = () => { audio.pause(); audio.muted = false; try { audio.currentTime = 0; } catch (e) {} };
+    if (p && p.then) p.then(back, () => { audio.muted = false; }); else back();
+  }
+  return { load, toggle, play, pause, render, level, spectrum, isPlaying, now, duration, unlock, hooks, get ctx() { return ctx; } };
 })();
 
 /* spectrogram — a scrolling time/frequency image of what is playing */
@@ -1559,6 +1569,131 @@ const clock = new THREE.Clock();
 let listen = 0, lvl = 0;
 const perf = { n: 0, sum: 0, rounds: 0 };
 let entered = false;
+/* ───────────── the pilgrimage ─────────────
+   "Begin pilgrimage" plays the shrines in the order of the way, each recording in full, like an
+   album. Between two shrines the camera travels along the way itself: close to the ground, at a
+   flat angle, following its bends; ferries cross the sea. Any other choice ends the pilgrimage. */
+const PIL = { on: false, token: 0, skip: null, i: -1 };
+const pilHud = $("#pilgrim"), pilBtn = $("#pilgrim-btn");
+let journey = null;
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+async function idle(tok) { while ((busy || flight || journey) && tok === PIL.token) await nextFrame(); }
+function pilSay(html) { $("#pil-text").innerHTML = html; }
+
+// the way between shrine i and i + 1 as a path on the overview, measured along the ground
+function legPath(i) {
+  const leg = WAY.legs[i]; if (!leg) return null;
+  const P = [], L = [0];
+  for (const [lat, lon, w] of leg.pts) {
+    const [x, z] = geoToWorld(lat, lon);
+    const v = new THREE.Vector3(x, w ? 0 : eu.heightAt(x, z), z);
+    if (P.length) { const d = Math.hypot(v.x - P[P.length - 1].x, v.z - P[P.length - 1].z); if (d < 1e-4) continue; L.push(L[L.length - 1] + d); }
+    P.push(v);
+  }
+  const at = (s) => {   // point at length s along the path
+    s = Math.max(0, Math.min(L[L.length - 1], s));
+    let lo = 0, hi = L.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= s) lo = m; else hi = m; }
+    const k = (s - L[lo]) / Math.max(1e-6, L[hi] - L[lo]);
+    return P[lo].clone().lerp(P[hi], k);
+  };
+  return { at, len: L[L.length - 1], km: leg.km };
+}
+const smoother = (k) => k * k * k * (k * (k * 6 - 15) + 10);
+// one leg of the journey; resolves on arrival (or when the pilgrimage is stopped)
+function travel(i, tok) {
+  const path = legPath(i);
+  if (!path || path.len < 0.5) return Promise.resolve();
+  return new Promise((res) => {
+    const dur = reduceMotion ? 1500 : Math.max(8, Math.min(48, 6 + 0.9 * Math.sqrt(path.km))) * 1000;
+    const dist = Math.max(22, Math.min(44, 20 + path.len * 0.04));
+    const p0 = camera.position.clone(), t0 = controls.target.clone();
+    const heading = path.at(Math.min(path.len, dist * 2)).sub(path.at(0)).setY(0).normalize();
+    document.body.classList.add("journey");
+    journey = { path, dur, dist, start: performance.now(), p0, t0, heading, tok, res, elev: 15 * Math.PI / 180 };
+    controls.enabled = false;
+  });
+}
+function stepJourney(dt) {
+  const j = journey;
+  if (j.tok !== PIL.token) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); return; }
+  const k = Math.min(1, (performance.now() - j.start) / j.dur), s = smoother(k) * j.path.len;
+  const sy = euGroup.scale.y;
+  const here = j.path.at(s), ahead = j.path.at(s + j.dist * 2.2), behind = j.path.at(s - j.dist * 0.6);
+  // the heading follows the way's general course, not every small bend
+  const want = ahead.clone().sub(behind).setY(0);
+  if (want.lengthSq() > 1e-6) j.heading.lerp(want.normalize(), Math.min(1, dt * 1.4)).normalize();
+  const tgt = here.clone().lerp(j.path.at(s + j.dist * 0.35), 0.6); tgt.y = Math.max(here.y, 0) * sy;
+  const cam = tgt.clone().addScaledVector(j.heading, -j.dist * Math.cos(j.elev)); cam.y = tgt.y + j.dist * Math.sin(j.elev);
+  // ease from where the camera was into the journey
+  const b = smoother(Math.min(1, (performance.now() - j.start) / Math.min(3200, j.dur * 0.3)));
+  controls.target.copy(j.t0).lerp(tgt, b);
+  camera.position.copy(j.p0).lerp(cam, b);
+  camera.lookAt(controls.target);
+  if (k >= 1) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); }
+}
+// listening: resolves when the recording ends, on "next", or when the pilgrimage stops
+function listenThrough(tok) {
+  return new Promise((res) => {
+    const done = () => { player.hooks.state = null; PIL.skip = null; clearInterval(iv); res(); };
+    PIL.skip = done;
+    player.hooks.state = (st) => { if (st === "ended") done(); };
+    const iv = setInterval(() => {
+      if (tok !== PIL.token) return done();
+      const d = player.duration();
+      if (d && !player.isPlaying() && player.now() >= d - 0.3) done();
+    }, 500);
+    player.play();
+  });
+}
+const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
+async function arrive(i, tok) {
+  openShrine(i); await idle(tok);
+  if (tok !== PIL.token) return;
+  if (mode === "europe" && hasScan(i)) { enterScan(); await idle(tok); }
+}
+async function pilgrimage() {
+  const tok = ++PIL.token; PIL.on = true;
+  document.body.classList.add("pilgrim"); pilHud.hidden = false;
+  if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
+  player.load(SHRINES[0]); player.unlock();                  // still inside the click: playback may start later on its own
+  await idle(tok);
+  if (mode === "detail" && !sameGround(detIdx, 0)) { await leaveScan(false); await idle(tok); }
+  for (let i = 0; i < SHRINES.length && tok === PIL.token; i++) {
+    PIL.i = i;
+    const s = SHRINES[i];
+    pilSay(`<b>${s.id}</b> ${s.name}<span>station ${i + 1} of ${SHRINES.length} · ${fmtKm(WAY.at[i] || 0)}</span>`);
+    await arrive(i, tok); if (tok !== PIL.token) break;
+    await listenThrough(tok); if (tok !== PIL.token) break;
+    if (i === SHRINES.length - 1) break;
+    if (sameGround(i, i + 1)) continue;                      // the next recording stands on the same ground
+    const n = SHRINES[i + 1];
+    pilSay(`on the way to <b>${n.id}</b> ${n.name}<span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
+    if (mode === "detail") { await leaveScan(false); await idle(tok); }
+    // the panel steps aside for the journey
+    panel.classList.remove("open"); document.body.classList.remove("has-panel");
+    setTimeout(() => { if (!panel.classList.contains("open")) panel.hidden = true; }, 500);
+    stopIdx = -1; euCam = null; showLinks(); markWay(i + 1);
+    await travel(i, tok);
+    euCam = { p: startPos(), t: START.target.clone() };      // closing a shrine later still rises to all of Europe
+  }
+  if (tok === PIL.token) { pilSay(`the end of the way<span>${fmtKm(WAY.km)} · ${SHRINES.length} shrines</span>`); setTimeout(() => tok === PIL.token && endPilgrimage(), 9000); }
+}
+function endPilgrimage() {
+  if (!PIL.on) return;
+  PIL.on = false; PIL.token++;
+  if (PIL.skip) PIL.skip();
+  document.body.classList.remove("pilgrim"); pilHud.hidden = true;
+  controls.enabled = true;
+}
+pilBtn.addEventListener("click", () => { if (!busy && !journey) pilgrimage(); });
+$("#pil-stop").addEventListener("click", endPilgrimage);
+$("#pil-next").addEventListener("click", () => { if (PIL.skip) { player.pause(); PIL.skip(); } else if (journey) journey.start -= journey.dur; });
+// any other choice ends the pilgrimage
+document.addEventListener("click", (e) => {
+  if (PIL.on && e.isTrusted && e.target.closest("#index-list, #shrine-layer, #close, #back, #scan-btn, #radio-btn, #next-shrine")) endPilgrimage();
+}, true);
+
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.1);
   uniforms.uTime.value += reduceMotion ? 0 : dt;
@@ -1572,7 +1707,8 @@ function loop() {
     }
   }
 
-  if (flight && flight.zoom) {
+  if (journey) stepJourney(dt);
+  else if (flight && flight.zoom) {
     const f = flight, k = Math.min(1, (performance.now() - f.t0) / f.dur), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
     // a straight zoom: the point looked at shifts in step with the distance, so the destination
     // travels in a straight line to the middle of the picture, without a detour
@@ -1594,7 +1730,7 @@ function loop() {
   // slow orbit around the shrine while listening
   const playing = player.isPlaying() || radio.on;
   // both maps turn slowly while nothing else moves; the overview more slowly
-  controls.autoRotate = !reduceMotion && !flight && !busy && entered;
+  controls.autoRotate = !reduceMotion && !flight && !busy && !journey && entered;
   controls.autoRotateSpeed = (playing ? 0.35 : 0.18) * (mode === "detail" ? 1 : 0.45);
   controls.update();
 
