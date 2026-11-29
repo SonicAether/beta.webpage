@@ -654,6 +654,8 @@ async function zoomToArea(base) {
   busy = false; showLinks();
 }
 const indexBox = $(".hud-index");
+// the index folds on every screen: open from the start on wide screens, folded on phones
+if (innerWidth > 720) indexBox.classList.add("open");
 indexBox.querySelector("h2").addEventListener("click", () => indexBox.classList.toggle("open"));
 function hoverShrine(idx, on) {
   const o = shrineObjs[idx]; if (!o) return;
@@ -1016,7 +1018,7 @@ function openShrine(idx) {
   const s = o.s;
   current = idx; busy = true;
   markActive(idx);
-  indexBox.classList.remove("open");
+  if (innerWidth <= 720) indexBox.classList.remove("open");   // phones: out of the way of the panel
   for (const m of markers) closeCluster(m.el);
   detMark.querySelector(".shrine-label").innerHTML = `<b>${s.id}</b>`;
 
