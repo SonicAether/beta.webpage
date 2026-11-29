@@ -9,8 +9,8 @@
 // Fields marked "~" are estimated from the original blog text; coordinates are approximate.
 // prayer: paragraphs of the prayer or poem (German; <br> for line breaks); prayerBy: its author, if any;
 // prayerEn: an English version, as close to the German as possible.
-// way: optional, the way across a scan drawn by hand: [u, v] points and shrine ids, from edge to edge
-// (otherwise it is found over the ground).
+// way: optional, the way across a scan led by hand: [u, v] points and shrine ids, from edge to edge; between
+// them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
 // Order and numbers follow the pilgrim way, from the south-west (S-01, Greenore Point) to the north-east
 // (S-10, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
 export const SHRINES = [
@@ -32,9 +32,10 @@ export const SHRINES = [
     relief: 0.3,
     walls: true,          // cliff faces drawn down to the sea
     spot: [0.724, 0.905],   // on the cliffs of the eastern headland, above the sea
-    // the way across this scan, drawn by hand: from the eastern edge over the headland, through S-01 and
-    // S-02 in one line across the mouth of the bay, and away into the south-western corner
-    way: [[1.0, 0.8], "S-01", "S-02", [0.0, 1.0]],
+    // the way across this scan, led by hand over land: from the eastern edge along the coast to S-01,
+    // north over the headland, round the head of the bay and the town, down the western cliffs to S-02,
+    // and away to the western edge
+    way: [[0.99, 0.79], "S-01", [0.80, 0.55], [0.66, 0.36], [0.42, 0.36], [0.33, 0.62], "S-02", [0.04, 0.84]],
     km: 6.4,              // width of the scan, for the scale bar
     source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
