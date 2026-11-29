@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@87.5,300;87.5,400;87.5,500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/shrines.css?v=202611291702">
+<link rel="stylesheet" href="assets/shrines.css?v=202611291752">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -39,14 +39,14 @@
   <button id="pilgrim-btn" type="button" class="pilgrim-btn"><span class="p-cross" aria-hidden="true"></span><span class="u">Begin pilgrimage</span><span class="r-sub">all shrines in the order of the way</span></button>
   <h2 class="u"><span class="i-mark" aria-hidden="true"></span>Shrines · <span id="shrine-count">6</span></h2>
   <ul id="index-list"></ul>
-  <button id="radio-btn" type="button" class="radio-btn" aria-pressed="false" aria-controls="radio"><span class="r-dot" aria-hidden="true"></span><span class="u">Aether radio</span></button>
+  <button id="radio-btn" type="button" class="radio-btn" aria-pressed="false" aria-controls="radio"><span class="r-dot" aria-hidden="true"></span><span class="u">Field radio</span></button>
   <button id="sources-btn" type="button" class="u" aria-expanded="false" aria-controls="sources">Sources</button>
   <p id="sources" hidden>LIDAR <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a> · <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="https://dcenr.maps.arcgis.com/" target="_blank" rel="noopener noreferrer">GSI Ireland</a><br>survey <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener noreferrer">EMODnet Bathymetry</a><br>relief <a href="https://github.com/jaanga/terrain" target="_blank" rel="noopener noreferrer">jaanga/terrain</a> · <a href="http://viewfinderpanoramas.org/dem3.html" target="_blank" rel="noopener noreferrer">viewfinderpanoramas</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a><br>outlines © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors<br>places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
 </section>
 
-<aside id="radio" class="radio" hidden aria-label="Aether radio" aria-live="polite">
+<aside id="radio" class="radio" hidden aria-label="Field radio" aria-live="polite">
   <div class="r-head">
-    <span class="r-eye u"><span class="r-dot" aria-hidden="true"></span>Aether radio · <span id="r-state">tuning</span></span>
+    <span class="r-eye u"><span class="r-dot" aria-hidden="true"></span>Field radio · <span id="r-state">tuning</span></span>
     <button id="r-close" type="button" aria-label="Stop the radio">✕</button>
   </div>
   <h2 id="r-place">listening for a place…</h2>
@@ -161,7 +161,7 @@
 
 <script src="assets/signal-source.js?v=4"></script>
 <script src="assets/aether-radio.js?v=2"></script>
-<script src="assets/aether-transmission.js?v=202611291702"></script>
-<script type="module" src="assets/shrines.js?v=202611291702"></script>
+<script src="assets/aether-transmission.js?v=202611291752"></script>
+<script type="module" src="assets/shrines.js?v=202611291752"></script>
 </body>
 </html>
