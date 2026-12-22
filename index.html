@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Sonic Aether</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Sonic Aether: field recordings, experimental music as Aron Stadler, and sound for film by Daniel de Jong.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,6 +75,7 @@ body.navbottom .top nav a { color: var(--ink); font-size: 13px; letter-spacing: 
   position: fixed; z-index: 3; left: max(34px, env(safe-area-inset-left, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
+body.navbottom .radio { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }   /* clear of the line at the foot */
 .radio button { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .radio .v { display: grid; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9px; letter-spacing: 0.34em; color: var(--dim); opacity: .55; white-space: nowrap; transition: opacity .5s, color .5s; }
 .radio .v span { grid-area: 1 / 1; transition: opacity .5s; }
@@ -128,7 +130,7 @@ body.navbottom .top nav a { color: var(--ink); font-size: 13px; letter-spacing: 
   </div>
 </div>
 
-<script src="assets/aether-transmission.js?v=202611292057"></script>
+<script src="assets/aether-transmission.js?v=202612221827"></script>
 <script>
 /* Place each header link inside a column of light in the background image.
    Column centres are measured from the image pixels at the height of the links,

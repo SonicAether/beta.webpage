@@ -33,18 +33,18 @@
     const brown = ctx.createBuffer(2, sr * 8, sr), white = ctx.createBuffer(1, sr * 2, sr);
     for (let c = 0; c < 2; c++) { const d = brown.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (rnd() * 2 - 1)) / 1.02; d[i] = l * 3.5; } }
     { const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
+    const live = [];                                        // everything that has to be stopped at the end
     const lfo = (rate, depth, target, type = "sine") => {
       const o = ctx.createOscillator(); o.type = type; o.frequency.value = rate;
-      const g = G(depth); o.connect(g).connect(target); o.start(); return o;
+      const g = G(depth); o.connect(g).connect(target); o.start(); live.push(o); return o;
     };
-    const live = [];
 
     // 1 · carrier: brown noise that breathes
     const bed = ctx.createBufferSource(); bed.buffer = brown; bed.loop = true;
     const bedLp = ctx.createBiquadFilter(); bedLp.type = "lowpass"; bedLp.frequency.value = 340; bedLp.Q.value = 0.4;
     const bedG = G(0.36);
     bed.connect(bedLp).connect(bedG); send(bedG, 0.7, 0.35); bed.start();
-    live.push(bed, lfo(0.008, 150, bedLp.frequency), lfo(0.005, 0.16, bedG.gain));
+    live.push(bed); lfo(0.008, 150, bedLp.frequency); lfo(0.005, 0.16, bedG.gain);
 
     // 2 · standing waves: overtone row, each partial a slowly beating L/R pair
     const ROW = [1, 1.5, 2, 3, 4, 5, 6, 7, 9, 11];
@@ -85,7 +85,7 @@
     const air = ctx.createBufferSource(); air.buffer = white; air.loop = true;
     const airBp = ctx.createBiquadFilter(); airBp.type = "bandpass"; airBp.frequency.value = 7200; airBp.Q.value = 0.9;
     const airG = G(0.006); air.connect(airBp).connect(airG); send(airG, 0.3, 0.7); air.start();
-    live.push(air, lfo(0.007, 0.005, airG.gain), lfo(0.012, 1800, airBp.frequency));
+    live.push(air); lfo(0.007, 0.005, airG.gain); lfo(0.012, 1800, airBp.frequency);
 
     // state for the readout
     const state = { drift: 0, event: "" };

@@ -1,4 +1,5 @@
-"""Detail terrain for S-07 (Sølen / Engerdal) from two stitched LIDAR hillshade screenshots.
+"""(Superseded by tools/scan_open.py s-09.)
+Detail terrain for S-07, now S-09 (Sølen / Engerdal) from two stitched LIDAR hillshade screenshots.
 Large forms come from the real elevation model (viewfinderpanoramas 3", ~57 m here), located on the
 scans by matching (scan top-left at DEM px X0, Y0; F scan px per DEM px). The fine form comes from
 integrating the hillshade itself (Frankot-Chellappa), scaled to metres by regression against the

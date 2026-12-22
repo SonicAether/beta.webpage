@@ -9,6 +9,8 @@
 // Fields marked "~" are estimated from the original blog text; coordinates are approximate.
 // prayer: paragraphs of the prayer or poem (German; <br> for line breaks); prayerBy: its author, if any;
 // prayerEn: an English version, as close to the German as possible.
+// notes: optional field notes, paragraphs from the archive page (fieldrec-archive.html); photos: { id, w, h, alt, cap }
+// with the picture's id on Cloudinary (delivered small and without its metadata).
 // way: optional, the way across a scan led by hand: [u, v] points and shrine ids, from edge to edge; between
 // them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
 // Order and numbers follow the pilgrim way, from the south-west (S-01, Greenore Point) to the north-east
@@ -105,7 +107,7 @@ export const SHRINES = [
     id: "S-04",   // until 11/2026: S-05
     name: "Hopelser Wald",
     region: "East Frisia, Lower Saxony, DE",
-    coords: "≈ 53.42° N, 7.70° E",
+    coords: "≈ 53.41° N, 7.81° E",
     date: "2025-03-29",
     time: "~18:00",
     temp: "11 °C",
@@ -114,8 +116,17 @@ export const SHRINES = [
     rig: "Nevaton MC59 wide cardioid · NOS 35 cm · 90°",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1748211069/250329_002_Hopelser_Wald_lmbkap.mp3",
     area: "Ostfriesland",
-    geo: [53.42, 7.70],
-    source: "LIDAR scan · a stand-in, not yet of this place",
+    geo: [53.410, 7.807],   // estimated: the eastern part of the forest, as the field notes say
+    relief: 0.24,
+    spot: [0.6625, 0.53],
+    km: 4,                // width of the scan, for the scale bar (tools/scan_open.py)
+    source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0",
+    photos: [{ id: "v1748256938/IMG_3168_i8ipn3", w: 4032, h: 3024, alt: "Low sun falling onto a path through dark spruces", cap: "Hopelser Wald, November 2024" }],
+    notes: [
+      "This recording was actually intended more as a test for my new Nevaton MC 59 microphones with a wide cardioid pattern. Ultimately, it turned out to be a small stroke of luck.",
+      "Towards early evening, I headed to the eastern part of the Hopelser Forest in East Frisia, so that with a westerly wind, I would be at least somewhat shielded from the traffic noise from the neighboring town of Wiesmoor. The forest was teeming with life; many bird species were energetically heralding the spring. You can even hear the harsh call of a fox at the beginning. Notice the airy rustling of the spruce canopy during the occasional stronger gusts of wind.",
+      "At 6 PM sharp, another sound drifted through the trees: the church bells from Wiesmoor. They echoed for a long time, like a lingering chord, as the wind slowly subsided and the birds began their evening song. This combination created a meditative musicality that perhaps even the birds themselves seemed to enjoy. The bells must have rung for at least 10 minutes. The beat frequencies came in waves with the soft wind gusts, while the traffic noise almost completely disappeared. Wonderful!",
+    ],
     synth: { wind: 0.7, water: 0.0, birds: 0.5, tone: 1200, bells: 0.6 },
     prayer: [
       "Gottes Lob wandert und Erde darf hören.<br>Einst sang Maria, sie jubelte Antwort.<br>Wir stehn im Echo der Botschaft vom Leben:",
@@ -141,7 +152,10 @@ export const SHRINES = [
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834154/260412005SpolsenerMooramSumpfMoorknisterncutEq24bit_slmnah.mp3",
     area: "Ostfriesland",
     geo: [53.37127037, 7.87380695],   // exactly as in the file's tags
-    scan: false,                      // no LIDAR scan yet: the overview is its map
+    relief: 0.16,
+    spot: [0.5974, 0.4523],
+    km: 4,                // width of the scan; the round lake is the Lengener Meer, south of it the peat cuttings
+    source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0 · [OpenStreetMap]",
     synth: { wind: 0.3, water: 0.3, birds: 0.5, tone: 700 },
     prayer: [
       "Jesus, liebster Herr Jesus!<br>Ich bitt, dass du mich annimmst<br>zum Docht auf der Lampen,<br>zu der du das Öl gibst.",
@@ -157,7 +171,7 @@ export const SHRINES = [
     id: "S-06",   // until 11/2026: S-03
     name: "The night of the Billy Witch",
     region: "Bohlenbergerfeld, Lower Saxony, DE",
-    coords: "≈ 53.39° N, 7.99° E",
+    coords: "≈ 53.41° N, 7.91° E",
     date: "2025-05-18",
     time: "~21:45",
     temp: "10 °C",
@@ -166,8 +180,17 @@ export const SHRINES = [
     rig: "Nevaton MC59 omni · baffled AB 35 cm · 90°",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1748357450/250518_001_Maik%C3%A4fer_Abend_Reh_am_Teich_bearbeitet_wrnred.mp3",
     area: "Ostfriesland",
-    geo: [53.39, 7.99],
-    source: "LIDAR scan · a stand-in, not yet of this place",
+    geo: [53.4126, 7.9091],   // the village; on purpose not the exact place
+    relief: 0.28,
+    spot: [0.5, 0.5],
+    km: 4,
+    source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0 · [OpenStreetMap]",
+    photos: [{ id: "v1748358154/IMG_2765_jjmpj5", w: 3024, h: 4032, alt: "A band of cloud in the last light above dark trees", cap: "Late evening, August 2024" }],
+    notes: [
+      "The late evening of this day in 2025 will mark the peak of the maybug (cockchafer) flight in northern Germany. The sheer number of maybugs was already immense in 2024, and seems to be at a similarly high level this year too.",
+      "The late evening was particularly striking for about a good hour. I noticed this loud buzzing and droning by chance when I let the cats out of the house. Maybugs were everywhere! There must have been thousands on the property alone. The crowns of the oak trees were teeming; there was scratching and buzzing everywhere. While setting up the microphones right on the bank of the pond, under the oak trees and a large beech, two maybugs already collided with me.",
+      "In the first five minutes or so of the recording, a rather mysterious incident occurred: First, you can hear the tomcat lapping water at the pond, and shortly thereafter, two sounds that cats make during fights or when annoyed. A moment later, something rustles on the embankment, followed by loud footsteps in the gravel where the microphone stand was also positioned. Unfortunately, I can't say for sure what it was, as I was comfortably sitting in front of the TV at the time. Probably a deer, perhaps a Sasquatch.",
+    ],
     synth: { wind: 0.1, water: 0.2, birds: 0.1, tone: 140, drone: 0.7 },
     prayer: [],   // text to follow
   },
@@ -185,12 +208,14 @@ export const SHRINES = [
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834152/260724003VarelerSchleuseUferbschungWellenschmatzenFlutFellAPE40EQedit_dntubs.mp3",
     area: "Jadebusen",
     geo: [53.410385342996, 8.1961923837662],   // exactly as in the file's tags
-    // the Watt from the 1 m survey of the Jade (EMODnet Bathymetry, 1850 HRDTM Jade approach, CC BY 4.0);
-    // the land behind it filled in, the river Jade and the Vareler Hafen from OpenStreetMap (tools/scan_s10.py)
-    relief: 0.35,
-    spot: [0.3666, 0.5696],   // on the Watt at the sluice, where the Jade and the harbour channel reach the bay
-    km: 5.64,              // width of the scan, for the scale bar
-    source: "survey [EMODnet Bathymetry], CC BY 4.0 · land modelled · [OpenStreetMap]",
+    // dike, polder, salt marsh and upper Watt from the laser scan of the state survey, the outer Watt with its
+    // Priele from the 1 m survey of the Jade (EMODnet Bathymetry); the tide stands just above sea level (tools/scan_open.py)
+    relief: 0.2,
+    spot: [0.2927, 0.5488],   // on the bank at the sluice, where the Jade and the harbour channel meet
+    km: 4.6,              // width of the scan, for the scale bar
+    // in along the harbour to the sluice, out to the shrine, and away south on the crown of the dike
+    way: [[0.01, 0.545], [0.09, 0.545], [0.165, 0.548], "S-07", [0.185, 0.575], [0.201, 0.6], [0.208, 0.63], [0.214, 0.66], [0.221, 0.69], [0.229, 0.72], [0.242, 0.75], [0.256, 0.78], [0.271, 0.81], [0.292, 0.84], [0.314, 0.87], [0.336, 0.9], [0.358, 0.93], [0.382, 0.96], [0.406, 0.99]],
+    source: "LIDAR © GeoBasis-DE / [LGLN] (2020), CC BY 4.0 · Watt survey [EMODnet Bathymetry], CC BY 4.0",
     synth: { wind: 0.4, water: 0.8, birds: 0.4, tone: 380 },
     prayer: [
       "Nimm mich, lieber Gott. Dir will ich ganz gehören. Alle meine Pläne lege ich dir zu Füßen.",
@@ -237,14 +262,17 @@ export const SHRINES = [
     rig: "—",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834154/260826004BeautifulNorthernForestwithCreekandRain_oz1rbt.mp3",
     area: "Engerdal",
-    geo: [61.771, 11.46],   // on the overview: the plateau where the shrine stands in the scan (the recorded coordinates are in `coords`)
-    // the scan: two LIDAR views stitched (Sølen in the north), the large forms from an elevation model
-    relief: 1.4,
-    dense: true,          // every pixel of the scan a point
+    geo: [61.8759, 11.8848],
+    // the scan: Norway's laser terrain model around the recorded place, 6 m a pixel; lakes and streams from the
+    // Norwegian water directorate, whose map has a small stream 6 m from these coordinates (tools/scan_open.py)
+    relief: 1.3,
     water: "still",       // the lakes sparkle rather than drift
-    spot: [0.5, 0.88],      // in the middle of the plateau in the south (the recorded coordinates lie about 10 km east of the scan)
-    km: 23.1,              // width of the scan, for the scale bar
-    source: "LIDAR [Kartverket] · large forms [viewfinderpanoramas]",
+    streams: true,        // the fine streams drawn dense and bright
+    spot: [0.3502, 0.6442],   // the recorded coordinates
+    km: 8.4,              // width of the scan, for the scale bar
+    // up along the eastern foot of the fell, to the stream, then north-east between the lakes
+    way: [[0.500, 0.994], [0.506, 0.959], [0.511, 0.914], [0.509, 0.878], [0.504, 0.843], [0.496, 0.810], [0.486, 0.779], [0.471, 0.749], [0.454, 0.721], [0.432, 0.697], [0.407, 0.675], [0.373, 0.659], "S-09", [0.365, 0.625], [0.393, 0.604], [0.419, 0.580], [0.446, 0.554], [0.473, 0.524], [0.496, 0.493], [0.515, 0.461], [0.527, 0.429], [0.530, 0.396], [0.527, 0.364], [0.521, 0.335], [0.516, 0.307], [0.516, 0.279], [0.520, 0.250], [0.529, 0.221], [0.543, 0.193], [0.561, 0.165], [0.582, 0.139], [0.605, 0.115], [0.629, 0.096], [0.654, 0.089], [0.679, 0.087], [0.718, 0.095], [0.757, 0.099], [0.800, 0.087], [0.839, 0.057], [0.856, 0.030], [0.868, 0.007]],
+    source: "LIDAR © [Kartverket], CC BY 4.0 · lakes and streams [NVE]",
     synth: { wind: 0.3, water: 0.8, birds: 0.2, tone: 320 },
     prayer: [
       "Lebe du in mir, heiliger Gott.<br>Ich möchte nichts als dasein<br>und durch dich leben.<br>Ich will mich lassen, mich freigeben.<br>Ich möchte mich öffnen<br>und mich geöffnet in der Hand halten,<br>dir entgegen.",
@@ -260,7 +288,7 @@ export const SHRINES = [
     id: "S-10",   // until 11/2026: S-01
     name: "Skedbrosjön",
     region: "Rogen Nature Reserve, Härjedalen, SE",
-    coords: "≈ 62.31° N, 12.38° E",
+    coords: "≈ 62.39° N, 12.29° E",
     date: "2025-08-01",
     time: "22:00",
     temp: "15 °C",
@@ -269,9 +297,18 @@ export const SHRINES = [
     rig: "Nevaton MC59 omni · AB 55 cm · 90°",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1757937528/250801_002_Skedbrosj%C3%B6n_edit_o9juns.mp3",
     area: "Härjedalen",
-    geo: [62.31, 12.38],
-    source: "LIDAR scan · a stand-in, not yet of this place",
-    spot: [0.3866, 0.4793],   // on the eastern shore of the lake
+    geo: [62.3887, 12.2900],   // the south-eastern shore: in the photograph Skedbrofjället stands across the water, north-west
+    relief: 1.3,
+    water: "still",
+    view: 300,            // the scan opens looking the way the photograph does
+    spot: [0.6, 0.565],
+    km: 5,                // width of the scan (tools/scan_open.py)
+    source: "satellite survey [ArcticDEM], Polar Geospatial Center, CC BY 4.0 · [OpenStreetMap]",
+    photos: [{ id: "v1757933883/IMG_4023_q9szaf", w: 4032, h: 3024, alt: "Two microphones on a stand by the lake, a dark mountain and a red evening sky behind", cap: "Skedbrosjön and Skedbrofjället, 1 August 2025, 22:16" }],
+    notes: [
+      "The borderland around Femundsmarka National Park in Norway and the Rogen Nature Reserve in Sweden is one of the loneliest, and to me, most beautiful regions in all of Europe. Having already wandered twice through this vast wilderness (without microphones), I was finally able to capture the pristine soundscapes that had so deeply enchanted me. The feeling of absolute stillness in the fjäll, the whisper of gnarled pines in the wind, or the distant murmur of a cold stream.",
+      "At the moment of this recording, it is around 10 p.m. The air is completely still at Skedbrosjön, where tiny waves gently lap against the stones of the shore. The sun is just sinking behind the ridge of Skedbrofjället, staining the sky a luminous red. From the far end of the lake drifts the presence of a stream, its inflow shaping the soundscape. With the slightest movements of air across the water, the timbre of its murmur shifts from time to time. Now and then, a fish leaps — perhaps an Arctic grayling, perhaps a pike?",
+    ],
     synth: { wind: 0.15, water: 0.9, birds: 0.05, tone: 180 },
     prayer: [
       "Gott, lass schweigen, was du nicht selbst in mir redest,<br>lass still stehen, was du nicht selbst bewegst,<br>nimm die Stelle ganz ein, die jetzt ich bin,<br>und tue in mir und durch mich, was dir gefällt.",

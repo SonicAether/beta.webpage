@@ -106,12 +106,13 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (reduceMotion && ready) frame();   // a still picture has to be drawn again at its new size
 }
 addEventListener("resize", resize);
 
 const clock = new THREE.Clock();
-let running = true;
-document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running) { clock.getDelta(); loop(); } });
+let running = true, ready = false, raf = 0;
+document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running && ready) { clock.getDelta(); loop(); } });
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (!reduceMotion) uniforms.uTime.value += dt;
@@ -119,14 +120,16 @@ function frame() {
   renderer.render(scene, camera);
 }
 function loop() {
+  cancelAnimationFrame(raf);   // never two loops at once, however often the tab is left and reopened
   if (!running) return;
   frame();
-  if (!reduceMotion) requestAnimationFrame(loop);
+  if (!reduceMotion) raf = requestAnimationFrame(loop);
 }
 
 const img = new Image();
 img.onload = () => {
   ({ D } = build(img));
+  ready = true;
   resize();
   canvas.classList.add("on");
   loop();

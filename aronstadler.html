@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Aron Stadler</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Aron Stadler: experimental ambient music by Daniel Aron de Jong. Releases Fragile Synchronicity and Rivers of Frequency.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -282,7 +284,7 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; g
   { let t = 0; for (let x = 0; x < W; x++) { t += 1 / SPEED; paint(idleColumn(t), x); } }
   if (!reduce) nextMsg = colN + Math.round(SPEED * 4);          // the first message drifts in after a few seconds
 
-  let acc = 0, last = performance.now(), clock = W / SPEED;
+  let acc = 0, last = performance.now(), clock = W / SPEED, raf = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     acc += dt * SPEED;
@@ -292,10 +294,10 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; g
       cx.drawImage(cv, n, 0, W - n, H, 0, 0, W - n, H);            // the image moves left
       for (let k = n; k > 0; k--) { clock += 1 / SPEED; paint(idleColumn(clock), W - k); }
     }
-    if (!document.hidden) requestAnimationFrame(frame);
+    if (!document.hidden) raf = requestAnimationFrame(frame);
   }
-  if (!reduce) requestAnimationFrame(frame);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !reduce) { last = performance.now(); requestAnimationFrame(frame); } });
+  if (!reduce) raf = requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !reduce) { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); } });
 
 })();
 </script>

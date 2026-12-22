@@ -1,4 +1,5 @@
-"""S-10 Jadebusen at the Vareler Schleuse, from real survey data.
+"""(Superseded by tools/scan_open.py s-07, which still uses the survey heights made here.)
+S-10, now S-07: Jadebusen at the Vareler Schleuse, from real survey data.
 
 Watt and Priele: EMODnet Bathymetry, "1850 HRDTM Jade approach" (1 m composite DTM of the
 Wasserstraßen- und Schifffahrtsverwaltung, 2016–2018, CC BY 4.0), part 9, binned to ~4 m

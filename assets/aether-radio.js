@@ -17,6 +17,8 @@
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const fmt = (v, d = 0) => (v == null ? "—" : (+v).toFixed(d));
   const compass = (d) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // archive entries are other people's text
+  const web = (u) => (/^https?:\/\//i.test(u || "") ? esc(u) : "#");
   const ll = (lat, lon) => `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"} · ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
 
   let ctx = null, B = null, decks = null, direct = false, field = null, live = false, tuneId = 0, rate = 1, gustT = 0, vol = 0.9;
@@ -250,7 +252,7 @@
   }
   function showRecs(recs, on) {
     $("r-recs").innerHTML = recs.map((r, i) =>
-      `<span class="r-rec${i === on ? " on" : ""}"><a href="${r.page}" target="_blank" rel="noopener noreferrer">${r.title || r.id}</a><br><span class="by">${r.creator} · ${r.km < 1 ? "<1" : Math.round(r.km)} km ${compass(r.bearing || 0)} · <a href="${r.licenseurl}" target="_blank" rel="noopener noreferrer">${r.license}</a></span></span>`).join("");
+      `<span class="r-rec${i === on ? " on" : ""}"><a href="${web(r.page)}" target="_blank" rel="noopener noreferrer">${esc(r.title || r.id)}</a><br><span class="by">${esc(r.creator)} · ${r.km < 1 ? "<1" : Math.round(r.km)} km ${compass(r.bearing || 0)} · <a href="${web(r.licenseurl)}" target="_blank" rel="noopener noreferrer">${r.license}</a></span></span>`).join("");
   }
   async function tune() {
     const my = ++tuneId;
