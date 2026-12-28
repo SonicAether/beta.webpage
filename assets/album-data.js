@@ -23,7 +23,7 @@ export const ALBUM = {
     { t: "6:38", place: "Rosslare", geo: [52.252, -6.337] },                    // the old ferry terminal
     { t: "10:30", place: "Schillig", geo: [53.7, 8.02] },
     { t: "14:10", place: "Furna do Frei Matias", geo: [38.5, -28.45] },
-    { t: "18:32", place: "Stapeler Moor", geo: [53.371, 7.874] },
+    { t: "18:32", place: "Spolsener Moor", geo: [53.371, 7.874] },
     { t: "26:30", place: "Bohlenbergerfeld", geo: [53.41, 7.91] },
     { t: "28:10", place: "Steinsetzung Hunt", geo: [53.395, 7.84] },            // south-east of Hopelser Wald
     { t: "30:00", place: "Fuhrenkamp", geo: [53.395, 7.9] },                    // the wind turbines west of it
@@ -36,6 +36,6 @@ export const ALBUM = {
     { t: "52:15", place: "Engerdal", geo: [61.8759, 11.8848] },
     { t: "61:45", place: "Bohlenbergerfeld", geo: [53.41, 7.91] },
     { t: "64:15", place: "Nordre Kornsjø", geo: [58.904, 11.643] },
-    { t: "68:00", place: "Choir of frogs", geo: [53.41, 7.88] },
+    { t: "68:00", place: "Schwarzes Meer", geo: [53.41, 7.88] },
   ],
 };

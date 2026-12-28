@@ -2836,7 +2836,7 @@ function buildAlbum() {
 const viewCam = new THREE.PerspectiveCamera(48, 1, 0.5, 9000);
 function albumView() {
   const up = upright(), W = stage.clientWidth, H = stage.clientHeight, a = (up ? 72 : 58) * Math.PI / 180, t = (up ? -50 : 35) * Math.PI / 180;
-  const box = up ? [34, 185, W - 34, H - 185] : flat() ? [90, 60, W - 120, H - 95] : [150, 110, W - 175, H - Math.max(170, albBar.offsetHeight + 50)];
+  const box = up ? [34, 185, W - 34, H - 185] : flat() ? [90, 60, W - 120, H - 95] : [W > 900 ? 215 : 150, 110, W - 175, H - 190];
   const [x, z] = geoToWorld(50, -7.6), c = new THREE.Vector3(x, 0, z), p = new THREE.Vector3(), v = new THREE.Vector3(), cen = uniforms.uCen.value.clone();
   let d = up ? 1900 : 1300;
   viewCam.aspect = W / H; viewCam.updateProjectionMatrix();
@@ -2883,6 +2883,7 @@ function thread(i, at) {                       // piece i on the deck, from this
   if (a.readyState) go(); else a.addEventListener("loadedmetadata", go, { once: true });
 }
 function albumSeek(t) {
+  document.body.classList.add("alb-begun");
   alb.t = Math.max(0, Math.min(alb.len - 0.05, t));
   const i = pieceAt(alb.t); if (srcOf(i)) { thread(i, alb.t - ALBUM.pieces[i].start); if (alb.playing) tape[deck].play().catch(() => albumPlay(false)); } else { tape.forEach((a) => a.pause()); onTape = -1; }
   albumText();
