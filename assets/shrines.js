@@ -2809,10 +2809,14 @@ function sounds(i, t) {
   return { s: up * (1 - gone), n: (P.first ? up : sstep(0.55, 1, up)) * (1 - sstep(0, 0.45, gone)) };
 }
 const albBar = $("#album"), albLine = $("#alb-line"), nightSun = new THREE.Vector3(-0.35, -0.55, -0.75).normalize();
+// only a passage of each piece is played: where it lies in the album's time, and how loud it is at a moment
+const CUTS = ALBUM.pieces.map((q) => (q.cut ? [q.start + secs(q.cut[0]), q.start + secs(q.cut[1])] : [q.start, q.end]));
+alb.cuts = !!ALBUM.cuts;
+const cutGain = (t) => { if (!alb.cuts) return 1; const [a, b] = CUTS[pieceAt(t)]; return Math.min(sstep(a - 0.2, a + 6, t), 1 - sstep(b - 8, b, t)); };
 const pieceAt = (t) => Math.max(0, ALBUM.pieces.findIndex((q) => t < q.end));
 ALBUM.pieces.forEach((q, i) => {
   const b = document.createElement("button"); b.type = "button"; b.style.flexGrow = q.end - q.start; if (i && q.part !== ALBUM.pieces[i - 1].part) b.className = "turn";
-  b.setAttribute("aria-label", `${ALBUM.parts[q.part]}, piece ${i + 1}: ${q.name}`); b.innerHTML = "<i></i>";
+  b.setAttribute("aria-label", `${ALBUM.parts[q.part]}, piece ${i + 1}: ${q.name}`); b.innerHTML = `<i></i><b style="left:${((CUTS[i][0] - q.start) / (q.end - q.start) * 100).toFixed(2)}%;width:${((CUTS[i][1] - CUTS[i][0]) / (q.end - q.start) * 100).toFixed(2)}%"></b>`;
   b.addEventListener("click", (e) => { const r = b.getBoundingClientRect(); albumSeek(q.start + (e.detail ? Math.min(0.999, Math.max(0, (e.clientX - r.left) / r.width)) : 0) * (q.end - q.start)); if (e.detail) b.blur(); });
   albLine.appendChild(b);
 });
@@ -2885,6 +2889,7 @@ function thread(i, at) {                       // piece i on the deck, from this
 function albumSeek(t) {
   document.body.classList.add("alb-begun");
   alb.t = Math.max(0, Math.min(alb.len - 0.05, t));
+  if (alb.cuts) { const [a, b] = CUTS[pieceAt(alb.t)]; if (alb.t < a || alb.t > b - 1) alb.t = a; }
   const i = pieceAt(alb.t); if (srcOf(i)) { thread(i, alb.t - ALBUM.pieces[i].start); if (alb.playing) tape[deck].play().catch(() => albumPlay(false)); } else { tape.forEach((a) => a.pause()); onTape = -1; }
   albumText();
 }
@@ -2899,7 +2904,7 @@ let albTold = -1;
 function albumText() {
   const i = pieceAt(alb.t), q = ALBUM.pieces[i];
   $("#alb-now").textContent = clockOf(alb.t);
-  [...albLine.children].forEach((b, n) => { const Q = ALBUM.pieces[n]; b.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, (alb.t - Q.start) / (Q.end - Q.start))).toFixed(4)})`; b.classList.toggle("now", n === i); });
+  [...albLine.children].forEach((b, n) => { const Q = ALBUM.pieces[n]; b.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, (alb.t - Q.start) / (Q.end - Q.start))).toFixed(4)})`; b.classList.toggle("now", n === i); b.firstChild.style.setProperty("--at", Math.min(1, Math.max(0, (alb.t - Q.start) / (Q.end - Q.start)))); });
   if (albTold === i) return; albTold = i;
   $("#alb-part").textContent = `${["I", "II"][q.part]} ${ALBUM.parts[q.part]}`; $("#alb-name").textContent = q.name;
 }
@@ -2916,11 +2921,13 @@ function stepAlbum(dt) {
       if (a.ended || a.currentTime >= ALBUM.pieces[i].end - ALBUM.pieces[i].start - 0.02) { if (i + 1 < ALBUM.pieces.length) albumSeek(ALBUM.pieces[i + 1].start + 0.001); else { alb.t = alb.len; albumPlay(false); } }
       else if (a.readyState > 1) alb.t = Math.min(ALBUM.pieces[i].end - 0.001, ALBUM.pieces[i].start + a.currentTime);
     } else { alb.t += dt * alb.rate; if (alb.t >= alb.len) { alb.t = alb.len; albumPlay(false); } else if (srcOf(pieceAt(alb.t))) albumSeek(alb.t); }
+    if (alb.cuts && alb.playing) { const i = pieceAt(alb.t); if (alb.t >= CUTS[i][1]) { if (i + 1 < CUTS.length) albumSeek(CUTS[i + 1][0]); else { albumPlay(false); alb.t = 0; } } }
+    tape[deck].volume = cutGain(alb.t);
     albumText();
   }
   const ease_ = 1 - Math.exp(-dt / 0.5), far = camera.position.distanceTo(controls.target), reach = 92 * THREE.MathUtils.clamp(far / 1200, 0.05, 1.2);
   const begun = alb.playing || alb.t > 0;       // before the first sound nothing is lit
-  PASS.forEach((P, i) => { const w = begun && alb.on ? sounds(i, alb.t) : { s: 0, n: 0 }; P.s += (w.s - P.s) * ease_; P.n += (w.n - P.n) * ease_; });
+  PASS.forEach((P, i) => { const w = begun && alb.on ? sounds(i, alb.t) : { s: 0, n: 0 }, g = alb.playing ? cutGain(alb.t) : 1; w.s *= g; w.n *= g; P.s += (w.s - P.s) * ease_; P.n += (w.n - P.n) * ease_; });
   const top = PASS.filter((P) => P.s > 0.003).sort((a, b) => b.s - a.s);
   uniforms.uAlbL.value.forEach((l, n) => { const P = top[n]; if (P) l.set(P.p.x, P.p.z, reach, P.s); else l.w = 0; });
 }
@@ -2934,7 +2941,8 @@ function placeAlbum() {
 $("#album-btn").addEventListener("click", enterAlbum);
 $("#alb-leave").addEventListener("click", leaveAlbum);
 $("#alb-play").addEventListener("click", () => albumPlay(!alb.playing));
-$("#alb-length").textContent = ALBUM.length;
+$("#alb-length").textContent = ALBUM.length; if (ALBUM.out) { $("#alb-out").href = ALBUM.link; $("#alb-out").hidden = false; }
+albBar.classList.toggle("cuts", alb.cuts);
 addEventListener("resize", () => { if (alb.on && !flight) { const v = albumView(); controls.maxDistance = alb.far * 1.15; camera.position.copy(v.p); controls.target.copy(v.c); } });
 
 /* ───────────── keyboard ───────────── */

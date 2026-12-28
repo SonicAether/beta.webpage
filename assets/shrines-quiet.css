@@ -167,6 +167,8 @@ body.album #album { opacity: 1; pointer-events: auto; transition: opacity 1.6s e
 #alb-line button.turn { margin-left: 26px; }
 #alb-line button:hover { background-image: linear-gradient(rgba(241, 237, 242, .55), rgba(241, 237, 242, .55)); }
 #alb-line i { position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--flame); transform: scaleX(0); transform-origin: 0 50%; }
+#alb-line b { display: none; position: absolute; top: 9px; height: 2px; background: rgba(241, 237, 242, .42); } .cuts #alb-line b { display: block; } .cuts #alb-line i { z-index: 1; background: none; border-right: 3px solid var(--flame); border-radius: 0; top: 5px; height: 10px; transform: none !important; right: auto; width: calc(var(--at, 0) * 100%); } .cuts #alb-line button:not(.now) i { display: none; }
+#alb-out { display: block; margin-bottom: 4px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; } #alb-out[hidden] { display: none; } #alb-time { text-align: right; }
 #album button:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
 .alb-place { position: absolute; left: 0; top: 0; pointer-events: none; }
 .alb-place.off { visibility: hidden; }
