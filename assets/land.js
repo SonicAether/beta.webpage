@@ -4,7 +4,7 @@
    (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281719";
+import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281736";
 
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href, LIGHT = new URL("./home-light.jpg", import.meta.url).href;
@@ -117,6 +117,7 @@ function placeNames() {
 /* ── the line at the foot ── */
 const line = $("#line"), esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const out = (o, kind) => `<span><a href="${o.bandcamp}" target="_blank" rel="noopener noreferrer">Bandcamp</a></span><span><a href="https://open.spotify.com/${kind}/${o.spotify}" target="_blank" rel="noopener noreferrer">Spotify</a></span>`;
+const COVERS = new URL("./covers/", import.meta.url).href;
 let cur = null, audio = null;                                // cur: a track, an album or the word in the sea
 const albums = Object.entries(ALBUMS).map(([id, a]) => {
   const b = document.createElement("button"); b.type = "button"; b.innerHTML = `${esc(a.title)}<small>${a.year}</small>`; b.setAttribute("aria-pressed", "false");
@@ -128,7 +129,9 @@ function choose(t) {
   if (t === COMING) { t.g.classList.add("on"); line.innerHTML = `<b>${esc(t.title)}</b><span>${esc(t.note)}</span>`; draw(); return; }
   if (albums.includes(t)) {
     const l = TRACKS.filter((x) => x.album === t.id); l.forEach((x) => x.g.classList.add("on"));
-    line.innerHTML = `<b>${esc(t.title)}</b><span>${[t.year, t.note].filter(Boolean).join(", ")}</span>${out(t, "album")}`; return;
+    // the legend below already names it: here its cover
+    document.body.classList.add("album");
+    line.innerHTML = `<img src="${COVERS + t.cover}" width="720" height="720" alt="Cover of ${esc(t.title)}">${t.note ? `<span>${esc(t.note)}</span>` : ""}${out(t, "album")}`; return;
   }
   t.g.classList.add("on"); const links = out(t, "track"), from = ALBUMS[t.album].title;
   if (!t.audio) { line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">${t.dur}</span>${links}`; return; }
@@ -143,7 +146,7 @@ function choose(t) {
 }
 function drop() {
   if (!cur) return; cur.g.setAttribute("aria-pressed", "false"); cur = null; audio?.pause(); LETTERED.forEach((x) => x.g.classList.remove("on"));
-  document.body.classList.remove("chosen"); line.hidden = true; line.innerHTML = ""; draw();
+  document.body.classList.remove("chosen", "album"); line.hidden = true; line.innerHTML = ""; draw();
 }
 addEventListener("keydown", (e) => { if (e.key === "Escape") drop(); });
 { let x = 0, y = 0; const c = renderer.domElement; c.addEventListener("pointerdown", (e) => { x = e.clientX; y = e.clientY; }); c.addEventListener("click", (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) < 5 && !audio?.src) drop(); }); }

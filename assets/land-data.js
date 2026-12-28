@@ -4,9 +4,10 @@
 // size: height of the letters at a window 1440 px wide. fill: how much of the line the name takes (0..1).
 // audio: address of a sound file (e.g. on Cloudinary). With it a click on the name plays the track;
 //        without it the line at the foot of the page leads to Bandcamp and Spotify.
+// cover: a square picture in assets/covers.
 export const ALBUMS = {
-  rivers: { title: "Rivers of Frequency", year: 2021, note: "Midira Records, MD-125", bandcamp: "https://aronstadler.bandcamp.com/album/rivers-of-frequency", spotify: "33BaFUigOl5aj3vRZ90Uay" },
-  fragile: { title: "Fragile Synchronicity", year: 2020, note: "", bandcamp: "https://aronstadler.bandcamp.com/album/fragile-synchronicity", spotify: "67d5gSXrGgFAW34aUZBuwM" },
+  rivers: { title: "Rivers of Frequency", year: 2021, cover: "rivers.jpg", note: "Midira Records, MD-125", bandcamp: "https://aronstadler.bandcamp.com/album/rivers-of-frequency", spotify: "33BaFUigOl5aj3vRZ90Uay" },
+  fragile: { title: "Fragile Synchronicity", year: 2020, cover: "fragile.jpg", note: "", bandcamp: "https://aronstadler.bandcamp.com/album/fragile-synchronicity", spotify: "67d5gSXrGgFAW34aUZBuwM" },
 };
 // The album to come: an island that still lies under the water, and one sentence, too small to read from afar.
 // shows: how far the island has risen, 0 (not to be seen) to 1 (clear). Raise it as the day comes nearer.
