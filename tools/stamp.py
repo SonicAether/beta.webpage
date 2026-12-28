@@ -11,8 +11,9 @@ for name in ("assets/shrines.css", "assets/shrines-quiet.css", "assets/shrines.j
     assert n == 1, name
 open(f, "w").write(s)
 f = "assets/shrines.js"; s = open(f).read()
-s, n = re.subn(r'from "\./shrines-data\.js(\?v=[0-9]+)?"', f'from "./shrines-data.js?v={v}"', s)
-assert n == 1
+for name in ("shrines-data", "album-data"):
+    s, n = re.subn(r'from "\./%s\.js(\?v=[0-9]+)?"' % name, f'from "./{name}.js?v={v}"', s)
+    assert n == 1, name
 open(f, "w").write(s)
 f = "index.html"; s = open(f).read()
 s = re.sub(r'assets/aether-transmission\.js(\?v=[0-9]+)?"', f'assets/aether-transmission.js?v={v}"', s)
