@@ -54,6 +54,9 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 20px; }
 nav a { color: var(--dim); text-decoration: none; font-size: 10px; letter-spacing: 0.18em; }
 nav a:hover, nav a[aria-current] { color: var(--ink); }
+.navs { display: grid; gap: 14px; justify-items: end; }
+.sub a { font-family: var(--f-text); font-style: italic; font-size: 17px; letter-spacing: 0.01em; padding-bottom: 2px; border-bottom: 1px solid transparent; }
+.sub a[aria-current] { color: var(--accent); border-color: currentColor; }
 
 main { display: grid; grid-template-columns: max-content minmax(0, 460px); align-items: end; gap: 28px 48px; align-self: stretch; }
 
@@ -95,7 +98,7 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; g
 
 @media (max-width: 760px) {
   .wrap { padding-right: max(22px, env(safe-area-inset-right, 0px)); gap: 28px; }
-  nav ul { gap: 4px 12px; max-width: 56vw; }
+  nav:not(.sub) ul { gap: 4px 12px; max-width: 56vw; }
   main { grid-template-columns: 1fr; align-items: start; }
   .name { grid-row: auto; writing-mode: horizontal-tb; transform: none; width: auto; font-size: clamp(54px, 17vw, 84px); white-space: normal; text-align: left; }
   .veil { background: linear-gradient(180deg, rgba(7,4,15,.55), rgba(7,4,15,.62) 40%, rgba(7,4,15,.85)); }
@@ -112,6 +115,7 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; g
 <div class="wrap">
   <header>
     <div class="brand"><a href="./">SONIC AETHER</a></div>
+    <div class="navs">
     <nav aria-label="Main">
       <ul>
         <li><a href="fieldrec.html">LISTENING SHRINES_</a></li>
@@ -120,6 +124,13 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; g
         <li><a href="about.html">ABOUT CONTACT_</a></li>
       </ul>
     </nav>
+    <nav class="sub" aria-label="Aron Stadler">
+      <ul>
+        <li><a href="aronstadler.html" aria-current="page">Releases</a></li>
+        <li><a href="quinta.html">Quinta</a></li>
+      </ul>
+    </nav>
+    </div>
   </header>
 
   <main>
