@@ -295,11 +295,10 @@ const pointMat = new THREE.ShaderMaterial({
       if (vWater > 0.5) {
         // water: cool tint with a slow, scattered glint
         float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
-        col = vec3(0.42, 0.66, 0.78) * (0.22 + 0.35 * vShade) + uIce * glint * 0.55;
+        col = vec3(0.50, 0.55, 0.66) * (0.10 + 0.16 * vShade) + uIce * glint * 0.16;
       }
       if (vWater < 0.5 && uTempOn > 0.0) col = tinted(col, vTemp, uTempOn * vTempW * 0.95);
       col *= mix(1.0, 0.72, uListen);
-      if (uCoarse < 0.5) col += uInk * vSweep * 0.35;
       col = mix(col, uFlame, clamp(vRing, 0.0, 1.0) * 0.85);
       col = mix(uBg, col * uDim, vFog);
       gl_FragColor = vec4(mix(col, vAir, vHaze * 0.7), 1.0);
@@ -527,7 +526,7 @@ fadeEl.id = "fade";
 stage.after(fadeEl);
 const backBtn = document.createElement("button");
 backBtn.id = "back"; backBtn.type = "button"; backBtn.className = "u"; backBtn.hidden = true;
-backBtn.textContent = "← Back to the overview map";
+backBtn.textContent = "Back to the map";
 document.body.appendChild(backBtn);
 
 // fingers: on the overview one finger moves the map, two pinch and turn it; inside a scan one finger turns the ground
@@ -798,15 +797,6 @@ const radioMark = document.createElement("div");
 radioMark.className = "shrine radio-mark off";
 radioMark.innerHTML = `<span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"></span>`;
 
-// the index names a shrine only once it has been visited (remembered in this browser)
-let found = new Set();
-try { found = new Set(JSON.parse(localStorage.getItem("shrines-found") || "[]")); } catch (e) {}
-function nameInIndex(li, s) {
-  const known = found.has(s.id), el = li.querySelector(".ix-name");
-  el.textContent = known ? s.name : "undiscovered";
-  li.classList.toggle("unknown", !known);
-  li.querySelector("button").setAttribute("aria-label", `${s.id}, ${known ? s.name : "undiscovered"}`);
-}
 // where a recording has been heard, the light at the shrine goes on burning (also remembered here)
 let heard = new Set(), heardT = 0, heardOf = -1;
 try { heard = new Set(JSON.parse(localStorage.getItem("shrines-heard") || "[]")); } catch (e) {}
@@ -827,17 +817,8 @@ function stepHeard(dt) {
   try { localStorage.setItem("shrines-heard", JSON.stringify([...heard])); } catch (e) {}
   showHeard();
 }
-function discover(idx) {
-  const s = SHRINES[idx]; if (found.has(s.id)) return;
-  found.add(s.id);
-  try { localStorage.setItem("shrines-found", JSON.stringify([...found])); } catch (e) {}
-  if (shrineObjs[idx]) nameInIndex(shrineObjs[idx].li, s);
-}
 function buildShrines() {
   const list = $("#index-list");
-  $("#shrine-count").textContent = SHRINES.length;
-  const W = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-  $("#intro-count").textContent = W[SHRINES.length] || SHRINES.length;
   const bases = SHRINES.map((s) => {
     const [x, z] = geoToWorld(s.geo[0], s.geo[1]);
     return new THREE.Vector3(x, eu.heightAt(x, z), z);
@@ -847,8 +828,7 @@ function buildShrines() {
 
   SHRINES.forEach((s, idx) => {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button"><span>${s.id}</span><em class="ix-name"></em></button>`;
-    nameInIndex(li, s);
+    li.innerHTML = `<button type="button">${s.place}</button>`;
     li.querySelector("button").addEventListener("click", () => openShrine(idx));
     li.addEventListener("pointerenter", () => hoverShrine(idx, true));
     li.addEventListener("pointerleave", () => hoverShrine(idx, false));
@@ -870,7 +850,8 @@ function buildShrines() {
     el.className = "shrine";
     if (members.length === 1) {
       const s = SHRINES[members[0]];
-      el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.id} ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${s.id}</b></span></button>`;
+      if ((el._left = s.side === "left")) el.classList.add("always");
+      el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.place}: ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${s.place}</span></button>`;
       el.querySelector("button").addEventListener("click", () => openShrine(members[0]));
       el.addEventListener("pointerenter", () => hoverShrine(members[0], true));
       el.addEventListener("pointerleave", () => hoverShrine(members[0], false));
@@ -883,7 +864,7 @@ function buildShrines() {
       const ul = el.querySelector("ul");
       members.forEach((i) => {
         const s = SHRINES[i], item = document.createElement("li");
-        item.innerHTML = `<button type="button" aria-label="${s.id} ${s.name}, open shrine"><span>${s.id}</span></button>`;
+        item.innerHTML = `<button type="button" aria-label="${s.place}: ${s.name}, open shrine"><span>${s.place}</span></button>`;
         item.querySelector("button").addEventListener("click", () => openShrine(i));
         item.addEventListener("pointerenter", () => hoverShrine(i, true));
         item.addEventListener("pointerleave", () => hoverShrine(i, false));
@@ -895,7 +876,7 @@ function buildShrines() {
     if (members.length > 1) for (const i of members) {
       const s = SHRINES[i], b = bases[i], t = b.clone().setY(b.y + STEM), e = document.createElement("div");
       e.className = "shrine solo off";
-      e.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.id} ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${s.id}</b></span></button>`;
+      e.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.place}: ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${s.place}</span></button>`;
       e.querySelector("button").addEventListener("click", () => openShrine(i));
       e.addEventListener("pointerenter", () => hoverShrine(i, true));
       e.addEventListener("pointerleave", () => hoverShrine(i, false));
@@ -925,8 +906,7 @@ async function zoomToArea(base) {
   busy = false; showLinks();
 }
 const indexBox = $(".hud-index");
-// the index folds on every screen: open from the start on wide screens, folded on phones
-if (!phone()) indexBox.classList.add("open");
+// the places as a list, closed at first: their names stand on the map
 const indexHead = $("#index-head");
 const foldIndex = (open) => { indexBox.classList.toggle("open", open); indexHead.setAttribute("aria-expanded", String(open)); };
 foldIndex(indexBox.classList.contains("open"));
@@ -1067,6 +1047,12 @@ function place(el, p, far) {
   el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px)`;
   el.classList.toggle("off", !vis);
   el.classList.toggle("far", far);
+  // a name that would run off the edge changes to the other side of its cross
+  const own = el.querySelector(":scope > .shrine-btn > .shrine-label"), list = own ? null : el.querySelector(":scope > .cluster-list");
+  if (vis && (own || list)) {
+    const wide = (el._w ??= (own || list).offsetWidth), px = ((tmp.x + 1) / 2) * w;
+    if (own) el.classList.toggle("left", !!el._left || px + 26 + wide > w); else el.classList.toggle("right", px - 20 - wide < 0);
+  }
 }
 function placeLabels() {
   if (mode === "detail") {
@@ -1376,7 +1362,7 @@ function placeInScan(idx) {
     detGlyph.push(...shrineGlyph(b, det.heightAt, true));   // the others on this ground: a quieter light
     const el = document.createElement("div");
     el.className = "shrine sib off";
-    el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.id} ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${o.id}</b></span></button>`;
+    el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.place}: ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${o.place}</span></button>`;
     el.querySelector("button").addEventListener("click", () => openShrine(j));
     shrineLayer.appendChild(el);
     sibMarks.push({ el, top: b.clone().setY(b.y + 9) });
@@ -1433,14 +1419,14 @@ function scanOf(idx) {
 const scanBtn = document.createElement("button");
 scanBtn.id = "scan-btn"; scanBtn.type = "button"; scanBtn.className = "u"; scanBtn.hidden = true;
 const scanLink = document.createElement("button");
-scanLink.type = "button"; scanLink.className = "scan-link u off"; scanLink.textContent = "Detailed LIDAR view ↓";
+scanLink.type = "button"; scanLink.className = "scan-link u off"; scanLink.textContent = "See the ground";
 // a shrine without a LIDAR scan (scan: false) has no detail view: the overview is its map
 const hasScan = (idx) => idx >= 0 && SHRINES[idx].scan !== false;
 function showLinks() {
   const atStop = mode === "europe" && stopIdx >= 0 && !busy && hasScan(stopIdx);
   scanBtn.hidden = !(atStop || mode === "detail");
-  scanBtn.innerHTML = mode === "detail" ? '<span class="lbl-long">← Back to the overview map</span><span class="lbl-short">← Map</span>'
-    : '<span class="lbl-long">Detailed LIDAR view ↓</span><span class="lbl-short">LIDAR view ↓</span>';
+  scanBtn.innerHTML = mode === "detail" ? '<span class="lbl-long">Back to the map</span><span class="lbl-short">Map</span>'
+    : '<span class="lbl-long">See the ground</span><span class="lbl-short">Ground</span>';
   scanLink.hidden = !atStop;
   backBtn.hidden = mode !== "detail";
 }
@@ -1530,6 +1516,12 @@ function cutFlight() {
   if (stopIdx < 0 && !euCam) euCam = { p: startPos(), t: START.target.clone() };   // it was on its way home
   flight = null; busy = false;
 }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function factLine(s) {   // when, in which weather and with what, in plain sentences
+  const has = (t) => t && t !== "—", d = /(\d{4})-(\d\d)-(\d\d)/.exec(s.date || "");
+  const when = [d ? `${+d[3]} ${MONTHS[+d[2] - 1]} ${d[1]}` : s.date, has(s.time) && s.time.replace(/^~\s*/, "about ")].filter(has).join(", ");
+  return [when, [s.temp, s.weather, s.wind].filter(has).join(", "), has(s.rig) && s.rig.replace(/ · /g, ", ")].filter(Boolean).map((t) => t + ".").join(" ");
+}
 function openShrine(idx, direct, fromPilgrimage) {
   if (!entered) return;
   if (PIL.on && !fromPilgrimage) { if (idx !== current) { player.unlock(); pilgrimJump(idx); } return; }
@@ -1545,7 +1537,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   markActive(idx);
   if (phone()) foldIndex(false);   // phones: out of the way of the panel
   for (const m of markers) closeCluster(m.el);
-  detMark.querySelector(".shrine-label").innerHTML = `<b>${s.id}</b>`;
+  detMark.querySelector(".shrine-label").textContent = s.place;
 
   const go = direct && mode === "europe" ? (async () => { stopIdx = idx; euCam = { p: startPos(), t: START.target.clone() }; if (hasScan(idx)) await scanOf(idx).ready; })()   // the pilgrimage arrives on the ground already
     : mode === "europe" ? flyToStop(idx)
@@ -1554,7 +1546,7 @@ function openShrine(idx, direct, fromPilgrimage) {
     : (async () => { busy = false; await leaveScan(false); busy = true; await flyToStop(idx); })();   // from a scan to a shrine without one
   go.then(() => { busy = false; showLinks(); });
 
-  $("#p-id").textContent = s.id;
+  $("#p-id").textContent = s.place;
   $("#p-name").textContent = s.name;
   $("#p-region").textContent = s.region;
   $("#d-date").textContent = s.date;
@@ -1565,6 +1557,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   $("#d-coords").textContent = s.coords;
   $("#d-way").textContent = WAY.legs.length ? `${idx === 0 ? "the start" : idx === SHRINES.length - 1 ? "the end" : "station " + (idx + 1)} · ${fmtKm(WAY.at[idx] || 0)} of ${fmtKm(WAY.km)}` : "—";
   fillNow(idx);
+  $("#d-line").textContent = factLine(s);
   $("#d-rig").textContent = s.rig;
   prayerOf = s; renderPrayer();
   $(".prayer").hidden = !(s.prayer || []).length;
@@ -1573,7 +1566,6 @@ function openShrine(idx, direct, fromPilgrimage) {
     $(dt).hidden = $(dd).hidden = !$(dd).textContent || $(dd).textContent === "—";
 
   if (!(PIL.on && player.current() === s && player.isPlaying())) player.load(s);
-  discover(idx);   // a pilgrimage may have started it on the way
   const wasHidden = panel.hidden;
   panel.hidden = false;
   if (wasHidden) sizeSpectro();
@@ -1617,7 +1609,7 @@ async function openMini() {
   document.body.classList.add("mini-open");
   // phones: the panel folds to make room, and opens again with the miniature's close
   if (upright() && MINI.wasMin == null) { MINI.wasMin = document.body.classList.contains("panel-min"); setPanelMin(true); }
-  $("#mini-title").textContent = `${SHRINES[idx].id} · ${SHRINES[idx].name}`;
+  $("#mini-title").textContent = SHRINES[idx].place;
   $("#mini-src").innerHTML = linkSources(SHRINES[idx].source || "");
   miniBox.classList.add("loading");
   if (!(await sc.ready) || tok !== MINI.tok || mode !== "europe") return;
@@ -1697,7 +1689,7 @@ function renderMini(dt) {
 // prayer and data open as a sheet over the player. On wide screens only the scan button shows.
 const actions = document.createElement("div");
 actions.className = "p-actions";
-actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="notes" hidden>Notes</button><button type="button" class="u p-tab" data-sheet="info"><span class="lbl-rec">Recording </span>info</button>`;
+actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="notes" hidden>Notes</button><button type="button" class="u p-tab" data-sheet="info">Recording</button>`;
 actions.appendChild(scanBtn);
 panel.querySelector(".player").after(actions);
 const sheetClose = document.createElement("button");
@@ -1779,7 +1771,7 @@ const player = (() => {
     setState("ready");
     render();
     if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${s.id} · ${s.name}`, artist: "Daniel Aron de Jong", album: "Listening Shrines", artwork: [{ src: new URL("./home.jpg", import.meta.url).href, sizes: "1800x1800", type: "image/jpeg" }] });
+      title: s.name, artist: "Daniel Aron de Jong", album: "Listening Shrines", artwork: [{ src: new URL("./home.jpg", import.meta.url).href, sizes: "1800x1800", type: "image/jpeg" }] });
   }
   // lock screen, headphones, watch
   if (navigator.mediaSession) for (const [a, f] of [["play", () => play()], ["pause", () => pause()], ["seekto", (d) => seek(d.seekTime)]]) try { navigator.mediaSession.setActionHandler(a, f); } catch (_) {}
@@ -2235,6 +2227,7 @@ function fillNow(idx) {
   const ok = w && !WX.sample && w.t != null;
   row.hidden = label.hidden = !ok;
   if (ok) row.textContent = `${Math.round(w.t)} °C · ${Math.round(w.p)} hPa`;
+  $("#d-nowline").textContent = ok ? `It is ${Math.round(w.t)} °C there now.` : "";
 }
 
 /* ───────────── north ───────────── */
@@ -2424,7 +2417,7 @@ async function arrive(i, tok, direct) {
   const keep = MINI.on && mode === "europe" && terrainOf(MINI.idx) === terrainOf(i) && hasScan(i);
   openShrine(i, direct || keep, true); await idle(tok);
   if (tok !== PIL.token) return;
-  if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = `${SHRINES[i].id} · ${SHRINES[i].name}`; return; }
+  if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = SHRINES[i].place; return; }
   if (mode === "europe" && hasScan(i)) await openMini();
 }
 async function pilgrimage(from = 0) {
@@ -2445,7 +2438,7 @@ async function pilgrimage(from = 0) {
     if (i === SHRINES.length - 1) break;
     if (sameGround(i, i + 1)) continue;                      // the next recording stands on the same ground
     const n = SHRINES[i + 1];
-    pilSay(`on the way to <b>${n.id}</b> ${n.name}<span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
+    pilSay(`on the way to <b>${n.place}</b><span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
     pilHud.hidden = false; placePil();
     closeMini();
     if (mode === "detail") { await leaveScan(false); await idle(tok); }
@@ -2484,7 +2477,6 @@ function endPilgrimage() {
 // the button at the top of the index begins the pilgrimage, and stops it
 function pilBtnLabel() {
   pilBtn.querySelector(".u").textContent = PIL.on ? "Stop pilgrimage" : "Begin pilgrimage";
-  pilBtn.querySelector(".r-sub").textContent = PIL.on ? "the way ends here" : "all shrines in the order of the way";
   pilBtn.setAttribute("aria-pressed", String(PIL.on));
   keepAwake();
 }
@@ -2630,8 +2622,8 @@ function fillDetailFoot(idx) {
   if (SHRINES.length < 2) { nx.hidden = true; return; }
   const bd = best ? (WAY.legs[idx] ? WAY.legs[idx].km : hav(s.geo, SHRINES[best].geo)) : 0;
   nx.hidden = false; nx.dataset.i = best;
-  nx.innerHTML = best ? `<span>→ ${SHRINES[best].id}</span> ${SHRINES[best].name} · ${fmtKm(bd)} on the way`
-    : `<span>↺ ${SHRINES[0].id}</span> the end of the way · back to the start`;
+  nx.innerHTML = best ? `Next on the way: <span>${SHRINES[best].place}</span>, ${fmtKm(bd)}`
+    : `The end of the way. Back to <span>${SHRINES[0].place}</span>`;
 }
 $("#next-shrine").addEventListener("click", (e) => openShrine(+e.currentTarget.dataset.i));
 
@@ -2646,7 +2638,7 @@ async function radioAt(lat, lon, label) {
   const my = ++radioFlight;
   const [x, z] = geoToWorld(lat, lon), y = eu.heightAt(x, z);
   radio.on = true; radio.base = new THREE.Vector3(x, y, z); radio.top = radio.base.clone().setY(y + STEM);
-  radioMark.querySelector(".shrine-label").innerHTML = `<b>◉</b> ${label}`;
+  radioMark.querySelector(".shrine-label").innerHTML = `${label}`;
   if (!panel.hidden) {                         // a shrine was open: it gives way without flying home
     player.pause();
     panel.classList.remove("open"); panel.hidden = true;
@@ -2743,6 +2735,7 @@ Promise.all([
   dawn.t = 0; stepDawn(0);
   loop();
   document.body.classList.add("ready");
+  enterMap();
 }).catch((e) => setTimeout(() => { throw e; }));   // reaches the page's own error notice (fieldrec.html)
 // the map comes up out of the dark, once
 const dawn = { t: 1, frames: 0 };
@@ -2754,7 +2747,8 @@ function stepDawn(dt) {
   uniforms.uForm.value = v; lineMat.opacity = 0.6 * v; isoMat.opacity = 0.5 * v; isoMatBold.opacity = 0.8 * v;
 }
 
-$("#enter-btn").addEventListener("click", () => {
+// no gate: the map is there as soon as it can be drawn (sound begins with a click anyway)
+function enterMap() {
   entered = true;
   document.body.classList.add("entered");
   showTouchHint();
@@ -2763,4 +2757,4 @@ $("#enter-btn").addEventListener("click", () => {
   if (!isSmall && !(navigator.connection && navigator.connection.saveData)) SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=6"; }, 1500 + i * 700));
   enter.classList.add("gone");
   setTimeout(() => (enter.hidden = true), 900);
-});
+}

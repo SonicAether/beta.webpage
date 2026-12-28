@@ -1,0 +1,122 @@
+/* Listening Shrines, the quiet sheet: the sister of the Aron Stadler map. One serif voice, names on the land,
+   a legend at the foot. Loaded after shrines.css and takes its instruments back. */
+:root {
+  --void: #08070c; --ink: #f1edf2; --dim: #a9a3b1; --faint: #8b8593; --line: rgba(241, 237, 242, .13);
+  --glass: rgba(12, 11, 17, .84); --sheet: #0d0c12; --lichen: #f1edf2; --ice: #f1edf2; --flame: #fbf7ee;
+  --l: max(22px, env(safe-area-inset-left, 0px)); --r: max(22px, env(safe-area-inset-right, 0px));
+}
+body { font-family: var(--f-text); font-size: 15px; }
+.u, body button, body label, body dt, body dd, .place { text-transform: none !important; letter-spacing: 0 !important; }
+.hud-top nav a { font-family: var(--f-mono); }
+#compass, #spectro, .spectro-wrap, .seek-meta, #p-state, .p-head .id { display: none !important; }
+
+/* the title of the sheet */
+#title { position: fixed; z-index: 4; left: calc(var(--l) - 10px); top: 92px; margin: 0; writing-mode: vertical-rl; transform: rotate(180deg);
+  font-family: var(--f-text); font-style: italic; font-weight: 200; font-size: min(9.4vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 40px rgba(8, 7, 12, .8); transition: opacity 1.2s ease; }
+body.listening #title { opacity: .35; }
+body.detail #title, body.mini-open #title, body.journey #title { opacity: 0; }
+
+/* the shade that carries title, menu and legend */
+#shrine-layer::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(8,7,12,.82) 0, rgba(8,7,12,.4) 70px, rgba(8,7,12,0) 160px), linear-gradient(0deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.66) 70px, rgba(8,7,12,0) 190px), linear-gradient(90deg, rgba(8,7,12,.7) 0, rgba(8,7,12,.42) 90px, rgba(8,7,12,0) 220px); }
+
+/* names on the land */
+.shrine-label, .cluster-list button, .cluster-list button span { font-family: var(--f-text); font-size: 17px; font-weight: 400; color: var(--ink) !important; opacity: 1; line-height: 1.25;
+  text-shadow: 0 0 2px var(--void), 0 0 6px var(--void), 0 0 14px rgba(8, 7, 12, .8); }
+.shrine-label, #archive-link { letter-spacing: 0 !important; }
+.shrine-btn { gap: 8px; }
+.shrine:hover .shrine-label, .cluster-list button:hover span, .cluster-list li.hover button span { color: #fff !important; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(241, 237, 242, .5); }
+.shrine.left .shrine-btn { flex-direction: row-reverse; }
+.shrine.left { translate: calc(-100% + 13px) 0; }
+.shrine.cluster .cluster-list { position: absolute; right: calc(100% + 8px); top: -3px; margin: 0; justify-items: end; }
+.shrine.cluster.right .cluster-list { right: auto; left: 21px; top: 6px; justify-items: start; }
+.cluster-list button { padding: 0; }
+.place { font-family: var(--f-text); color: rgba(241, 237, 242, .5) !important; font-size: 14px; }
+.place.water { font-style: italic; font-weight: 300; font-size: 16px; }
+.place.wide { font-size: 19px; }
+
+/* the legend */
+.hud-index { left: var(--l); right: var(--r); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 34px; }
+.hud-index::before { display: none !important; }
+.hud-index button, #archive-link { min-height: 0; margin: 0 !important; padding: 5px 0 !important; border: 0; background: none !important; color: var(--ink); font: 300 20px/1.3 var(--f-text) !important; display: inline-block; text-decoration: none; text-shadow: none; }
+.hud-index button::before, .hud-index button::after, #archive-link::before, #archive-link::after, #index-head::after { content: none !important; }
+.hud-index button:hover, #archive-link:hover, .hud-index button[aria-pressed="true"], #index-head[aria-expanded="true"], #index-list .active button { color: #fff; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hud-index #sources-btn { display: inline-block !important; margin-left: auto !important; font-size: 14px !important; color: var(--dim); }
+.hud-index:not(.open) #archive-link { display: inline-block; }
+.hud-index:not(.open) #sources:not([hidden]) { display: block; }
+#sources { flex-basis: 100%; max-width: none; margin: 0; font-size: 13px; line-height: 1.6; letter-spacing: 0; color: var(--dim); }
+#sources br { display: none; }
+#sources a, #scan-source a, #mini .mini-foot a { border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .3); text-underline-offset: 3px; }
+#index-list { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 22px; padding-bottom: 6px; }
+#index-list button { font-size: 17px !important; font-style: italic !important; }
+
+/* a shrine */
+#panel, .radio, #mini, #pilgrim { border: 0; border-radius: 4px; background: var(--glass); }
+#panel { width: min(400px, calc(100vw - 44px)); bottom: auto; max-height: calc(100vh - 120px); }
+.p-head { padding: 24px 26px 0; }
+.p-head h2 { margin: 0 0 6px; font-weight: 300; font-size: 29px; line-height: 1.12; }
+.p-head .region { font-size: 15px; letter-spacing: 0; line-height: 1.4; }
+.player { padding: 20px 26px 16px; border: 0; gap: 8px; }
+#play:focus-visible { outline-offset: 2px; }
+#play, body.listening #play, #play:hover { width: 50px; height: 50px; background: none; border: 1px solid rgba(241, 237, 242, .55); box-shadow: none; }
+#play:hover { border-color: #fff; }
+#play::before { left: 19px; top: 16px; border-left: 14px solid var(--ink); border-top-width: 8px; border-bottom-width: 8px; }
+#play[aria-pressed="true"]::before { left: 18px; top: 16px; width: 3px; height: 16px; background: var(--ink); box-shadow: 9px 0 0 var(--ink); }
+.clock { display: flex; align-items: baseline; gap: 8px; }
+.clock .now { font: 300 24px/1 var(--f-text); letter-spacing: 0; }
+.clock .meta { font-size: 16px; letter-spacing: 0; }
+.p-note { font-size: 14px; letter-spacing: 0; line-height: 1.5; border: 0; padding: 0; }
+#scan-btn { width: auto; margin: 0 26px 16px; padding: 0; border: 0; background: none !important; font-size: 17px; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
+.scan-link, #back, #mini-full { border: 0; background: rgba(8, 7, 12, .62); font-size: 15px !important; letter-spacing: 0; padding: 7px 12px; color: var(--ink); }
+.prayer { padding: 12px 26px 22px; }
+.prayer-head { margin: 0; justify-content: flex-end; } .prayer-head h2, .notes h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#prayer-lang { font-size: 13px; }
+#p-prayer { font-size: 19px; line-height: 1.5; color: var(--ink); text-shadow: none !important; }
+#p-prayer .by { font: 400 14px/1.4 var(--f-text); letter-spacing: 0; text-transform: none; }
+.facts { padding: 14px 26px 22px; font-size: 14.5px; line-height: 1.5; color: var(--dim); }
+.facts p { margin: 0; } 
+.notes { border: 0; padding: 0 26px 26px; }
+#p-notes { font-size: 16px; } .notes figcaption { font-size: 14px; letter-spacing: 0; }
+.notes-more { font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+#p-pil, #p-pil button { font-size: 14px; letter-spacing: 0; } #p-pil { padding: 14px 26px 0; border: 0; } #p-pil .p-pil-k { letter-spacing: 0; }
+#pilgrim { padding: 14px 18px; } #pilgrim .pil-k { display: none; }
+#pil-text { font-size: 18px; letter-spacing: 0; } #pil-text b { margin: 0; font-style: italic; } #pil-text span, #pilgrim .pil-ctl button { font-size: 14px; letter-spacing: 0; text-transform: none; }
+
+/* the ground */
+#mini .mini-head, #mini .mini-foot { border: 0; background: none; } #mini-title { font-size: 17px; font-style: italic; letter-spacing: 0; color: var(--ink); }
+#mini .mini-foot, #scan-source { font-size: 13px; letter-spacing: 0; color: var(--dim); }
+#scale, #next-shrine { font-size: 14px; letter-spacing: 0; } #next-shrine { font-size: 17px; color: var(--ink); } #next-shrine span { margin: 0; font-style: italic; }
+body.detail .hud-index { opacity: 0; pointer-events: none; }
+body.has-panel .hud-index { right: calc(min(400px, 100vw - 44px) + 60px); }
+
+/* the radio */
+.radio { padding: 22px 26px 20px; } .r-eye, .r-coords, .r-data, .r-data dt, #r-next, .r-credit { font-size: 14px; letter-spacing: 0; }
+.r-dot { display: none; } #r-place { font-size: 27px; font-weight: 300; } .r-data, .r-ctrl { border: 0; padding: 0; } .r-credit { font-size: 12.5px; }
+#r-next { font-size: 17px; }
+
+/* while the land is being drawn */
+#enter { background: none; pointer-events: none; } #enter p { font-size: 18px; color: var(--dim); pointer-events: auto; }
+body:not(.entered) #title { opacity: 1; }
+#touch-hint { display: none; }
+
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  .hud-top nav a { font-size: 10px; }
+  .shrine-label, .cluster-list button, .cluster-list button span { font-size: 15px; }
+  .place.wide { font-size: 16px; } .place.water { font-size: 14px; }
+  .p-actions .p-tab, .p-actions #scan-btn { border: 0; font-size: 16px !important; padding: 10px 2px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
+  .p-scroll .sheet-close { font-size: 16px; }
+  #panel.sheet-prayer .facts, #panel.sheet-notes .facts, #panel.sheet-info .prayer { display: none; }
+  .hud-index { gap: 0 18px; } .hud-index button, #archive-link { font-size: 17px !important; padding: 8px 0 !important; }
+  body:has(.hud-index.open) #shrine-layer { opacity: 1 !important; }
+  .hud-index.open #index-list { max-width: none; max-height: none; }
+}
+@media (max-width: 720px) {
+  #title { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 13vw; }
+  body.has-panel #title { opacity: 0; }
+  #panel { width: auto; top: auto; bottom: 0; }
+  .shrine-label { white-space: normal; width: min-content; text-align: left; } .shrine.left .shrine-label { text-align: right; translate: 0 -9px; } .shrine.left.always .shrine-label { translate: 0 2px; }
+  .shrine-btn { align-items: flex-start; }
+  .p-head { padding: 20px 20px 0; } .p-head h2 { font-size: 25px; } .player, .prayer, .facts, .notes { padding-left: 20px; padding-right: 20px; } .p-actions { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-height: 500px) and (orientation: landscape) { #title { font-size: 11vh; top: 60px; } }
