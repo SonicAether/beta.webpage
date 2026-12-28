@@ -2654,7 +2654,7 @@ function stepOpen(dt) {
     if (all - now < 1.5 && (OPENED.get(id) || 0) > 0.9) OPENED.set(id, 1);
   }
   hush.at = now;
-  const here = mode === "detail" && detIdx >= 0 ? OPENED.get(SHRINES[detIdx].id) || 0 : 0, over = !on && all && all - now < 0.6, dark = here > 0 && here < 1 && !over ? 1 : 0, A = detUniforms.uOpenA, R = detUniforms.uOpenR;
+  const here = mode === "detail" && detIdx >= 0 ? OPENED.get(SHRINES[detIdx].id) || 0 : 0, over = all && all - now < 0.6, dark = here > 0 && here < 1 && !over ? 1 : 0, A = detUniforms.uOpenA, R = detUniforms.uOpenR;
   if (mode !== "detail") { A.value = 0; R.value = 0; return; }
   if (detUniforms.uForm.value < 0.02) A.value = dark;                         // coming into a scan while listening: dark from the start
   A.value += (dark - A.value) * (1 - Math.exp(-dt / (dark ? 2.6 : 5)));       // it takes some breaths to grow dark, and longer to grow clear
