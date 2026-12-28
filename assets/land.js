@@ -1,0 +1,183 @@
+/* Aron Stadler: a land joined from real laser scans (tools/land.py), and on it the names of the tracks, lettered as
+   on a map. In the water lies the light of the home page's picture; under the water an island, the album to come.
+   The picture stands still and is drawn only when it is moved: drag to shift, scroll to come closer, right button
+   (or two fingers) to turn. */
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281550";
+
+const $ = (s) => document.querySelector(s);
+const TERRAIN = new URL("./terrain/", import.meta.url).href, LIGHT = new URL("./home-light.jpg", import.meta.url).href;
+const WORLD = 900, RELIEF = 68;                              // the highest ground; about 1.2 times as steep as in the scans
+const DEEP = [.474, .622, .136, .172];                       // where the sunken island lies: left, top, width, height (0..1)
+const small = Math.min(innerWidth, innerHeight) < 600;
+
+/* ── the land, seen as on a relief map: from the south, without perspective ── */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x08070c);
+$("#land").appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, dampingFactor: .09, screenSpacePanning: false, zoomToCursor: true, minZoom: 1, maxZoom: 4, zoomSpeed: .7, rotateSpeed: .35, minPolarAngle: .35, maxPolarAngle: 1.05,
+  mouseButtons: { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }, touches: { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } });
+
+let H = null, NX = 0, unit = 1;                              // unit: screen pixels per unit of the land at zoom 1
+function heightAt(x, z) {
+  const u = THREE.MathUtils.clamp((x / WORLD + .5) * NX - .5, 0, NX - 1.001), v = THREE.MathUtils.clamp((z / WORLD + .5) * NX - .5, 0, NX - 1.001);
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * NX + i;
+  return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + NX] * (1 - a) + H[k + NX + 1] * a) * b;
+}
+const water = { uSky: { value: null }, uDeep: { value: null }, uRise: { value: COMING.shows }, uRes: { value: new THREE.Vector2(1, 1) } };
+const texture = (img, flip) => { const t = new THREE.Texture(img); t.colorSpace = THREE.NoColorSpace; t.flipY = flip; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; };
+function build(heights, scan, sky, deep) {
+  NX = heights.width; const cv = document.createElement("canvas"); cv.width = cv.height = NX;
+  const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(heights, 0, 0);
+  const px = cx.getImageData(0, 0, NX, NX).data;             // R and G: height, 16 bit
+  H = new Float32Array(NX * NX); for (let i = 0; i < H.length; i++) H[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 65535 * RELIEF;
+  const st = small ? 2 : 1, m = Math.floor((NX - 1) / st) + 1, pos = new Float32Array(m * m * 3), idx = new Uint32Array((m - 1) * (m - 1) * 6);
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++) { pos[k++] = ((i * st + .5) / NX - .5) * WORLD; pos[k++] = H[j * st * NX + i * st]; pos[k++] = ((j * st + .5) / NX - .5) * WORLD; }
+  for (let j = 0, q = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i; idx[q++] = a; idx[q++] = a + m; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = a + m; idx[q++] = a + m + 1; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  water.uSky.value = texture(sky, true); water.uDeep.value = texture(deep, false);
+  const land = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { uScan: { value: texture(scan, false) }, ...water },
+    vertexShader: `varying vec2 vUv; varying vec3 vP; void main() { vP = position; vUv = position.xz / ${WORLD}.0 + 0.5; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uScan, uSky, uDeep; uniform float uRise; uniform vec2 uRes; varying vec2 vUv; varying vec3 vP;
+      void main() {
+        float t = texture2D(uScan, vUv).r * 255.0, land = smoothstep(10.0, 32.0, t), s = clamp((t - 40.0) / 215.0, 0.0, 1.0);
+        // the scan's own light, from the north-west; a weak second one opens its shadows
+        vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if (n.y < 0.0) n = -n;
+        float fill = max(0.0, dot(n, normalize(vec3(0.55, 0.42, 0.62))));
+        vec3 col = mix(vec3(0.028, 0.026, 0.038), vec3(0.93, 0.915, 0.925), pow(s, 1.95)) + vec3(0.06, 0.058, 0.078) * fill * (1.0 - s);
+        // the water: black, and in it the columns of light of the home page, as a reflection stands still when the shore moves
+        vec2 q = gl_FragCoord.xy / uRes; q.x = 0.5 + (q.x - 0.5) * min(1.0, uRes.x / uRes.y / 1.15);
+        vec3 sky = texture2D(uSky, vec2(q.x, clamp((q.y - 0.04) * 1.75, 0.0, 1.0))).rgb, sea = vec3(0.012, 0.010, 0.022) + sky * sky * 0.46;
+        // the island under it: blurred and faint as long as it lies deep
+        vec2 d = (vUv - vec2(${DEEP[0]}, ${DEEP[1]})) / vec2(${DEEP[2]}, ${DEEP[3]});
+        if (d.x > 0.0 && d.x < 1.0 && d.y > 0.0 && d.y < 1.0) {
+          float t2 = texture2D(uDeep, d, (1.0 - uRise) * 1.6).r * 255.0, there = smoothstep(6.0, 34.0, t2) * smoothstep(1.0, 0.72, d.y), g = pow(clamp((t2 - 40.0) / 215.0, 0.0, 1.0), 2.0);
+          sea = mix(sea, sea * 0.55 + mix(vec3(0.36, 0.38, 0.72), vec3(0.93, 0.915, 0.925), uRise * uRise) * g, there * uRise);
+        }
+        col = mix(sea, col, land);
+        vec2 e = min(vUv, 1.0 - vUv); float rim = smoothstep(0.004, 0.075, e.x) * smoothstep(0.004, 0.075, e.y);
+        gl_FragColor = vec4(mix(vec3(0.0314, 0.0275, 0.0471), col, rim), 1.0);
+      }`,
+  }));
+  land.frustumCulled = false; scene.add(land);
+}
+
+/* ── the names ── */
+Object.assign(COMING, { title: COMING.text, kind: "coming", size: 6.4, fill: 1 });
+const LETTERED = [...TRACKS, COMING];
+const NS = "http://www.w3.org/2000/svg", svg = $("#names"), pen = document.createElement("canvas").getContext("2d");
+const STYLE = { coming: "italic 300", water: "italic 300", height: "400", land: "400", small: "italic 400" };
+const curve = (p, n) => {                                    // a smooth line through a few points
+  const at = (i) => p[Math.max(0, Math.min(p.length - 1, i))], out = [];
+  for (let k = 0; k <= n; k++) { const s = k / n * (p.length - 1), i = Math.min(p.length - 2, Math.floor(s)), t = s - i, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    out.push([0, 1].map((q) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); }
+  return out;
+};
+function letter(t) {
+  const line = Array.isArray(t.line[0][0]) ? t.line[Math.floor(Math.random() * t.line.length)] : t.line;
+  const c = curve(line, 48).map(([u, v]) => [(u - .5) * WORLD, (v - .5) * WORLD]);
+  // names lie on the land, but do not stumble over every stone: their height is that of the wider ground
+  const h = c.map(([x, z]) => { let s = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) s += heightAt(x + a * 7, z + b * 7); return s / 25; });
+  t.pts = c.map(([x, z], i) => { let s = 0, w = 0; for (let k = -9; k <= 9; k++) if (h[i + k] !== undefined) { s += h[i + k]; w++; } return new THREE.Vector3(x, s / w + 1, z); });
+  t.text = [...(t.kind === "height" || t.kind === "land" ? t.title.toUpperCase() : t.title)];
+  const g = document.createElementNS(NS, "g"); g.setAttribute("class", "name " + t.kind); g.setAttribute("aria-pressed", "false"); g.setAttribute("role", "button"); g.setAttribute("tabindex", "0"); g.setAttribute("aria-label", t === COMING ? t.title : `${t.title}, ${ALBUMS[t.album].title}`);
+  t.hit = g.appendChild(document.createElementNS(NS, "path"));
+  t.glyphs = t.text.map((ch) => { const e = document.createElementNS(NS, "text"); e.textContent = ch; e.setAttribute("text-anchor", "middle"); e.setAttribute("aria-hidden", "true"); g.appendChild(e); return e; });
+  g.addEventListener("click", () => choose(t)); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(t); } });
+  t.g = svg.appendChild(g);
+}
+const v3 = new THREE.Vector3();
+function placeNames() {
+  const w = innerWidth, h = innerHeight, scale = unit * WORLD / 1440, phone = w <= 760, moved = phone || camera.zoom > 1.02;
+  for (const t of LETTERED) {
+    let p = t.pts.map((q) => { v3.copy(q).project(camera); return [(v3.x * .5 + .5) * w, (.5 - v3.y * .5) * h]; });
+    if (p[0][0] > p[p.length - 1][0] + 40) p = p.reverse();    // turned round: still to be read from the left
+    const len = [0]; for (let i = 1; i < p.length; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+    const size = Math.max(t === COMING ? 3 : t.kind === "small" ? 13 : 12, t.size * scale * Math.pow(camera.zoom, .75)), total = len[len.length - 1];
+    pen.font = `${STYLE[t.kind]} ${size}px Newsreader, Georgia, serif`;
+    const adv = t.text.map((_, i) => pen.measureText(t.text.slice(0, i + 1).join("")).width), nat = adv[adv.length - 1], wide = t.text.reduce((o, ch) => { o.push((o[o.length - 1] ?? 0) + (ch === " " ? 1.6 : 1)); return o; }, []), n = wide[wide.length - 1];   // a word space grows with the spacing
+    const gap = t.fill ? Math.max(size * .02, (total * t.fill - nat) / (n - 1)) : size * (t.kind === "height" ? .14 : .02);
+    const run = nat + gap * (n - 1), from = t.fill ? (total - run) / 2 : 0;
+    const at = (s) => { let i = 1; while (i < len.length - 1 && len[i] < s) i++; const k = (s - len[i - 1]) / (len[i] - len[i - 1] || 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
+    t.glyphs.forEach((e, i) => {
+      const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
+      e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI).toFixed(2)})`); e.setAttribute("font-size", size.toFixed(2));
+      const free = moved ? Math.min(phone ? (y - 186) / 24 : (x - 92) / 36, (h - (phone ? (cur ? 110 : 200) : 74) - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
+    });
+    let d = ""; for (let k = 0; k <= 10; k++) { const q = at(from + run * k / 10); d += (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }
+    t.hit.setAttribute("d", d); t.hit.setAttribute("stroke-width", Math.max(t === COMING ? 22 : 34, size * 1.5).toFixed(0));
+  }
+}
+
+/* ── the line at the foot ── */
+const line = $("#line"), esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const out = (o, kind) => `<span><a href="${o.bandcamp}" target="_blank" rel="noopener noreferrer">Bandcamp</a></span><span><a href="https://open.spotify.com/${kind}/${o.spotify}" target="_blank" rel="noopener noreferrer">Spotify</a></span>`;
+let cur = null, audio = null;                                // cur: a track, an album or the word in the sea
+const albums = Object.entries(ALBUMS).map(([id, a]) => {
+  const b = document.createElement("button"); b.type = "button"; b.innerHTML = `${esc(a.title)}<small>${a.year}</small>`; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => choose(a)); a.g = b; a.id = id; $("#albums").appendChild(b); return a;
+});
+function choose(t) {
+  if (cur === t) { if (t.audio) audio.paused ? audio.play() : audio.pause(); else drop(); return; }
+  drop(); cur = t; document.body.classList.add("chosen"); line.hidden = false; t.g.setAttribute("aria-pressed", "true");
+  if (t === COMING) { t.g.classList.add("on"); line.innerHTML = `<b>${esc(t.title)}</b><span>${esc(t.note)}</span>`; draw(); return; }
+  if (albums.includes(t)) {
+    const l = TRACKS.filter((x) => x.album === t.id); l.forEach((x) => x.g.classList.add("on"));
+    line.innerHTML = `<b>${esc(t.title)}</b><span>${[t.year, t.note].filter(Boolean).join(", ")}</span>${out(t, "album")}`; return;
+  }
+  t.g.classList.add("on"); const links = out(t, "track"), from = ALBUMS[t.album].title;
+  if (!t.audio) { line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">${t.dur}</span>${links}`; return; }
+  line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">0:00</span><button type="button">Pause</button>${links}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">`;
+  const now = line.querySelector(".t"), b = line.querySelector("button"), bar = $("#seek");
+  audio ??= new Audio(); audio.src = t.audio;
+  audio.onplay = audio.onpause = () => { b.textContent = audio.paused ? "Play" : "Pause"; }; b.onclick = () => (audio.paused ? audio.play() : audio.pause());
+  audio.ontimeupdate = () => { now.textContent = `${clock(audio.currentTime)} / ${isFinite(audio.duration) ? clock(audio.duration) : t.dur}`; if (isFinite(audio.duration)) { const p = audio.currentTime / audio.duration; bar.value = p * 1000; bar.style.setProperty("--p", p * 100 + "%"); } };
+  bar.oninput = () => { if (audio.duration) audio.currentTime = bar.value / 1000 * audio.duration; };
+  audio.onended = () => { const l = TRACKS.filter((x) => x.album === t.album), nx = l[l.indexOf(t) + 1]; nx ? choose(nx) : drop(); };
+  audio.play().catch(() => { b.textContent = "Play"; });
+}
+function drop() {
+  if (!cur) return; cur.g.setAttribute("aria-pressed", "false"); cur = null; audio?.pause(); LETTERED.forEach((x) => x.g.classList.remove("on"));
+  document.body.classList.remove("chosen"); line.hidden = true; line.innerHTML = ""; draw();
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape") drop(); });
+{ let x = 0, y = 0; const c = renderer.domElement; c.addEventListener("pointerdown", (e) => { x = e.clientX; y = e.clientY; }); c.addEventListener("click", (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) < 5 && !audio?.src) drop(); }); }
+
+/* ── drawing, only when something has moved ── */
+let hw = 1, hh = 1, elev = .7;
+function fit(first) {
+  const w = innerWidth, h = innerHeight, a = w / h, SEEN = .93 * WORLD;    // the land fills the window; its rim stays outside
+  elev = Math.asin(THREE.MathUtils.clamp(.97 / a, .56, .86));
+  const deep = SEEN * Math.sin(elev); unit = Math.max(w / SEEN, h / deep);
+  hw = w / unit / 2; hh = h / unit / 2; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh });
+  if (first) { controls.target.set(a < .9 ? -WORLD * .06 : 0, 10, 0); camera.position.copy(controls.target).add(v3.set(0, Math.sin(elev), Math.cos(elev)).multiplyScalar(2000)); }
+  camera.updateProjectionMatrix(); renderer.setSize(w, h); renderer.getDrawingBufferSize(water.uRes.value); draw();
+}
+function hold() {                                            // the map can't be pushed off the table
+  const bx = Math.max(0, WORLD * .475 - hw / camera.zoom), bz = Math.max(0, WORLD * .475 - hh / camera.zoom / Math.sin(elev)), t = controls.target;
+  const x = THREE.MathUtils.clamp(t.x, -bx, bx), z = THREE.MathUtils.clamp(t.z, -bz, bz); camera.position.x += x - t.x; camera.position.z += z - t.z; t.x = x; t.z = z;
+}
+let due = 0, then = 0;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rise(now) {                                         // chosen, the island comes up a little, and sinks again
+  const to = cur === COMING ? Math.max(.8, COMING.shows) : COMING.shows, u = water.uRise, dt = Math.min(.1, (now - then) / 1000); then = now;
+  if (calm || Math.abs(to - u.value) < .004) { u.value = to; return false; } u.value += (to - u.value) * (1 - Math.exp(-dt * .9)); return true;
+}
+const draw = () => { due ||= requestAnimationFrame((now) => { due = 0; if (!H) return; const more = controls.update(), up = rise(now); hold(); camera.updateMatrixWorld(); renderer.render(scene, camera); placeNames(); if (more || up) draw(); }); };
+controls.addEventListener("change", draw); controls.addEventListener("start", draw); controls.addEventListener("end", draw);
+svg.addEventListener("wheel", (e) => { e.preventDefault(); renderer.domElement.dispatchEvent(new WheelEvent("wheel", e)); }, { passive: false });
+renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
+
+const picture = (url) => { const i = new Image(); i.decoding = "async"; i.crossOrigin = "anonymous"; i.src = url; return i.decode().then(() => i); };
+const face = document.fonts ? Promise.all(["italic 300", "italic 400", "400"].map((s) => document.fonts.load(`${s} 24px Newsreader`))).catch(() => {}) : null;
+Promise.all([picture(TERRAIN + "land-h.png"), picture(TERRAIN + (small ? "land-s.webp" : "land.webp")), picture(LIGHT), picture(TERRAIN + "land-deep.webp"), face]).then(([heights, scan, sky, deep]) => {
+  build(heights, scan, sky, deep); LETTERED.forEach(letter); fit(true); addEventListener("resize", () => fit(false));
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+  const word = decodeURIComponent(location.hash.slice(1)).toLowerCase(), slug = (x) => x.toLowerCase().replace(/[^a-zà-ÿ]+/g, "-");   // aronstadler.html#maritime, #aether
+  const wish = word === "aether" ? COMING : TRACKS.find((t) => slug(t.title) === word); if (wish) choose(wish);
+}).catch((e) => { console.error(e); $("#fail").hidden = false; });
