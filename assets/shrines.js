@@ -1496,7 +1496,7 @@ function placeInScan(idx) {
     sibMarks.push({ el, top: b.clone().setY(b.y + 9) });
   });
   detGroup.add(...detGlyph);
-  detUniforms.uFocus.value.copy(detBase); detUniforms.uOpenC.value.set(detBase.x, detBase.z);
+  detUniforms.uFocus.value.copy(detBase);
   fillDetailFoot(idx);
 }
 // where the camera rests in a scan: the same steep view, looking toward `heading`
@@ -2321,6 +2321,7 @@ $("#p-name").addEventListener("click", () => { if (document.body.classList.conta
 // so the shrine stays in view
 // (on their side: to the left, the panel stands at the right)
 let viewOff = 0, viewOffX = 0;
+const viewP = new THREE.Vector3();
 function stepViewOffset(dt) {
   const W = stage.clientWidth, H = stage.clientHeight;
   let want = 0, wantX = 0;
@@ -2328,6 +2329,16 @@ function stepViewOffset(dt) {
     const r = panel.getBoundingClientRect();
     if (flat()) wantX = Math.max(0, Math.min(W * 0.3, (W - r.left) / 2));
     else want = Math.max(0, Math.min(H * 0.4, (H - r.top) / 2));
+  } else if (document.body.classList.contains("has-panel") && !document.body.classList.contains("panel-min") && !panel.hidden) {
+    // the open panel stands to the right: the picture moves into the room left of it, and the shrine never lies beneath
+    const left = panel.offsetLeft; wantX = (W - left) / 2;
+    const at = mode === "detail" ? detBase : stopIdx >= 0 ? shrineObjs[stopIdx].own : null;
+    if (at) {
+      viewP.copy(at); if (mode === "europe") { viewP.y *= euGroup.scale.y; bendV(viewP); }
+      const x = (viewP.project(camera).x + 1) / 2 * W + viewOffX;          // where it would lie without any shift
+      wantX = Math.min(Math.max(wantX, x - left + 165), x - 90);
+    }
+    wantX = Math.max(0, Math.min(W * 0.45, wantX));
   }
   viewOff += (want - viewOff) * Math.min(1, dt * 3); viewOffX += (wantX - viewOffX) * Math.min(1, dt * 3);
   if (!want && !wantX && Math.abs(viewOff) < 0.5 && Math.abs(viewOffX) < 0.5) { viewOff = viewOffX = 0; if (camera.view && camera.view.enabled) { camera.clearViewOffset(); } return; }
@@ -2654,9 +2665,13 @@ function stepOpen(dt) {
     if (all - now < 1.5 && (OPENED.get(id) || 0) > 0.9) OPENED.set(id, 1);
   }
   hush.at = now;
-  const here = mode === "detail" && detIdx >= 0 ? OPENED.get(SHRINES[detIdx].id) || 0 : 0, over = all && all - now < 0.6, dark = here > 0 && here < 1 && !over ? 1 : 0, A = detUniforms.uOpenA, R = detUniforms.uOpenR;
+  // a ground on which one recording has been heard to its end stays open for the others there
+  const heardOut = mode === "detail" && detIdx >= 0 && SHRINES.some((o, i) => OPENED.get(o.id) === 1 && terrainOf(i) === terrainOf(detIdx));
+  const here = heardOut ? 1 : mode === "detail" && detIdx >= 0 ? OPENED.get(SHRINES[detIdx].id) || 0 : 0, over = all && all - now < 0.6, dark = here < 1 && !over && (here > 0 || PIL.on) ? 1 : 0, A = detUniforms.uOpenA, R = detUniforms.uOpenR;
   if (mode !== "detail") { A.value = 0; R.value = 0; return; }
-  if (detUniforms.uForm.value < 0.02) A.value = dark;                         // coming into a scan while listening: dark from the start
+  const C = detUniforms.uOpenC.value;
+  if (detUniforms.uForm.value < 0.02) { A.value = dark; C.set(detBase.x, detBase.z); R.value = 0; }   // coming into a scan while listening, or on the pilgrimage: dark from the start
+  C.x += (detBase.x - C.x) * (1 - Math.exp(-dt / 1.6)); C.y += (detBase.z - C.y) * (1 - Math.exp(-dt / 1.6));   // to another shrine on the same ground the light walks over
   A.value += (dark - A.value) * (1 - Math.exp(-dt / (dark ? 2.6 : 5)));       // it takes some breaths to grow dark, and longer to grow clear
   const to = 18 + 192 * Math.pow(here, 1.25);
   R.value = R.value ? R.value + (to - R.value) * (1 - Math.exp(-dt / 3)) : to;
