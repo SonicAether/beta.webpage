@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Quinta · Aron Stadler</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Quinta: an imaginary land for the music of Aron Stadler. Every track is a string stretched between the ground and the aether.">
+<meta name="description" content="Quinta: an imaginary land whose places are named after the music of Aron Stadler.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,200;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/quinta.css?v=202612281303">
+<link rel="stylesheet" href="assets/quinta.css?v=202612281338">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -19,9 +19,10 @@
 </script>
 </head>
 <body>
-<div id="stage" aria-hidden="true"></div>
-<div class="veil" aria-hidden="true"></div>
-<div id="labels"></div>
+<h1 class="unseen">Quinta, a land named after the music of Aron Stadler</h1>
+<div id="land" aria-hidden="true"></div>
+<div class="shade" aria-hidden="true"></div>
+<svg id="names" role="group" aria-label="Tracks"></svg>
 
 <header>
   <div class="brand"><a href="./">SONIC AETHER</a></div>
@@ -43,60 +44,15 @@
   </div>
 </header>
 
-<main>
-  <section class="intro" id="intro">
-    <h1>Quinta</h1>
-    <p>An imaginary land. Every track is a string, stretched between the ground and the aether.</p>
-    <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">On the aether</button>
-    <div id="about" hidden>
-      <p>Aristotle gave the heavens a fifth element, the quinta essentia, or aether. Physicists later needed it as the medium in which light could travel, as sound travels in air. In 1887 Michelson and Morley tried to measure the wind it should make, and found nothing.</p>
-      <p>The fifth is also the interval 3:2. The thirteen strings here are tuned in fifths. Altitude is pitch: the sea lies at 41 Hz, the highest summit four octaves above.</p>
-      <p>The land exists, but not in one place. It is joined from six laser scans of Swedish mountains, a river, an island in a lake and a coast of skerries. The veil overhead grows restless with the magnetic field of the earth, as measured in the last hours.</p>
-      <p class="src">Scans <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a><br>Kp index <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener noreferrer">NOAA SWPC</a></p>
-    </div>
-  </section>
+<footer>
+  <div id="line" role="status" hidden></div>
+  <p class="imprint">Relief after laser scans by <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="privacy.html">Privacy</a></p>
+</footer>
 
-  <section class="index" aria-label="Tracks">
-    <button type="button" id="index-btn" aria-expanded="false" aria-controls="index-list">Tracks</button>
-    <div id="index-list"></div>
-  </section>
-
-  <aside id="panel" hidden aria-labelledby="p-title">
-    <button type="button" id="p-close" aria-label="Back to the whole land">✕</button>
-    <p class="p-album" id="p-album"></p>
-    <h2 id="p-title"></h2>
-    <p class="p-place" id="p-place"></p>
-    <div id="player"></div>
-    <p class="p-note" id="p-note" hidden></p>
-    <dl>
-      <dt>String</dt><dd id="p-string"></dd>
-      <dt>Ground</dt><dd id="p-ground"></dd>
-    </dl>
-    <div class="p-nav"><button type="button" id="p-prev">‹ Previous</button><button type="button" id="p-next">Next ›</button></div>
-    <p class="p-links" id="p-links"></p>
-  </aside>
-</main>
-
-<dl class="hud" aria-label="Readings">
-  <dt>Altitude</dt><dd id="hud-alt">—</dd>
-  <dt id="hud-kp-k" hidden>Aether</dt><dd id="hud-kp" hidden></dd>
-</dl>
-<p class="foot">Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></p>
-
-<section id="placing" hidden aria-label="Placing the strings">
-  <p>Drag a name to move its string. The lines below belong in <code>assets/quinta-data.js</code>.</p>
-  <textarea id="placing-out" readonly rows="8" spellcheck="false"></textarea>
-  <button type="button" id="placing-copy">Copy</button>
-</section>
-
-<p id="boot" role="status">raising the land…</p>
+<p id="fail" hidden>The map can't be shown here. <a href="aronstadler.html">Listen on the releases page</a></p>
 <script>
-/* if the land can't start (no WebGL, the library not reached), say so and lead on */
-addEventListener("error", (e) => {
-  if (document.body.classList.contains("ready")) return;
-  if (!e.target || e.target === window || e.target.id === "land-js") document.getElementById("boot").innerHTML = 'The land can\'t be shown here. <a href="aronstadler.html">Listen on the releases page</a>';
-}, true);
+addEventListener("error", (e) => { if (!document.body.classList.contains("ready") && (!e.target || e.target === window || e.target.id === "land-js")) document.getElementById("fail").hidden = false; }, true);
 </script>
-<script type="module" id="land-js" src="assets/quinta.js?v=202612281303"></script>
+<script type="module" id="land-js" src="assets/quinta.js?v=202612281338"></script>
 </body>
 </html>

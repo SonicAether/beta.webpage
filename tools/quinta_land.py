@@ -42,8 +42,8 @@ L=[(13,1.0,-260,1040,[]),
    (18,1.0,-40,-60,[(.04,.14,.66,.78)]),
    (20,.96,1500,-60,[(.24,.02,.60,.72)]),
    (16,1.0,1330,900,[(.29,.10,.75,.84)]),
-   (14,1.0,-60,2150,[(.06,.20,.80,.62)]),
-   (12,1.03,1180,2110,[(.34,.28,.72,.92)])]
+   (14,.93,-130,2190,[(.06,.20,.80,.62)]),
+   (12,1.03,1240,2110,[(.34,.28,.72,.92)])]
 I=np.full((N,N),181,np.float32); G=np.zeros((2,N,N),np.float32); V=np.zeros((N,N),bool); W=np.ones((N,N),bool); S=np.full((N,N),-1,np.int8)
 def level(I):                                    # large areas of exactly level grey: water
     m=((I>179.5)&(I<182.5)).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
@@ -58,6 +58,8 @@ def multiband(a,b,m,n=6):
 def feat(I): # what the ground looks like: brightness, roughness at two scales
     b=cv2.GaussianBlur(I,(0,0),6); r=np.sqrt(np.maximum(0,cv2.GaussianBlur((I-b)**2,(0,0),8))); B=cv2.GaussianBlur(I,(0,0),24)
     return [cv2.resize(x,None,fx=1/q,fy=1/q,interpolation=cv2.INTER_AREA) for x in (b,r*2.2,B)]
+def rough(seed,parts):                           # an uneven field, coarse to fine
+    g_=np.random.default_rng(seed); return sum(a*cv2.resize(g_.normal(size=(c_,c_)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC) for c_,a in parts)
 for li,(k,s,x,y,core) in enumerate(L):
     P,col=load(k); P=P[:, :2560-76]; z=heights(P); w=level(P)
     if s!=1: sz=(int(P.shape[1]*s),int(P.shape[0]*s)); P=cv2.resize(P,sz,interpolation=cv2.INTER_AREA); z=cv2.resize(z,sz,interpolation=cv2.INTER_AREA)*s; w=cv2.resize(w.astype(np.uint8),sz,interpolation=cv2.INTER_NEAREST)>0
@@ -65,9 +67,21 @@ for li,(k,s,x,y,core) in enumerate(L):
     h0,w0=P.shape; x,y=x//q*q,y//q*q
     X0,Y0,X1,Y1=max(x,0),max(y,0),min(x+w0,N)//q*q,min(y+h0,N)//q*q; sl=(slice(Y0,Y1),slice(X0,X1)); ps=(slice(Y0-y,Y1-y),slice(X0-x,X1-x))
     P,gx,gy,w=P[ps],gx[ps],gy[ps],w[ps]; hh,ww=P.shape
+    keep=np.zeros((hh//q,ww//q),bool)
+    if li==4:      # the lake island goes on beyond its scan; here it ends in a coast of its own
+        xs=np.arange(X0,X1)[None]; hp_=cv2.GaussianBlur(P,(0,0),5)-cv2.GaussianBlur(P,(0,0),45)
+        cutoff=(xs-1690)+rough(9,((9,150),(22,90),(60,42),(160,20)))[sl]-1.6*hp_>0
+        cutoff=cv2.morphologyEx(cutoff.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))>0; P=P.copy(); P[cutoff]=181; gx[cutoff]=0; gy[cutoff]=0; w=w|cutoff
+    if li==5:      # the lake island stays whole: skerries that would lie under it are left out
+        n_,l_,st_,_=cv2.connectedComponentsWithStats(((~W[sl])&(S[sl]==4)).astype(np.uint8),connectivity=8); isle=l_==(1+st_[1:,4].argmax()); wide=cv2.dilate(isle.astype(np.uint8),np.ones((61,61),np.uint8))>0
+        n_,l_,st_,_=cv2.connectedComponentsWithStats((~w).astype(np.uint8),connectivity=8); hit=np.unique(l_[wide]); hit=hit[(hit>0)&(st_[hit,4]<400000)]; gone=np.isin(l_,hit); P=P.copy(); P[gone]=181; gx[gone]=0; gy[gone]=0; w=w|gone
+        keep=cv2.resize(cv2.dilate(isle.astype(np.uint8),np.ones((33,33),np.uint8)),(ww//q,hh//q),interpolation=cv2.INTER_NEAREST)>0
     vo=cv2.resize(V[sl].astype(np.uint8),(ww//q,hh//q),interpolation=cv2.INTER_NEAREST)>0
     fo,fn=feat(I[sl]),feat(P); d=sum(np.abs(a-b)*c for a,b,c in zip(fo,fn,(1,1,.8))); steep=np.maximum(np.abs(fo[2]-181),np.abs(fn[2]-181))
     c=2+d+.35*steep+.25*np.maximum(fo[1],fn[1])
+    small=lambda m: cv2.resize(m.astype(np.float32),(ww//q,hh//q),interpolation=cv2.INTER_AREA)
+    lo,ln=1-small(W[sl]),1-small(w)
+    if li==5: c=c+140*np.maximum(lo,ln)*np.abs(lo-ln)+25*np.maximum(lo,ln)      # among islands the seam keeps to the water
     rr=np.random.default_rng(k); nz=sum(cv2.resize(rr.random((c.shape[0]//a+2,c.shape[1]//a+2)).astype(np.float32),(c.shape[1],c.shape[0]),interpolation=cv2.INTER_CUBIC) for a in (28,12,5))/3; c=c*np.clip(1+5*(nz-.5),.25,3)   # let the seam wander
     g=maxflow.Graph[float](); nd=g.add_grid_nodes(c.shape)
     for st,sh in ((np.array([[0,0,0],[0,0,1],[0,0,0]]),(0,1)),(np.array([[0,0,0],[0,0,0],[0,1,0]]),(1,0))):
@@ -77,7 +91,7 @@ for li,(k,s,x,y,core) in enumerate(L):
     for a0,b0,a1,b1 in core:
         u0,v0,u1,v1=[int((o*sz_-off)/q) for o,sz_,off in ((a0,w0,X0-x),(b0,h0,Y0-y),(a1,w0,X0-x),(b1,h0,Y0-y))]
         m=np.zeros(c.shape,np.uint8); cv2.ellipse(m,((u0+u1)//2,(v0+v1)//2),(max(1,(u1-u0)//2),max(1,(v1-v0)//2)),0,0,360,1,-1); new|=m>0
-    old&=~new; inf=1e9
+    old&=~new; old|=keep; new&=~keep; inf=1e9
     g.add_grid_tedges(nd,np.where(new,inf,0),np.where(old,inf,0)); print(k,'cut',round(g.maxflow()))
     m=(~g.get_grid_segments(nd)); m=cv2.GaussianBlur(cv2.resize(m.astype(np.float32),(ww,hh),interpolation=cv2.INTER_LINEAR),(0,0),5); M=(m>.5)
     fr=np.where(V[sl],I[sl],P)     # no blending against nothing
@@ -100,10 +114,11 @@ dist=cv2.distanceTransform((~sea).astype(np.uint8),cv2.DIST_L2,5)
 rg=np.random.default_rng(4); fb=0
 for o,(c,a) in enumerate(((10,.5),(24,.3),(60,.17),(150,.09))): fb=fb+a*cv2.resize(rg.normal(size=(c,c)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)
 hp=cv2.GaussianBlur(I,(0,0),5)-cv2.GaussianBlur(I,(0,0),40)
-reach=70+230*fb-2.0*hp; main=np.isin(S,(0,1,2,3)); edge=np.minimum(cv2.distanceTransform(main.astype(np.uint8),cv2.DIST_L2,5)+1e6*(~main),cv2.distanceTransform((~main).astype(np.uint8),cv2.DIST_L2,5)+1e6*main); new=(~sea)&(main|(edge<150))&(dist<np.clip(np.where(main,reach,reach*(1-edge/150)),-5,330)); new=cv2.morphologyEx(new.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))>0
+fine=cv2.resize(rg.normal(size=(110,110)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)+.5*cv2.resize(rg.normal(size=(300,300)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC); reach=np.maximum(125+330*fb-2.2*hp,34+30*fine-1.2*hp); main=np.isin(S,(0,1,2,3)); edge=np.minimum(cv2.distanceTransform(main.astype(np.uint8),cv2.DIST_L2,5)+1e6*(~main),cv2.distanceTransform((~main).astype(np.uint8),cv2.DIST_L2,5)+1e6*main); new=(~sea)&(main|(edge<150))&(dist<np.clip(np.where(main,reach,reach*(1-edge/150)),-5,215+45*fine)); d5=cv2.distanceTransform((~(sea&(S==5))).astype(np.uint8),cv2.DIST_L2,5); new|=(S==4)&~sea&(d5<np.clip(.3*reach,0,90))      # and where the lake island meets the skerries
+new=cv2.morphologyEx(new.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))>0
 # only what hangs together with the sea; tiny leftovers go
 n,l,st,_=cv2.connectedComponentsWithStats((sea|new).astype(np.uint8),connectivity=4); big=st[:,4]>60000; big[0]=False; sea2=big[l]
-n,l,st,_=cv2.connectedComponentsWithStats((~(sea2)).astype(np.uint8),connectivity=4); sm=st[:,4]<60; sm[0]=False; add=sm[l]&(main|(edge<150)); sea2|=add
+n,l,st,_=cv2.connectedComponentsWithStats((~(sea2)).astype(np.uint8),connectivity=4); sm=st[:,4]<60; sm[0]=False; add=sm[l]&(main|(edge<150)|(d5<95)); sea2|=add
 W=W|sea2; soft=cv2.GaussianBlur((sea2).astype(np.float32),(0,0),.8); I=I*(1-soft)+181*soft
 G[:,W]=0
 # one height for everything
