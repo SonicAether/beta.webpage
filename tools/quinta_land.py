@@ -1,75 +1,132 @@
-"""Build the ground of quinta.html (assets/terrain/quinta.png, quinta-s.png, quinta-rivers.json).
-    python3 tools/quinta_land.py            (needs gcc, numpy, opencv; run from the site's root)
-The land is invented (tools/quinta_land.c). Its fine grain is real: the small forms of the scans S-08, S-09 and S-10
-(Bohuslan, Engerdal, Harjedalen), taken out of their valleys and hills and laid into the low ground.
-PNG: R = shade (1 = lake, 0 = sea), G and the high nibble of B = 12-bit height; 0 is LO, 4095 is HI (below)."""
-import json, os, subprocess, tempfile
-import numpy as np, cv2
-N, LO, HI = 1536, -0.36, 1.0
-# strings standing in the low ground and the shallows: u, v, waves per map width (stacked fifths, brought back into one octave), strength
-STR = [(.590,.470),(.862,.752),(.577,.235),(.660,.900),(.655,.565),(.715,.645),(.232,.815),(.832,.359),(.703,.818),(.103,.514),(.407,.2227),(.235,.455),(.400,.545)]
-def fifth(k):
-    r = 1.5 ** k
-    while r >= 2: r /= 2
-    return r
-with tempfile.TemporaryDirectory() as t:
-    with open(f"{t}/s.txt", "w") as f:
-        for k, (u, v) in enumerate(STR): f.write(f"{u} {v} {38 * fifth(k)} {1.0 if k in (0,4,5,11,12) else .6}\n")
-    def grain(name, size):
-        a = cv2.imread(f"assets/terrain/{name}.png")[:, :, ::-1].astype(np.float32)
-        h = (a[..., 1] * 16 + np.floor(a[..., 2] / 16)) / 4095
-        m = min(h.shape); h = cv2.resize(h[:m, :m], (size, size), interpolation=cv2.INTER_AREA)
-        d = h - cv2.GaussianBlur(h, (0, 0), 11); d = np.clip(d / (3 * d.std()), -1, 1)
-        return np.tile(np.block([[d, d[:, ::-1]], [d[::-1], d[::-1, ::-1]]]), (2, 2))[:N, :N]
-    g8, g9, g10 = grain("s-08", 620), grain("s-09", 900), grain("s-10", 900)
-    x = np.linspace(0, 1, N, dtype=np.float32); X, Y = np.meshgrid(x, x)
-    a = 1 / (1 + np.exp(-(X - .42) * 14)); b = 1 / (1 + np.exp(-(Y - .55) * 14))
-    ((g9 * (1 - a) + g10 * a) * (1 - b) + (g10 * (1 - a) + g8 * a) * b).astype(np.float32).tofile(f"{t}/g.f32")
-    subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-o", f"{t}/land", "tools/quinta_land.c", "-lm"], check=True)
-    subprocess.run([f"{t}/land", f"{t}/s.txt", f"{t}/g.f32", f"{t}/h.f32", f"{t}/r.i32", f"{t}/a.f32"], check=True)
-    h = np.fromfile(f"{t}/h.f32", np.float32).reshape(N, N); rcv = np.fromfile(f"{t}/r.i32", np.int32); A = np.fromfile(f"{t}/a.f32", np.float32)
-top = h.max(); print("top", top, "low", h.min())
-h = np.where(h > 0, h / top, h)
-pool = (np.hypot(X - .655, Y - .565) < .0125) & (h < .062 / top + .02)
-sea = (h <= 0) & (np.hypot(X - .400, Y - .545) > .06)
-# light: from the north-west, from all round, and how open a place lies to the sky (as relief images from laser scans are shaded)
-rel = h * 100 / (900 / N); gy, gx = np.gradient(rel); nz = 1 / np.sqrt(1 + gx * gx + gy * gy)
-def lam(az, el): az, el = np.radians(az), np.radians(el); return np.clip((-gx * np.sin(az) * np.cos(el) + gy * np.cos(az) * np.cos(el) + np.sin(el)) * nz, 0, 1)
-shade = .60 * lam(315, 42) + .22 * lam(20, 50) + .18 * lam(250, 55)
-sh = h.astype(np.float32); loc = sh - cv2.GaussianBlur(sh, (0, 0), 9); loc2 = sh - cv2.GaussianBlur(sh, (0, 0), 40)
-shade = shade * 1.02 - .06 + np.clip(loc * 9, -.2, .2) + np.clip(loc2 * .9, -.08, .16)
-shade = np.where(shade < .34, .34 - (.34 - shade) * .55, shade)      # shadows stay open
-R = np.clip(shade * 255, 6, 255); R[sea] = 0; R[pool] = 1
-H = np.clip((h - LO) / (HI - LO) * 4095, 0, 4095).round().astype(int)
-png = np.dstack([(H & 15) << 4, H >> 4, R]).astype(np.uint8)      # BGR
-cv2.imwrite("assets/terrain/quinta.png", png)
-cv2.imwrite("assets/terrain/quinta-s.png", png[::2, ::2])
-# rivers: from the mouths upwards, each stream until it joins a larger one; [u, v, height, distance to the sea] and its size
-hf = h.ravel(); isr = (A > 1500) & (hf > .004); done = np.zeros(N * N, bool); riv = []
-order = np.argsort(-A * isr); child = {}
-for k in np.nonzero(isr)[0]: child.setdefault(int(rcv[k]), []).append(int(k))
-heads = [int(k) for k in np.nonzero(isr)[0] if not child.get(int(k))]
-dist = {}
-def todist(k):
-    path = []
-    while isr[k] and k not in dist and rcv[k] != k: path.append(k); k = int(rcv[k])
-    d = dist.get(k, 0.0)
-    for q in reversed(path):
-        r = int(rcv[q]); d = dist.get(r, d) + float(np.hypot(q % N - r % N, q // N - r // N)) / N; dist[q] = d
-for k in heads: todist(k)
-for k in sorted(heads, key=lambda q: -dist.get(q, 0)):
-    line = []
-    while isr[k]:
-        line.append(k)
-        if done[k] or rcv[k] == k: break
-        done[k] = True; k = int(rcv[k])
-    if len(line) < 26: continue
-    pts = np.array([[q % N, q // N, hf[q], dist.get(q, 0), A[q]] for q in line], float)
-    for c in (0, 1): pts[1:-1, c] = np.convolve(pts[:, c], np.ones(7) / 7, "same")[1:-1] if len(pts) > 60 else pts[1:-1, c]
-    if len(pts) > 60: pts[:4, :2] = pts[4, :2]; pts[-4:, :2] = pts[-5, :2]
-    pts = pts[::3]
-    riv.append([[round((p[0] + .5) / N, 4), round((p[1] + .5) / N, 4), round(p[2], 4), round(p[3], 4), round(min(1, (p[4] / 40000) ** .5), 2)] for p in pts])
-json.dump(riv, open("assets/terrain/quinta-rivers.json", "w"), separators=(",", ":"))
-print("rivers", len(riv), "longest", max(dist.values()), [os.path.getsize(f"assets/terrain/quinta{e}") for e in (".png", "-s.png", "-rivers.json")])
-pv = R.copy().astype(np.uint8); pv[isr.reshape(N, N)] = 255
-cv2.imwrite("/tmp/q/land.png", cv2.resize(pv, (1100, 1100), interpolation=cv2.INTER_AREA))
+"""The ground of quinta.html: laser scans of real places, joined into one land without a visible seam.
+    python3 tools/quinta_land.py <folder with the LiDAR screenshots>      (from the site's root; numpy, scipy, opencv, PyMaxflow, pyamg)
+1. Heights from light. The scans are shaded with the usual formula (light from the north-west, 45 degrees high; level ground
+   is grey 181). Solved for the slope towards the light and summed up, the shading gives back the form of the ground.
+2. Joining. The scans are laid over one another; a minimum cut leads each seam to where both grounds look most alike, and
+   the pictures are blended there band by band. All keep their size and their light, none is turned.
+3. One height for all, solved from the slopes of all scans together, with the sea at zero.
+Writes assets/terrain/quinta.webp (the scans' own shading, 40..255; 0 is water), quinta-s.webp (half size, phones) and
+quinta-h.png (R and G: height, 16 bit; B: water). Scans: Lantmäteriet."""
+import warnings, scipy.sparse as sp, pyamg, maxflow, os
+import glob,sys,numpy as np,cv2,scipy.fft as F
+fs=sorted(glob.glob(sys.argv[1]+'/*2026-08-05*'))
+def load(k):
+    a=cv2.imread(fs[k]).astype(np.float32); b,g,r=a[...,0],a[...,1],a[...,2]
+    col=(np.abs(b-r)>6)|(np.abs(g-r)>6)
+    # everything that is not grey (map sheets, buttons, lines) counts as level water
+    col=cv2.dilate(col.astype(np.uint8),np.ones((5,5)))>0
+    I=g.copy(); I[col]=181; bx=np.zeros(I.shape,bool); bx[:, -72:]=1
+    if 23<=k<=29: bx[:300,-90:]=1; bx[-130:,-130:]=1
+    return I,col
+def p_of(I,q2):
+    s=np.clip(I/256.0,0,1); s2=s*s; A=.5-s2; A=np.where(np.abs(A)<1e-4,1e-4,A)
+    D=np.clip(1-4*A*(.5-s2*(1+q2)),0,None); return np.clip((-1+np.sqrt(D))/(2*A),-1.5,1.0)
+def heights(I,mu=.12,eps=1/900.,it=4):
+    h,w=I.shape
+    H,W=F.next_fast_len(h+500),F.next_fast_len(w+500)
+    wy=2*np.pi*F.fftfreq(H)[:,None].astype(np.float32); wx=2*np.pi*F.rfftfreq(W)[None].astype(np.float32)
+    wd=(wx+wy)/np.sqrt(2); wq=(wx-wy)/np.sqrt(2); den=wd**2+mu*wq**2+(2*np.pi*eps)**2*.6; den[0,0]=1
+    q=np.zeros_like(I)
+    for _ in range(it):
+        p=p_of(I,q*q); p=np.pad(p,((250,H-h-250),(250,W-w-250)),'linear_ramp').astype(np.float32)
+        P=F.rfft2(p,workers=2); Z=-1j*wd*P/den; z=F.irfft2(Z,(H,W),workers=2); q=np.clip(F.irfft2(1j*wq*Z,(H,W),workers=2)[250:250+h,250:250+w],-1.2,1.2).astype(np.float32)
+    return z[250:250+h,250:250+w].astype(np.float32)
+def shade(z,az=315,el=45,k=1):
+    gx=cv2.Sobel(z,cv2.CV_32F,1,0,ksize=3)/8*k; gy=cv2.Sobel(z,cv2.CV_32F,0,1,ksize=3)/8*k
+    a,e=np.radians(az),np.radians(el); return np.clip(((-gx*np.sin(a)+gy*np.cos(a))*np.cos(e)+np.sin(e))/np.sqrt(1+gx*gx+gy*gy),0,1)
+
+# ── joining ──
+N=3584; q=8
+# scan, scale, x, y (left upper corner on the canvas), core: parts that must stay [x0,y0,x1,y1] in the scan (0..1)
+L=[(13,1.0,-260,1040,[]),
+   (18,1.0,-40,-60,[(.04,.14,.66,.78)]),
+   (20,.96,1500,-60,[(.24,.02,.60,.72)]),
+   (16,1.0,1330,900,[(.29,.10,.75,.84)]),
+   (14,1.0,-60,2150,[(.06,.20,.80,.62)]),
+   (12,1.03,1180,2110,[(.34,.28,.72,.92)])]
+I=np.full((N,N),181,np.float32); G=np.zeros((2,N,N),np.float32); V=np.zeros((N,N),bool); W=np.ones((N,N),bool); S=np.full((N,N),-1,np.int8)
+def level(I):                                    # large areas of exactly level grey: water
+    m=((I>179.5)&(I<182.5)).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
+    n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=4); ok=st[:,4]>5000; ok[0]=False; return ok[l]
+def multiband(a,b,m,n=6):
+    ga,gb,gm=[a],[b],[m]
+    for _ in range(n): ga.append(cv2.pyrDown(ga[-1])); gb.append(cv2.pyrDown(gb[-1])); gm.append(cv2.pyrDown(gm[-1]))
+    o=ga[-1]*(1-gm[-1])+gb[-1]*gm[-1]
+    for i in range(n-1,-1,-1):
+        s=(ga[i].shape[1],ga[i].shape[0]); o=cv2.pyrUp(o,dstsize=s)+(ga[i]-cv2.pyrUp(ga[i+1],dstsize=s))*(1-gm[i])+(gb[i]-cv2.pyrUp(gb[i+1],dstsize=s))*gm[i]
+    return o
+def feat(I): # what the ground looks like: brightness, roughness at two scales
+    b=cv2.GaussianBlur(I,(0,0),6); r=np.sqrt(np.maximum(0,cv2.GaussianBlur((I-b)**2,(0,0),8))); B=cv2.GaussianBlur(I,(0,0),24)
+    return [cv2.resize(x,None,fx=1/q,fy=1/q,interpolation=cv2.INTER_AREA) for x in (b,r*2.2,B)]
+for li,(k,s,x,y,core) in enumerate(L):
+    P,col=load(k); P=P[:, :2560-76]; z=heights(P); w=level(P)
+    if s!=1: sz=(int(P.shape[1]*s),int(P.shape[0]*s)); P=cv2.resize(P,sz,interpolation=cv2.INTER_AREA); z=cv2.resize(z,sz,interpolation=cv2.INTER_AREA)*s; w=cv2.resize(w.astype(np.uint8),sz,interpolation=cv2.INTER_NEAREST)>0
+    gx=np.zeros_like(z); gy=np.zeros_like(z); gx[:,:-1]=np.diff(z,axis=1); gy[:-1]=np.diff(z,axis=0); gx[w]=0; gy[w]=0
+    h0,w0=P.shape; x,y=x//q*q,y//q*q
+    X0,Y0,X1,Y1=max(x,0),max(y,0),min(x+w0,N)//q*q,min(y+h0,N)//q*q; sl=(slice(Y0,Y1),slice(X0,X1)); ps=(slice(Y0-y,Y1-y),slice(X0-x,X1-x))
+    P,gx,gy,w=P[ps],gx[ps],gy[ps],w[ps]; hh,ww=P.shape
+    vo=cv2.resize(V[sl].astype(np.uint8),(ww//q,hh//q),interpolation=cv2.INTER_NEAREST)>0
+    fo,fn=feat(I[sl]),feat(P); d=sum(np.abs(a-b)*c for a,b,c in zip(fo,fn,(1,1,.8))); steep=np.maximum(np.abs(fo[2]-181),np.abs(fn[2]-181))
+    c=2+d+.35*steep+.25*np.maximum(fo[1],fn[1])
+    rr=np.random.default_rng(k); nz=sum(cv2.resize(rr.random((c.shape[0]//a+2,c.shape[1]//a+2)).astype(np.float32),(c.shape[1],c.shape[0]),interpolation=cv2.INTER_CUBIC) for a in (28,12,5))/3; c=c*np.clip(1+5*(nz-.5),.25,3)   # let the seam wander
+    g=maxflow.Graph[float](); nd=g.add_grid_nodes(c.shape)
+    for st,sh in ((np.array([[0,0,0],[0,0,1],[0,0,0]]),(0,1)),(np.array([[0,0,0],[0,0,0],[0,1,0]]),(1,0))):
+        g.add_grid_edges(nd,(c+np.roll(c,(-sh[0],-sh[1]),(0,1)))/2,structure=st,symmetric=True)
+    new=~vo; old=np.zeros_like(vo); b=np.zeros_like(vo); b[:2]=Y0==y; b[-2:]|=(y+h0<=N); b[:,:2]|=(X0==x); b[:,-2:]|=(x+w0<=N)
+    old=b&vo; hc,wc=c.shape
+    for a0,b0,a1,b1 in core:
+        u0,v0,u1,v1=[int((o*sz_-off)/q) for o,sz_,off in ((a0,w0,X0-x),(b0,h0,Y0-y),(a1,w0,X0-x),(b1,h0,Y0-y))]
+        m=np.zeros(c.shape,np.uint8); cv2.ellipse(m,((u0+u1)//2,(v0+v1)//2),(max(1,(u1-u0)//2),max(1,(v1-v0)//2)),0,0,360,1,-1); new|=m>0
+    old&=~new; inf=1e9
+    g.add_grid_tedges(nd,np.where(new,inf,0),np.where(old,inf,0)); print(k,'cut',round(g.maxflow()))
+    m=(~g.get_grid_segments(nd)); m=cv2.GaussianBlur(cv2.resize(m.astype(np.float32),(ww,hh),interpolation=cv2.INTER_LINEAR),(0,0),5); M=(m>.5)
+    fr=np.where(V[sl],I[sl],P)     # no blending against nothing
+    I[sl]=multiband(fr,P,cv2.GaussianBlur(M.astype(np.float32),(0,0),4 if li>=4 else 15),5); f=cv2.GaussianBlur(M.astype(np.float32),(0,0),7)
+    G[0][sl]=np.where(V[sl],G[0][sl]*(1-f)+gx*f,gx); G[1][sl]=np.where(V[sl],G[1][sl]*(1-f)+gy*f,gy)
+    W[sl]=np.where(M,w,W[sl]); S[sl]=np.where(M,li,S[sl]); V[sl]=True
+I=np.clip(I,0,255)
+
+# ── coast and heights ──
+W0=W.copy(); I=I.round()
+def lev(m0,minA):
+    m=((I>179.5)&(I<182.5)&m0).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+    n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=4); ok=st[:,4]>minA; ok[0]=False; return ok[l]
+W=(W0&(S!=1))|lev(S>=4,700)|(lev(S==2,5000))|lev((S==0)|(S==3),2600)     # the braided river (scan 1) stays ground
+W=cv2.medianBlur(W.astype(np.uint8),5)>0
+isl=S>=4; n,l,st,_=cv2.connectedComponentsWithStats((isl&~W).astype(np.uint8),connectivity=8); thin=(st[:,4]<40)|((st[:,2]<9)|(st[:,3]<9)); thin[0]=False; W|=thin[l]
+I[W]=181
+land=np.isin(S,(0,1,2,3)); sea=W&~land
+dist=cv2.distanceTransform((~sea).astype(np.uint8),cv2.DIST_L2,5)
+rg=np.random.default_rng(4); fb=0
+for o,(c,a) in enumerate(((10,.5),(24,.3),(60,.17),(150,.09))): fb=fb+a*cv2.resize(rg.normal(size=(c,c)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)
+hp=cv2.GaussianBlur(I,(0,0),5)-cv2.GaussianBlur(I,(0,0),40)
+reach=70+230*fb-2.0*hp; main=np.isin(S,(0,1,2,3)); edge=np.minimum(cv2.distanceTransform(main.astype(np.uint8),cv2.DIST_L2,5)+1e6*(~main),cv2.distanceTransform((~main).astype(np.uint8),cv2.DIST_L2,5)+1e6*main); new=(~sea)&(main|(edge<150))&(dist<np.clip(np.where(main,reach,reach*(1-edge/150)),-5,330)); new=cv2.morphologyEx(new.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))>0
+# only what hangs together with the sea; tiny leftovers go
+n,l,st,_=cv2.connectedComponentsWithStats((sea|new).astype(np.uint8),connectivity=4); big=st[:,4]>60000; big[0]=False; sea2=big[l]
+n,l,st,_=cv2.connectedComponentsWithStats((~(sea2)).astype(np.uint8),connectivity=4); sm=st[:,4]<60; sm[0]=False; add=sm[l]&(main|(edge<150)); sea2|=add
+W=W|sea2; soft=cv2.GaussianBlur((sea2).astype(np.float32),(0,0),.8); I=I*(1-soft)+181*soft
+G[:,W]=0
+# one height for everything
+M=N//2; g=np.stack([cv2.resize(x,(M,M),interpolation=cv2.INTER_AREA)*2 for x in G]); w2=cv2.resize(W.astype(np.uint8),(M,M),interpolation=cv2.INTER_NEAREST)>0; s2=cv2.resize(sea2.astype(np.uint8),(M,M),interpolation=cv2.INTER_NEAREST)>0
+far=cv2.distanceTransform((~s2).astype(np.uint8),cv2.DIST_L2,5)
+t=np.where(s2,0,34*(1-np.exp(-far/330))+2.5*(1-np.exp(-far/12))).astype(np.float64); lam=np.where(s2,3.0,np.where(w2,6e-5,4.5e-5))
+E=sp.eye(M); D=sp.diags([-np.ones(M),np.ones(M-1)],[0,1],format='lil'); D[M-1,M-1]=0; D=D.tocsr()
+Dx=sp.kron(E,D,format='csr'); Dy=sp.kron(D,E,format='csr'); g[0][:,-1]=0; g[1][-1]=0
+A=(Dx.T@Dx+Dy.T@Dy+sp.diags(lam.ravel())).tocsr(); b=Dx.T@g[0].ravel().astype(np.float64)+Dy.T@g[1].ravel().astype(np.float64)+lam.ravel()*t.ravel()
+ml=pyamg.ruge_stuben_solver(A,max_coarse=500); z=ml.solve(b,x0=t.ravel(),tol=1e-5,accel='cg',maxiter=60)
+B0=Dx.T@g[0].ravel().astype(np.float64)+Dy.T@g[1].ravel().astype(np.float64); L0=Dx.T@Dx+Dy.T@Dy
+for it in range(3):                                              # valley floors the light could not reach are lifted back into the land
+    low=(z.reshape(M,M)<.45*t)&~s2; lam=np.where(s2,3.0,np.maximum(lam,np.where(low,9e-4,0))); tt=np.where(low|(lam==9e-4),.5*t,t)
+    ml=pyamg.ruge_stuben_solver((L0+sp.diags(lam.ravel())).tocsr(),max_coarse=500); z=ml.solve(B0+lam.ravel()*tt.ravel(),x0=z,tol=1e-5,accel='cg',maxiter=60)
+z=z.reshape(M,M).astype(np.float32)
+z=np.where(s2,0,np.maximum(z,.6))
+lk=w2&~s2; n,l,st,_=cv2.connectedComponentsWithStats(lk.astype(np.uint8),connectivity=4); m=np.bincount(l.ravel(),z.ravel())/np.maximum(1,np.bincount(l.ravel())); z=np.where(lk,m[l],z)
+print('height',z.min(),z.max(),np.percentile(z[~s2],[5,25,50,75,95]))
+
+# ── files ──
+T='assets/terrain/'
+s=40+I*(215/255.); s=np.where(W,0,s); s=cv2.GaussianBlur(s,(0,0),.45).round().astype(np.uint8)
+cv2.imwrite(T+'quinta.webp',s,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(T+'quinta-s.webp',cv2.resize(s,(1792,1792),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84])
+h=cv2.resize(z,(1024,1024),interpolation=cv2.INTER_AREA); H=np.clip(h/112.5*65535,0,65535).astype(np.uint32); w=(cv2.resize(W.astype(np.uint8)*255,(1024,1024),interpolation=cv2.INTER_AREA)>127)
+cv2.imwrite(T+'quinta-h.png',np.dstack([w*255,H&255,H>>8]).astype(np.uint8))   # R high, G low, B water
+for f in ('quinta.webp','quinta-s.webp','quinta-h.png'): print(f,os.path.getsize(T+f))

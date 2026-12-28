@@ -1,11 +1,11 @@
 /* Quinta: an imaginary land for the music of Aron Stadler.
-   Ground: a point cloud from assets/terrain/quinta.png (tools/quinta_land.py), coloured like the spectrogram of the
-   releases page, altitude standing for pitch. Above it the aether, a veil of points carrying waves. Between the two
-   the strings, one per track; the n-th track of a release swings in its n-th partial.
-   A track with a sound file of its own (audio in quinta-data.js) writes its spectrum into the ground around its string. */
+   Ground: six laser scans of real places, joined into one landscape (tools/quinta_land.py). Their own shading is the
+   picture (quinta.webp), the heights calculated from it are the form (quinta-h.png). Above it the aether, a veil of
+   points carrying waves. Between the two the strings, one per track; the n-th track of a release swings in its n-th
+   partial. A track with a sound file of its own (audio in quinta-data.js) writes its spectrum into the ground around it. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS } from "./quinta-data.js?v=202612281243";
+import { ALBUMS, TRACKS } from "./quinta-data.js?v=202612281303";
 
 const $ = (s) => document.querySelector(s);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,10 +14,10 @@ const small = narrowQ.matches || matchMedia("(max-height: 500px)").matches;
 const query = new URLSearchParams(location.search), PLACING = query.has("place") || location.hash === "#place";
 const TERRAIN = new URL("./terrain/", import.meta.url).href;
 
-const WORLD = 900, RELIEF = 105, LO = -0.36, HI = 1;       // as written by tools/quinta_land.py
-const AETHER = 205;                                          // height of the veil
+const WORLD = 900, RELIEF = 68;                             // highest ground; heights are drawn 1.2 times as steep as in the scans
+const AETHER = 190;                                          // height of the veil
 const F0 = 41;                                               // the sea; the highest summit is its 16th partial
-const BG = 0x07040f;
+const BG = 0x08060d;
 
 /* ── stage ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
@@ -27,11 +27,11 @@ $("#stage").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(46, 1, 1, 6000);
 const controls = new OrbitControls(camera, renderer.domElement);
-Object.assign(controls, { enableDamping: true, dampingFactor: .055, screenSpacePanning: false, minDistance: 60, maxDistance: 1250,
+Object.assign(controls, { enableDamping: true, dampingFactor: .055, screenSpacePanning: false, minDistance: 80, maxDistance: 1250,
   maxPolarAngle: Math.PI * .493, rotateSpeed: .42, zoomSpeed: .7, panSpeed: .7, autoRotate: !still, autoRotateSpeed: .16 });
 const HOME = () => {
   const tall = innerWidth / innerHeight < .8;
-  return { target: new THREE.Vector3(tall ? 0 : 20, 40, 0), dist: tall ? 1120 : 800, elev: tall ? .5 : .36, az: .42 };
+  return { target: new THREE.Vector3(tall ? 0 : 20, 40, 0), dist: tall ? 1050 : 760, elev: tall ? .52 : .42, az: -.62 };
 };
 const polar = (h) => h.target.clone().add(new THREE.Vector3(Math.sin(h.az) * Math.cos(h.elev), Math.sin(h.elev), Math.cos(h.az) * Math.cos(h.elev)).multiplyScalar(h.dist));
 { const h = HOME(); camera.position.copy(polar(h)); controls.target.copy(h.target); }
@@ -57,9 +57,9 @@ const spec = new Uint8Array(ROWS * BINS);
 const specTex = new THREE.DataTexture(spec, BINS, ROWS, THREE.RedFormat, THREE.UnsignedByteType);
 specTex.wrapT = THREE.RepeatWrapping; specTex.minFilter = specTex.magFilter = THREE.LinearFilter; specTex.needsUpdate = true;
 const U = {
-  uTime: { value: 0 }, uPx: { value: renderer.getPixelRatio() }, uSize: { value: 1 }, uForm: { value: still ? 1 : 0 },
+  uTime: { value: 0 }, uPx: { value: renderer.getPixelRatio() }, uForm: { value: still ? 1 : 0 },
   uFocus: { value: new THREE.Vector2(9999, 9999) }, uOn: { value: 0 }, uPlay: { value: 0 }, uReal: { value: 0 }, uWave: { value: .2 },
-  uSpec: { value: specTex }, uHead: { value: 0 }, uKp: { value: 2 }, uRiver: { value: 0 }, uBg: { value: new THREE.Color(BG) }, uFar: { value: 1 },
+  uSpec: { value: specTex }, uHead: { value: 0 }, uKp: { value: 2 }, uBg: { value: new THREE.Color(BG) }, uFar: { value: 1 },
 };
 /* how the music moves the ground: around the string the last seconds travel outwards. With the real sound, direction is
    pitch (low towards the south, high towards the north, mirrored) and distance is time gone by. */
@@ -77,16 +77,6 @@ const MOVE = /* glsl */ `
     }
     return v * fade * uOn;
   }`;
-const RAMP = /* glsl */ `
-  vec3 ramp(float h) {                                     // the colours of the spectrogram, low to high
-    vec3 c = mix(vec3(0.17, 0.12, 0.50), vec3(0.23, 0.31, 0.76), smoothstep(-0.30, 0.0, h));
-    c = mix(c, vec3(0.24, 0.47, 0.86), smoothstep(0.0, 0.10, h));
-    c = mix(c, vec3(0.50, 0.33, 0.74), smoothstep(0.09, 0.27, h));
-    c = mix(c, vec3(0.74, 0.38, 0.72), smoothstep(0.25, 0.48, h));
-    c = mix(c, vec3(0.92, 0.58, 0.79), smoothstep(0.45, 0.70, h));
-    return mix(c, vec3(1.0, 0.93, 0.96), smoothstep(0.68, 0.98, h));
-  }`;
-
 /* ── the ground ── */
 let H = null, NX = 0;
 const toWorld = (u, v) => [(u - .5) * WORLD, (v - .5) * WORLD];
@@ -96,114 +86,79 @@ function heightAt(x, z) {                                    // world height of 
   const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * NX + i;
   return ((H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + NX] * (1 - a) + H[k + NX + 1] * a) * b) * RELIEF;
 }
-const groundMat = new THREE.ShaderMaterial({
+const HAZE = `vec3(0.052, 0.044, 0.082)`;                   // the air at the horizon
+const landMat = new THREE.ShaderMaterial({
   uniforms: U,
   vertexShader: /* glsl */ `
-    attribute vec4 aInfo;                                  // shade, chance, kind (0 land, .5 pool, 1 sea), contour
-    uniform float uPx, uSize, uForm, uFar;
-    varying float vS, vH, vFog, vGlow, vKind, vLine;
+    attribute float aH; uniform float uForm; varying vec2 vUv; varying vec3 vP; varying float vGlow, vDepth;
     ${MOVE}
     void main() {
-      vec3 p = position; vS = aInfo.x; vKind = aInfo.z; vLine = aInfo.w; vH = p.y / ${RELIEF}.0;
-      float r = aInfo.y;
-      if (vKind > 0.9) {
-        // the sea: strings standing near it send slow rings over the water
-        p.y += sin(p.x * 0.05 + uTime * 0.5) * 0.5 + sin(p.z * 0.043 - uTime * 0.37 + p.x * 0.02) * 0.6;
-        vS = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (0.3 + r) + r * 60.0), 4.0);
-      }
+      vUv = position.xz / ${WORLD}.0 + 0.5;
+      vec3 p = vec3(position.x, aH, position.z);
       float m = moved(p.xz); vGlow = m;
-      p.y += m * (uReal > 0.5 ? 12.0 : 8.0) * (vKind > 0.4 ? 0.6 : 1.0);
-      // the land rises out of the sea, each point in its own time
-      float f = clamp(uForm * 1.7 - r * 0.45 - length(p.xz) / ${WORLD}.0 * 0.5, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
-      p.y = mix(0.0, p.y, f);
-      vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-      float depth = -mv.z;
-      gl_PointSize = clamp(uSize * (vKind > 0.9 ? 1.5 : 1.0) / depth, 1.0, ${(small ? 3.2 : 5).toFixed(1)} * uPx);
-      vFog = f * (1.0 - smoothstep(700.0, 1700.0, depth / uFar));
-      if (vKind > 0.9 && smoothstep(430.0, 660.0, length(p.xz)) > fract(r * 7.3) * 0.98) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // the sea thins out towards nothing
-      vFog *= smoothstep(4.0, 26.0, depth);
+      p.y = p.y * smoothstep(0.0, 1.0, uForm) + m * (uReal > 0.5 ? 9.0 : 5.0);
+      vP = p; vec4 mv = viewMatrix * vec4(p, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: /* glsl */ `
-    uniform vec3 uBg; uniform float uOn, uPlay;
-    varying float vS, vH, vFog, vGlow, vKind, vLine;
-    ${RAMP}
+    uniform sampler2D uScan; uniform float uScanN, uForm, uOn, uFar, uTime; uniform vec3 uBg;
+    varying vec2 vUv; varying vec3 vP; varying float vGlow, vDepth;
+    float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+    float soft(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
     void main() {
-      vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
-      vec3 hue = ramp(vH), col;
-      if (vKind > 0.9) col = vec3(0.20, 0.24, 0.66) * vS * 0.75;
-      else if (vKind > 0.4) col = vec3(0.45, 0.62, 0.95) * (0.35 + 0.65 * vS);
-      else {
-        float s = pow(vS, 1.75);
-        col = mix(vec3(dot(hue, vec3(0.33))), hue, 0.86) * (0.05 + s * 1.85);
-        col += hue * vLine * (0.22 + 0.55 * s);
-      }
-      col *= 1.0 - 0.34 * uOn * (1.0 - min(1.0, vGlow * 2.0));
-      col = mix(col, vec3(1.0, 0.86, 0.94), clamp(vGlow * 0.95, 0.0, 0.92));
-      gl_FragColor = vec4(mix(uBg, col, vFog), 1.0);
+      // the scan ends as scans do: returns grow sparse, then there are none
+      vec2 e2 = min(vUv, 1.0 - vUv); float e = min(e2.x, e2.y) + 0.055 * (soft(vUv * 9.0) - 0.5) + 0.03 * (soft(vUv * 31.0) - 0.5);
+      vec2 cell = floor(vUv * 2600.0); float rim = smoothstep(0.012, 0.105, e), chance = hash(cell);
+      if (chance > rim * 1.02) discard;
+      if (chance * 0.55 + 0.45 * soft(vUv * 14.0) > uForm * 1.25) discard;           // the land appears return by return
+      float t = texture2D(uScan, vUv).r * 255.0, land = smoothstep(10.0, 32.0, t), s = clamp((t - 40.0) / 215.0, 0.0, 1.0);
+      // the scan's own light, from the north-west; a weak second one from the south-east opens its shadows
+      vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if (n.y < 0.0) n = -n;
+      float fill = max(0.0, dot(n, normalize(vec3(0.55, 0.42, 0.62))));
+      vec3 col = mix(vec3(0.030, 0.027, 0.042), vec3(0.98, 0.965, 0.97), pow(s, 1.85)) + vec3(0.075, 0.072, 0.10) * fill * (1.0 - s);
+      col *= mix(vec3(0.93, 0.965, 1.05), vec3(1.03, 0.985, 0.985), smoothstep(4.0, 50.0, vP.y));   // a trace of cold below, of warmth above
+      // close by, the single returns of the laser
+      vec2 g = vUv * uScanN * 0.5, c = fract(g) - 0.5 - (vec2(hash(floor(g)), hash(floor(g) + 7.0)) - 0.5) * 0.55; float px = length(vec2(dFdx(g.x), dFdy(g.x))) + length(vec2(dFdx(g.y), dFdy(g.y)));
+      float near = 1.0 - smoothstep(0.16, 0.42, px); col *= mix(1.0, 0.62 + 0.75 * (1.0 - smoothstep(0.20, 0.46, length(c))), near * 0.75);
+      // water returns nothing: dark, with a little of the sky at a low angle
+      vec3 v = normalize(cameraPosition - vP); float fres = pow(1.0 - clamp(v.y, 0.0, 1.0), 4.0);
+      vec3 sea = vec3(0.016, 0.016, 0.030) + ${HAZE} * fres * 1.1;
+      col = mix(sea, col, land);
+      col *= 1.0 - 0.30 * uOn * (1.0 - min(1.0, vGlow * 2.5));
+      col += vec3(1.0, 0.84, 0.92) * vGlow * mix(0.26, 0.10 + 0.30 * s, land);
+      col = mix(uBg, col, 0.12 + 0.88 * rim);
+      col = mix(col, ${HAZE}, smoothstep(520.0, 1900.0, vDepth / uFar) * 0.6);
+      gl_FragColor = vec4(col, 1.0);
     }`,
 });
-let ground = null, count = 0, half = 0;
-function buildGround(img) {
+function buildGround(img, scan) {
   NX = img.width; const n = NX * NX;
   const cv = document.createElement("canvas"); cv.width = cv.height = NX;
   const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0);
-  const px = cx.getImageData(0, 0, NX, NX).data;
-  H = new Float32Array(n);
-  for (let i = 0; i < n; i++) H[i] = px[i * 4] < 1 ? 0 : LO + (px[i * 4 + 1] * 16 + (px[i * 4 + 2] >> 4)) / 4095 * (HI - LO);
-  const partial = (h) => Math.floor(16 ** Math.max(0, h));   // which partials lie below a height
-  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const cell = WORLD / NX, R = 660, open = Math.round(Math.PI * R * R / cell / cell * .10);   // the open sea goes on beyond the picture
-  const pos = new Float32Array((n + open) * 3), info = new Uint8Array((n + open) * 4);
-  const beyond = (m) => { for (let q = 0; q < m; q++) { const a = rnd() * 6.2831853, d = R * Math.sqrt(rnd()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < WORLD / 2 - cell) continue; const c = count++; pos[c * 3] = x; pos[c * 3 + 2] = z; info.set([128, rnd() * 255, 255, 0], c * 4); } };
-  // two passes in a checkerboard: the first half alone is an even, thinner cloud for slow machines
-  for (let pass = 0; pass < 2; pass++) {
-    if (pass) half = count;
-    beyond(open >> 1);
-    for (let j = 1; j < NX - 1; j++) for (let i = 1; i < NX - 1; i++) {
-      if (((i + j) & 1) !== pass) continue;
-      const k = j * NX + i, r = px[k * 4], sea = r === 0, pool = r === 1;
-      if (rnd() > (sea ? .10 : pool ? .5 : .93)) continue;
-      const c = count++;
-      pos[c * 3] = ((i + rnd()) / NX - .5) * WORLD; pos[c * 3 + 1] = H[k] * RELIEF; pos[c * 3 + 2] = ((j + rnd()) / NX - .5) * WORLD;
-      const a = partial(H[k]);
-      info[c * 4] = sea ? 128 : r; info[c * 4 + 1] = rnd() * 255; info[c * 4 + 2] = sea ? 255 : pool ? 128 : 0;
-      info[c * 4 + 3] = !sea && !pool && H[k] > 0 && (a > partial(H[k + 1]) || a > partial(H[k - 1]) || a > partial(H[k + NX]) || a > partial(H[k - NX])) ? 255 : 0;
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos.slice(0, count * 3), 3));
-  g.setAttribute("aInfo", new THREE.BufferAttribute(info.slice(0, count * 4), 4, true));
-  ground = new THREE.Points(g, groundMat); ground.frustumCulled = false; scene.add(ground);
-  $("#hud-pts").textContent = count.toLocaleString("en-US");
-}
-
-/* ── rivers: light running down to the sea ── */
-function buildRivers(lines) {
-  const p = [], a = [];
-  for (const l of lines) for (let i = 0; i < l.length - 1; i++) {
-    const A = l[i], B = l[i + 1], len = Math.hypot(B[0] - A[0], B[1] - A[1]) * WORLD, m = Math.max(1, Math.ceil(len / (small ? 1.1 : .55)));
-    for (let k = 0; k < m; k++) {
-      const t = k / m, w = A[4] + (B[4] - A[4]) * t, x = (A[0] + (B[0] - A[0]) * t - .5) * WORLD, z = (A[1] + (B[1] - A[1]) * t - .5) * WORLD;
-      const s = w * 1.5;
-      p.push(x + (Math.random() - .5) * s, Math.max(0, heightAt(x, z)) + .5, z + (Math.random() - .5) * s); a.push(A[3] + (B[3] - A[3]) * t, w, Math.random());
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(a, 3));
-  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+  const px = cx.getImageData(0, 0, NX, NX).data;             // R and G: height, 16 bit. B: water
+  H = new Float32Array(n); for (let i = 0; i < n; i++) H[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 65535;
+  const st = small ? 2 : 1, m = Math.floor((NX - 1) / st) + 1, pos = new Float32Array(m * m * 3), h = new Float32Array(m * m), idx = new Uint32Array((m - 1) * (m - 1) * 6);
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k++) { pos[k * 3] = ((i * st + .5) / NX - .5) * WORLD; pos[k * 3 + 2] = ((j * st + .5) / NX - .5) * WORLD; h[k] = H[j * st * NX + i * st] * RELIEF; }
+  for (let j = 0, q = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i; idx[q++] = a; idx[q++] = a + m; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = a + m; idx[q++] = a + m + 1; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aH", new THREE.BufferAttribute(h, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const tex = new THREE.Texture(scan); tex.colorSpace = THREE.NoColorSpace; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate = true; U.uScan = { value: tex }; U.uScanN = { value: scan.width }; landMat.uniforms = U;
+  const land = new THREE.Mesh(g, landMat); land.frustumCulled = false; scene.add(land);
+  // a few drifting glints on the water
+  const w = [], rr = []; let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let j = 24; j < NX - 24; j++) for (let i = 24; i < NX - 24; i++) { const k = (j * NX + i) * 4 + 2; if (px[k] < 128 || rnd() > (small ? .08 : .2)) continue; const b = Math.min(i, j, NX - i, NX - j) / NX; if (b < .1 && rnd() > b * 10) continue; w.push(((i + rnd()) / NX - .5) * WORLD, H[j * NX + i] * RELIEF + .12, ((j + rnd()) / NX - .5) * WORLD); rr.push(rnd()); }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(w, 3)); wg.setAttribute("aR", new THREE.Float32BufferAttribute(rr, 1));
+  const water = new THREE.Points(wg, new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
-      attribute vec3 aFlow; uniform float uPx, uSize, uForm, uRiver; varying float vA; ${MOVE}
+      attribute float aR; uniform float uPx, uForm; varying float vA; ${MOVE}
       void main() {
-        vec3 p = position; p.y += moved(p.xz) * (uReal > 0.5 ? 12.0 : 8.0);
-        float run = pow(0.5 + 0.5 * sin(aFlow.x * 95.0 + uTime * (0.55 + 0.5 * uRiver) + aFlow.z * 0.5), 5.0);
-        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(uSize * (0.75 + aFlow.y * 0.5) / -mv.z, 1.0, 5.0 * uPx);
-        vA = (0.10 + 0.32 * aFlow.y + run * (0.25 + 0.55 * aFlow.y) * (1.0 + uRiver)) * smoothstep(0.75, 1.0, uForm) * (1.0 - smoothstep(700.0, 1700.0, -mv.z));
+        vec3 p = position; float ph = fract(aR * 7.31 + uTime * 0.02), m = moved(p.xz); p.xz += vec2(0.8, 0.35) * (ph - 0.5) * 4.0; p.y += m * (uReal > 0.5 ? 9.0 : 5.0);
+        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(420.0 / -mv.z, 0.9, 1.8) * uPx;
+        vA = (0.05 + 0.20 * pow(0.5 + 0.5 * sin(uTime * (0.3 + aR) + aR * 60.0), 4.0) + m * 0.9) * smoothstep(0.0, 0.2, ph) * smoothstep(1.0, 0.8, ph) * smoothstep(0.7, 1.0, uForm);
       }`,
-    fragmentShader: `varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vec3(0.66, 0.80, 1.0) * vA, 1.0); }`,
+    fragmentShader: `varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vec3(0.80, 0.80, 0.95) * vA, 1.0); }`,
   }));
-  m.frustumCulled = false; scene.add(m);
+  water.frustumCulled = false; scene.add(water);
 }
 
 /* ── the aether: a veil of points, waves from every string crossing in it ── */
@@ -227,9 +182,9 @@ function buildRivers(lines) {
         float crest = smoothstep(0.05, 0.85, s);
         vB = clamp(m * 1.6, 0.0, 1.0);
         vA = (0.10 + 0.95 * crest * (0.55 + 0.45 * rest)) * (0.35 + 0.65 * aR) * (1.0 - smoothstep(330.0, 740.0, length(position.xz))) + vB * 0.8;
-        vA *= smoothstep(0.6, 1.0, uForm) * smoothstep(30.0, 160.0, -mv.z);
+        vA *= smoothstep(0.6, 1.0, uForm) * mix(smoothstep(30.0, 160.0, -mv.z), smoothstep(720.0, 1080.0, -mv.z), smoothstep(${AETHER - 25}.0, ${AETHER + 25}.0, cameraPosition.y));   // seen from above it does not lie over the land
       }`,
-    fragmentShader: `varying float vA, vB; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(mix(vec3(0.62, 0.52, 0.95), vec3(1.0, 0.72, 0.88), vB) * vA, 1.0); }`,
+    fragmentShader: `varying float vA, vB; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(mix(vec3(0.70, 0.68, 0.84), vec3(1.0, 0.80, 0.90), vB) * vA * 0.62, 1.0); }`,
   }));
   m.frustumCulled = false; scene.add(m);
 }
@@ -245,8 +200,8 @@ function buildRivers(lines) {
       void main() {
         vec3 d = normalize(vD); float a = atan(d.x, d.z), e = d.y;
         float low = exp(-max(e, 0.0) * 6.5) * (0.35 + 0.65 * exp(min(e, 0.0) * 3.0)), c = pow(col(a), 3.0) * (0.4 + 0.6 * pow(0.5 + 0.5 * sin(a * 23.0 - uTime * 0.05), 2.0));
-        float up = smoothstep(-0.02, 0.10, e) * exp(-max(e, 0.0) * 3.4);
-        vec3 s = uBg + vec3(0.10, 0.07, 0.30) * low + mix(vec3(0.16, 0.20, 0.62), vec3(0.72, 0.30, 0.62), smoothstep(0.05, 0.45, e)) * c * up * (0.36 + 0.09 * uKp);
+        float up = smoothstep(0.0, 0.10, e) * exp(-max(e, 0.0) * 3.4);
+        vec3 s = uBg + (${HAZE} - uBg) * low + mix(vec3(0.13, 0.13, 0.26), vec3(0.26, 0.15, 0.25), smoothstep(0.05, 0.45, e)) * c * up * (0.30 + 0.09 * uKp);
         float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         gl_FragColor = vec4(mix(uBg, s, uForm) + (n - 0.5) / 160.0, 1.0);
       }`,
@@ -349,7 +304,7 @@ function open(t, thenPlay) {
   $("#p-album").textContent = `${album(t).title} · ${t.n} of ${mates(t).length} · ${t.dur}`;
   $("#p-title").textContent = t.title; $("#p-place").textContent = t.place;
   $("#p-string").textContent = `${t.note} · ${t.hz.toFixed(1)} Hz · ${roman(t.n)} partial`;
-  $("#p-ground").textContent = t.y > .5 ? altitude(t.y / RELIEF) : t.y < -.5 ? "below the lowest tone" : "sea level · 41 Hz";
+  $("#p-ground").textContent = t.y > .3 ? altitude(t.y / RELIEF) : "sea level · 41 Hz";
   $("#p-prev").disabled = !beside(t, -1); $("#p-next").disabled = !beside(t, 1);
   $("#p-prev").style.visibility = beside(t, -1) ? "" : "hidden"; $("#p-next").style.visibility = beside(t, 1) ? "" : "hidden";
   $("#p-links").innerHTML = `<a href="${t.bandcamp}" target="_blank" rel="noopener noreferrer">Bandcamp ↗</a><a href="https://open.spotify.com/track/${t.spotify}" target="_blank" rel="noopener noreferrer">Spotify ↗</a>`;
@@ -457,7 +412,7 @@ let hudT = 0;
 function readings(now) {
   if (small || now - hudT < 120) return; hudT = now;
   const g = mouse.on ? groundUnder(mouse.x, mouse.y) : null;
-  $("#hud-alt").textContent = g ? (g.y > .3 ? altitude(g.y / RELIEF) : g.y < -.3 ? "below the lowest tone" : "sea · 41 Hz") : "—";
+  $("#hud-alt").textContent = g ? (g.y > .3 ? altitude(g.y / RELIEF) : "sea · 41 Hz") : "—";
 }
 // the earth's magnetic field in the last hours (planetary K index, 0 calm to 9 storm)
 fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json").then((r) => r.json()).then((d) => {
@@ -496,8 +451,6 @@ function placeLabels() {
 /* ── the clock ── */
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; U.uFar.value = w / h < .8 ? 1.35 : 1;
-  // a point covers the ground it was measured on, at every distance and on every screen
-  U.uSize.value = 1.3 * thin * WORLD / NX * h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
   camera.updateProjectionMatrix(); TRACKS.forEach((t) => { t.w = 0; t.u?.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); });
 }
 function offset() {                                          // the panel takes its share of the picture; the string stands in the middle of the rest
@@ -505,15 +458,14 @@ function offset() {                                          // the panel takes 
   if (narrowQ.matches) camera.setViewOffset(w, h, 0, h * (.25 * shift - .03 * (1 - shift)), w, h);
   else camera.setViewOffset(w, h, 187 * shift - Math.min(130, w * .08) * (1 - shift), 0, w, h);
 }
-let last = performance.now(), slow = 0, thin = 1, seen = 0;
+let last = performance.now(), slow = 0, seen = 0, eased = false;
 function step(dt, now) {
   U.uTime.value += dt * (still ? .25 : 1);
   if (U.uForm.value < 1) U.uForm.value = Math.min(1, U.uForm.value + dt / 5.5);
   const near = (k, to, r) => k + (to - k) * (1 - Math.exp(-dt * r)), L = loud();
   U.uOn.value = near(U.uOn.value, cur ? 1 : 0, cur ? .8 : 1.6); U.uPlay.value = near(U.uPlay.value, playing ? 1 : 0, 1.2);
-  U.uRiver.value = near(U.uRiver.value, cur?.album === "rivers" ? .5 + .5 * U.uPlay.value : 0, .8);
   for (const t of TRACKS) {
-    t.pluck *= Math.exp(-dt * .9); const to = t === cur ? 3.2 + 9 * L : 0;
+    t.pluck *= Math.exp(-dt * .9); const to = t === cur ? 2 + 6 * L : 0;
     t.amp = near(t.amp, to, 2.2); t.u.uAmp.value = (t.amp + (still ? 0 : t.pluck * 4.5)) * (camera.position.distanceTo(t.foot.position) > 420 ? 1.5 : 1);
     t.u.uHot.value = near(t.u.uHot.value, t.hot || t === cur ? 1 : 0, 6);
   }
@@ -524,13 +476,13 @@ function step(dt, now) {
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
   const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; step(dt, now); renderer.render(scene, camera);
-  if (++seen > 30 && half && raw < .5) { slow = slow * .95 + raw * .05; if (slow > .045 && seen > 120) { ground.geometry.setDrawRange(0, half); thin = 1.4; resize(); $("#hud-pts").textContent = half.toLocaleString("en-US"); half = 0; } }
+  if (++seen > 30 && !eased && raw < .5) { slow = slow * .95 + raw * .05; if (slow > .045 && seen > 120) { eased = true; renderer.setPixelRatio(1); U.uPx.value = 1; resize(); } }
 }
 
 /* ── begin ── */
-const img = new Image(); img.decoding = "async"; img.crossOrigin = "anonymous"; img.src = TERRAIN + (small ? "quinta-s.png" : "quinta.png");
-Promise.all([img.decode(), fetch(TERRAIN + "quinta-rivers.json").then((r) => r.json())]).then(([, rivers]) => {
-  buildGround(img); buildRivers(rivers); TRACKS.forEach(makeString); resize(); addEventListener("resize", resize);
+const picture = (name) => { const i = new Image(); i.decoding = "async"; i.crossOrigin = "anonymous"; i.src = TERRAIN + name + "?v=2"; return i.decode().then(() => i); };
+Promise.all([picture("quinta-h.png"), picture(small ? "quinta-s.webp" : "quinta.webp")]).then(([heights, scan]) => {
+  buildGround(heights, scan); TRACKS.forEach(makeString); resize(); addEventListener("resize", resize);
   document.body.classList.add("ready"); if (PLACING) setupPlacing();
   const wish = TRACKS.find((t) => t.title.toLowerCase().replace(/[^a-zà-ÿ]+/g, "-") === decodeURIComponent(location.hash.slice(1)).toLowerCase());
   if (wish) setTimeout(() => open(wish), still ? 0 : 3800);   // quinta.html#maritime leads straight to a string

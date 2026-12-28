@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,200;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/quinta.css?v=202612281243">
+<link rel="stylesheet" href="assets/quinta.css?v=202612281303">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -50,10 +50,9 @@
     <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">On the aether</button>
     <div id="about" hidden>
       <p>Aristotle gave the heavens a fifth element, the quinta essentia, or aether. Physicists later needed it as the medium in which light could travel, as sound travels in air. In 1887 Michelson and Morley tried to measure the wind it should make, and found nothing.</p>
-      <p>The fifth is also the interval 3:2. The thirteen strings here are tuned in fifths. Where their waves met, they left ridges in the low ground.</p>
-      <p>Altitude is pitch: the sea lies at 41 Hz, the highest summit at the sixteenth partial, 656 Hz. The bright contour lines are the partials between.</p>
-      <p>The land is invented. Its fine grain is not: it was taken from elevation scans of <span class="nb">Bohuslän,</span> Engerdal and Härjedalen. The veil overhead grows restless with the magnetic field of the earth, as measured in the last hours.</p>
-      <p class="src">Scans <a href="https://www.lantmateriet.se/" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · © <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a>, CC BY 4.0 · <a href="https://www.pgc.umn.edu/data/arcticdem/" target="_blank" rel="noopener noreferrer">ArcticDEM</a>, Polar Geospatial Center, CC BY 4.0<br>Kp index <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener noreferrer">NOAA SWPC</a></p>
+      <p>The fifth is also the interval 3:2. The thirteen strings here are tuned in fifths. Altitude is pitch: the sea lies at 41 Hz, the highest summit four octaves above.</p>
+      <p>The land exists, but not in one place. It is joined from six laser scans of Swedish mountains, a river, an island in a lake and a coast of skerries. The veil overhead grows restless with the magnetic field of the earth, as measured in the last hours.</p>
+      <p class="src">Scans <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a><br>Kp index <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener noreferrer">NOAA SWPC</a></p>
     </div>
   </section>
 
@@ -81,7 +80,6 @@
 <dl class="hud" aria-label="Readings">
   <dt>Altitude</dt><dd id="hud-alt">—</dd>
   <dt id="hud-kp-k" hidden>Aether</dt><dd id="hud-kp" hidden></dd>
-  <dt>Points</dt><dd id="hud-pts">—</dd>
 </dl>
 <p class="foot">Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></p>
 
@@ -99,6 +97,6 @@ addEventListener("error", (e) => {
   if (!e.target || e.target === window || e.target.id === "land-js") document.getElementById("boot").innerHTML = 'The land can\'t be shown here. <a href="aronstadler.html">Listen on the releases page</a>';
 }, true);
 </script>
-<script type="module" id="land-js" src="assets/quinta.js?v=202612281243"></script>
+<script type="module" id="land-js" src="assets/quinta.js?v=202612281303"></script>
 </body>
 </html>
