@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612281550";
+import { SHRINES } from "./shrines-data.js?v=202612281719";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -295,11 +295,10 @@ const pointMat = new THREE.ShaderMaterial({
       if (vWater > 0.5) {
         // water: cool tint with a slow, scattered glint
         float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
-        col = vec3(0.42, 0.66, 0.78) * (0.22 + 0.35 * vShade) + uIce * glint * 0.55;
+        col = vec3(0.50, 0.55, 0.66) * (0.10 + 0.16 * vShade) + uIce * glint * 0.16;
       }
       if (vWater < 0.5 && uTempOn > 0.0) col = tinted(col, vTemp, uTempOn * vTempW * 0.95);
       col *= mix(1.0, 0.72, uListen);
-      if (uCoarse < 0.5) col += uInk * vSweep * 0.35;
       col = mix(col, uFlame, clamp(vRing, 0.0, 1.0) * 0.85);
       col = mix(uBg, col * uDim, vFog);
       gl_FragColor = vec4(mix(col, vAir, vHaze * 0.7), 1.0);
@@ -527,7 +526,7 @@ fadeEl.id = "fade";
 stage.after(fadeEl);
 const backBtn = document.createElement("button");
 backBtn.id = "back"; backBtn.type = "button"; backBtn.className = "u"; backBtn.hidden = true;
-backBtn.textContent = "← Back to the overview map";
+backBtn.textContent = "Back to the map";
 document.body.appendChild(backBtn);
 
 // fingers: on the overview one finger moves the map, two pinch and turn it; inside a scan one finger turns the ground
@@ -798,15 +797,6 @@ const radioMark = document.createElement("div");
 radioMark.className = "shrine radio-mark off";
 radioMark.innerHTML = `<span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"></span>`;
 
-// the index names a shrine only once it has been visited (remembered in this browser)
-let found = new Set();
-try { found = new Set(JSON.parse(localStorage.getItem("shrines-found") || "[]")); } catch (e) {}
-function nameInIndex(li, s) {
-  const known = found.has(s.id), el = li.querySelector(".ix-name");
-  el.textContent = known ? s.name : "undiscovered";
-  li.classList.toggle("unknown", !known);
-  li.querySelector("button").setAttribute("aria-label", `${s.id}, ${known ? s.name : "undiscovered"}`);
-}
 // where a recording has been heard, the light at the shrine goes on burning (also remembered here)
 let heard = new Set(), heardT = 0, heardOf = -1;
 try { heard = new Set(JSON.parse(localStorage.getItem("shrines-heard") || "[]")); } catch (e) {}
@@ -827,17 +817,8 @@ function stepHeard(dt) {
   try { localStorage.setItem("shrines-heard", JSON.stringify([...heard])); } catch (e) {}
   showHeard();
 }
-function discover(idx) {
-  const s = SHRINES[idx]; if (found.has(s.id)) return;
-  found.add(s.id);
-  try { localStorage.setItem("shrines-found", JSON.stringify([...found])); } catch (e) {}
-  if (shrineObjs[idx]) nameInIndex(shrineObjs[idx].li, s);
-}
 function buildShrines() {
   const list = $("#index-list");
-  $("#shrine-count").textContent = SHRINES.length;
-  const W = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-  $("#intro-count").textContent = W[SHRINES.length] || SHRINES.length;
   const bases = SHRINES.map((s) => {
     const [x, z] = geoToWorld(s.geo[0], s.geo[1]);
     return new THREE.Vector3(x, eu.heightAt(x, z), z);
@@ -847,8 +828,7 @@ function buildShrines() {
 
   SHRINES.forEach((s, idx) => {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button"><span>${s.id}</span><em class="ix-name"></em></button>`;
-    nameInIndex(li, s);
+    li.innerHTML = `<button type="button">${s.place}</button>`;
     li.querySelector("button").addEventListener("click", () => openShrine(idx));
     li.addEventListener("pointerenter", () => hoverShrine(idx, true));
     li.addEventListener("pointerleave", () => hoverShrine(idx, false));
@@ -870,7 +850,8 @@ function buildShrines() {
     el.className = "shrine";
     if (members.length === 1) {
       const s = SHRINES[members[0]];
-      el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.id} ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${s.id}</b></span></button>`;
+      if ((el._left = s.side === "left")) el.classList.add("always");
+      el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.place}: ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${s.place}</span></button>`;
       el.querySelector("button").addEventListener("click", () => openShrine(members[0]));
       el.addEventListener("pointerenter", () => hoverShrine(members[0], true));
       el.addEventListener("pointerleave", () => hoverShrine(members[0], false));
@@ -879,11 +860,11 @@ function buildShrines() {
       // each stands at its own place (see placeLabels)
       el.classList.add("cluster", "open");
       el.innerHTML = `<button type="button" class="shrine-btn area-btn" aria-label="${area}: ${members.length} shrines, move closer"><span class="shrine-mark" aria-hidden="true"></span></button><ul class="cluster-list" aria-label="${area}"></ul>`;
-      el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? enterScan() : zoomToArea(base)));
+      el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? seeGround() : zoomToArea(base)));
       const ul = el.querySelector("ul");
       members.forEach((i) => {
         const s = SHRINES[i], item = document.createElement("li");
-        item.innerHTML = `<button type="button" aria-label="${s.id} ${s.name}, open shrine"><span>${s.id}</span></button>`;
+        item.innerHTML = `<button type="button" aria-label="${s.place}: ${s.name}, open shrine"><span>${s.place}</span></button>`;
         item.querySelector("button").addEventListener("click", () => openShrine(i));
         item.addEventListener("pointerenter", () => hoverShrine(i, true));
         item.addEventListener("pointerleave", () => hoverShrine(i, false));
@@ -895,7 +876,7 @@ function buildShrines() {
     if (members.length > 1) for (const i of members) {
       const s = SHRINES[i], b = bases[i], t = b.clone().setY(b.y + STEM), e = document.createElement("div");
       e.className = "shrine solo off";
-      e.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.id} ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${s.id}</b></span></button>`;
+      e.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.place}: ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${s.place}</span></button>`;
       e.querySelector("button").addEventListener("click", () => openShrine(i));
       e.addEventListener("pointerenter", () => hoverShrine(i, true));
       e.addEventListener("pointerleave", () => hoverShrine(i, false));
@@ -925,8 +906,7 @@ async function zoomToArea(base) {
   busy = false; showLinks();
 }
 const indexBox = $(".hud-index");
-// the index folds on every screen: open from the start on wide screens, folded on phones
-if (!phone()) indexBox.classList.add("open");
+// the places as a list, closed at first: their names stand on the map
 const indexHead = $("#index-head");
 const foldIndex = (open) => { indexBox.classList.toggle("open", open); indexHead.setAttribute("aria-expanded", String(open)); };
 foldIndex(indexBox.classList.contains("open"));
@@ -1067,6 +1047,12 @@ function place(el, p, far) {
   el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px)`;
   el.classList.toggle("off", !vis);
   el.classList.toggle("far", far);
+  // a name that would run off the edge changes to the other side of its cross
+  const own = el.querySelector(":scope > .shrine-btn > .shrine-label"), list = own ? null : el.querySelector(":scope > .cluster-list");
+  if (vis && (own || list)) {
+    const wide = (el._w ??= (own || list).offsetWidth), px = ((tmp.x + 1) / 2) * w;
+    if (own) el.classList.toggle("left", !!el._left || px + 26 + wide > w); else el.classList.toggle("right", px - 20 - wide < 0);
+  }
 }
 function placeLabels() {
   if (mode === "detail") {
@@ -1260,7 +1246,7 @@ function buildScanWay(idx, img) {
     const r = px[(y * GW + x) * 4];
     let n = 0;
     for (const [a, b, fx, fy] of waves) n += Math.sin((x / GW) * fx * 6.28 + a) * Math.sin((y / GH) * fy * 6.28 + b);
-    const base = r === 3 ? Infinity : r <= 1 ? 80 : r === 2 ? 10 : 1;   // outside the scan · sea and lakes · rivers · land
+    const base = r === 3 ? 60 : r <= 1 ? 80 : r === 2 ? 10 : 1;   // outside the scan, or its thinning edge · sea and lakes · rivers · land
     cost[y * GW + x] = base * (1 + 2.2 * Math.pow(n / 7 + 0.5, 2));
   }
   const toCell = (v) => [Math.max(0, Math.min(GW - 1, Math.round((v.x / det.W + 0.5) * GW))), Math.max(0, Math.min(GH - 1, Math.round((v.z / det.D + 0.5) * GH)))];
@@ -1376,7 +1362,7 @@ function placeInScan(idx) {
     detGlyph.push(...shrineGlyph(b, det.heightAt, true));   // the others on this ground: a quieter light
     const el = document.createElement("div");
     el.className = "shrine sib off";
-    el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.id} ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label"><b>${o.id}</b></span></button>`;
+    el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.place}: ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${o.place}</span></button>`;
     el.querySelector("button").addEventListener("click", () => openShrine(j));
     shrineLayer.appendChild(el);
     sibMarks.push({ el, top: b.clone().setY(b.y + 9) });
@@ -1388,8 +1374,8 @@ function placeInScan(idx) {
 // where the camera rests in a scan: the same steep view, looking toward `heading`
 // (degrees, 0 = north, 270 = west), so that for example a coast can lie at the bottom of the picture
 const SCAN_VIEW = { angle: 45, dist: 210 };   // camera in a scan: degrees above the ground, distance
-const homeCam = (b, heading = 0) => {
-  const h = heading * Math.PI / 180, a = SCAN_VIEW.angle * Math.PI / 180, r = SCAN_VIEW.dist;
+const homeCam = (b, heading = 0, near = 1) => {
+  const h = heading * Math.PI / 180, a = SCAN_VIEW.angle * Math.PI / 180, r = SCAN_VIEW.dist * (upright() ? 1 : near);
   return new THREE.Vector3(b.x - Math.sin(h) * Math.cos(a) * r, b.y + Math.sin(a) * r, b.z + Math.cos(h) * Math.cos(a) * r);
 };
 function setEuForm(v) {
@@ -1423,7 +1409,7 @@ function scanOf(idx) {
   if (!scans.has(idx)) {
     const s = SHRINES[idx], img = new Image();
     const ready = new Promise((res) => { img.onload = () => res(true); img.onerror = () => res(false); });
-    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=6";   // v=6: S-04 to S-07, S-09 and S-10 stand on their own ground
+    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=7";   // v=7: the Tramore coast redrawn; v=6: S-04 to S-07, S-09 and S-10 stand on their own ground
     scans.set(idx, { img, ready });
   }
   return scans.get(idx);
@@ -1433,14 +1419,14 @@ function scanOf(idx) {
 const scanBtn = document.createElement("button");
 scanBtn.id = "scan-btn"; scanBtn.type = "button"; scanBtn.className = "u"; scanBtn.hidden = true;
 const scanLink = document.createElement("button");
-scanLink.type = "button"; scanLink.className = "scan-link u off"; scanLink.textContent = "Detailed LIDAR view ↓";
+scanLink.type = "button"; scanLink.className = "scan-link u off"; scanLink.textContent = "See the ground";
 // a shrine without a LIDAR scan (scan: false) has no detail view: the overview is its map
 const hasScan = (idx) => idx >= 0 && SHRINES[idx].scan !== false;
 function showLinks() {
   const atStop = mode === "europe" && stopIdx >= 0 && !busy && hasScan(stopIdx);
   scanBtn.hidden = !(atStop || mode === "detail");
-  scanBtn.innerHTML = mode === "detail" ? '<span class="lbl-long">← Back to the overview map</span><span class="lbl-short">← Map</span>'
-    : '<span class="lbl-long">Detailed LIDAR view ↓</span><span class="lbl-short">LIDAR view ↓</span>';
+  scanBtn.innerHTML = mode === "detail" ? '<span class="lbl-long">Back to the map</span><span class="lbl-short">Map</span>'
+    : '<span class="lbl-long">See the ground</span><span class="lbl-short">Ground</span>';
   scanLink.hidden = !atStop;
   backBtn.hidden = mode !== "detail";
 }
@@ -1457,7 +1443,7 @@ async function flyToStop(idx) {
 }
 
 // step two: into the scan
-async function enterScan(from) {
+async function enterScan() {
   if (busy || mode !== "europe" || stopIdx < 0) return;
   busy = true; showLinks();
   if (!hasScan(stopIdx)) { busy = false; showLinks(); return; }
@@ -1470,8 +1456,7 @@ async function enterScan(from) {
     controls.minDistance = 7; controls.maxDistance = 520;
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
-    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view));
-    if (from) { controls.target.copy(from.t); camera.position.copy(from.p); }   // the view of the miniature, now on the whole screen
+    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view, SHRINES[idx].near));
     document.body.classList.add("detail");
     // the scan assembles point by point where it lies; the camera does not move
     setEuForm(0); setDetForm(0);
@@ -1492,6 +1477,7 @@ async function leaveScan(up) {
   controls.minDistance = 10; controls.maxDistance = maxDist();
   controls.target.copy(g); camera.position.copy(g).add(STOP);
   document.body.classList.remove("detail");
+  setPanelMin(false);
   setEuForm(1);
   showLinks();
   if (up) await riseFromStop();
@@ -1512,7 +1498,7 @@ async function exchange(idx) {
     useView(det);
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
-    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view));
+    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view, SHRINES[idx].near));
     setDetForm(0);
     await tween(SHRINES[idx].solid ? 2600 : 1500, (k) => setDetForm(k));
   }
@@ -1530,14 +1516,19 @@ function cutFlight() {
   if (stopIdx < 0 && !euCam) euCam = { p: startPos(), t: START.target.clone() };   // it was on its way home
   flight = null; busy = false;
 }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function factLine(s) {   // when, in which weather and with what, in plain sentences
+  const has = (t) => t && t !== "—", d = /(\d{4})-(\d\d)-(\d\d)/.exec(s.date || "");
+  const when = [d ? `${+d[3]} ${MONTHS[+d[2] - 1]} ${d[1]}` : s.date, has(s.time) && s.time.replace(/^~\s*/, "about ")].filter(has).join(", ");
+  return [when, [s.temp, s.weather, s.wind].filter(has).join(", "), has(s.rig) && s.rig.replace(/ · /g, ", ")].filter(Boolean).map((t) => t + ".").join(" ");
+}
 function openShrine(idx, direct, fromPilgrimage) {
   if (!entered) return;
   if (PIL.on && !fromPilgrimage) { if (idx !== current) { player.unlock(); pilgrimJump(idx); } return; }
   if (!fromPilgrimage && idx !== current) cutFlight();
   if (busy || (mode === "detail" && idx === detIdx)) return;
-  if ((MINI.on || !miniBox.hidden) && !(direct && MINI.on && terrainOf(MINI.idx) === terrainOf(idx))) closeMini();
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
-  if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) enterScan(); return; }
+  if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) seeGround(); return; }
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
   const o = shrineObjs[idx];
   const s = o.s;
@@ -1545,7 +1536,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   markActive(idx);
   if (phone()) foldIndex(false);   // phones: out of the way of the panel
   for (const m of markers) closeCluster(m.el);
-  detMark.querySelector(".shrine-label").innerHTML = `<b>${s.id}</b>`;
+  detMark.querySelector(".shrine-label").textContent = s.place;
 
   const go = direct && mode === "europe" ? (async () => { stopIdx = idx; euCam = { p: startPos(), t: START.target.clone() }; if (hasScan(idx)) await scanOf(idx).ready; })()   // the pilgrimage arrives on the ground already
     : mode === "europe" ? flyToStop(idx)
@@ -1554,7 +1545,7 @@ function openShrine(idx, direct, fromPilgrimage) {
     : (async () => { busy = false; await leaveScan(false); busy = true; await flyToStop(idx); })();   // from a scan to a shrine without one
   go.then(() => { busy = false; showLinks(); });
 
-  $("#p-id").textContent = s.id;
+  $("#p-id").textContent = s.place;
   $("#p-name").textContent = s.name;
   $("#p-region").textContent = s.region;
   $("#d-date").textContent = s.date;
@@ -1565,15 +1556,17 @@ function openShrine(idx, direct, fromPilgrimage) {
   $("#d-coords").textContent = s.coords;
   $("#d-way").textContent = WAY.legs.length ? `${idx === 0 ? "the start" : idx === SHRINES.length - 1 ? "the end" : "station " + (idx + 1)} · ${fmtKm(WAY.at[idx] || 0)} of ${fmtKm(WAY.km)}` : "—";
   fillNow(idx);
+  $("#d-line").textContent = factLine(s);
   $("#d-rig").textContent = s.rig;
   prayerOf = s; renderPrayer();
   $(".prayer").hidden = !(s.prayer || []).length;
+  reopen.textContent = (s.prayer || []).length ? "Prayer" : "About this recording";
+  if ($(".prayer").hidden) showPrayer(false);
   renderNotes(s);
   for (const [dt, dd] of [["#d-rig-label", "#d-rig"], ["#d-temp-label", "#d-temp"], ["#d-weather-label", "#d-weather"], ["#d-wind-label", "#d-wind"]])
     $(dt).hidden = $(dd).hidden = !$(dd).textContent || $(dd).textContent === "—";
 
   if (!(PIL.on && player.current() === s && player.isPlaying())) player.load(s);
-  discover(idx);   // a pilgrimage may have started it on the way
   const wasHidden = panel.hidden;
   panel.hidden = false;
   if (wasHidden) sizeSpectro();
@@ -1587,7 +1580,6 @@ function closePanel() {
   if (PIL.on) { setPanelMin(true); return; }   // the pilgrimage goes on: the panel only folds
   cutFlight();
   if (busy) return;
-  closeMini();
   player.pause();
   panel.classList.remove("open");
   document.body.classList.remove("has-panel", "listening");
@@ -1600,106 +1592,35 @@ function closePanel() {
 }
 $("#close").addEventListener("click", closePanel);
 backBtn.addEventListener("click", () => leaveScan(false));
-scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : openMini()));
-scanLink.addEventListener("click", () => openMini());
+scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : seeGround()));
+scanLink.addEventListener("click", () => seeGround());
 
-/* ───────────── the scan in miniature ─────────────
-   "Detailed LIDAR view" first opens the scan small, in a window over the map; it turns slowly and
-   can be turned by dragging. "Full screen" then descends into it. Drawn by the same renderer, then
-   copied into the window's own canvas. */
-const MINI = { on: false, idx: -1, wasMin: null, cam: new THREE.PerspectiveCamera(40, 1.6, 0.5, 9000), t: new THREE.Vector3(), r: 1, a: 0, e: 0.5, drag: null, tok: 0 };
-const miniBox = $("#mini"), miniView = $("#mini-view"), miniCv = $("#mini-cv"), miniCtx = miniCv.getContext("2d");
-async function openMini() {
-  if (busy || mode !== "europe" || stopIdx < 0 || !hasScan(stopIdx)) return;
-  if (MINI.on && MINI.idx === stopIdx) return;
-  const idx = stopIdx, tok = ++MINI.tok, sc = scanOf(idx);
-  miniBox.hidden = false; requestAnimationFrame(() => miniBox.classList.add("open"));
-  document.body.classList.add("mini-open");
-  // phones: the panel folds to make room, and opens again with the miniature's close
-  if (upright() && MINI.wasMin == null) { MINI.wasMin = document.body.classList.contains("panel-min"); setPanelMin(true); }
-  $("#mini-title").textContent = `${SHRINES[idx].id} · ${SHRINES[idx].name}`;
-  $("#mini-src").innerHTML = linkSources(SHRINES[idx].source || "");
-  miniBox.classList.add("loading");
-  if (!(await sc.ready) || tok !== MINI.tok || mode !== "europe") return;
-  buildDetail(idx, sc.img);
-  detGroup.visible = false;
-  miniBox.classList.remove("loading");
-  MINI.on = true; MINI.idx = idx;
-  // the same first view as on the whole screen, as an orbit that can be turned
-  const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55), p = homeCam(vt, SHRINES[idx].view);
-  const d = p.clone().sub(vt);
-  MINI.t.copy(vt); MINI.r = d.length(); MINI.a = Math.atan2(d.x, d.z); MINI.e = Math.asin(Math.min(0.99, d.y / MINI.r));
-  setDetForm(0);
-  tween(SHRINES[idx].solid ? 2600 : 1500, (k) => tok === MINI.tok && setDetForm(k));
-}
-function closeMini() {
-  MINI.tok++;
-  if (MINI.on && mode === "europe") clearDetail();
-  MINI.on = false; MINI.idx = -1;
-  miniBox.classList.remove("open", "loading"); document.body.classList.remove("mini-open");
-  if (MINI.wasMin != null) { if (!MINI.wasMin) setPanelMin(false); MINI.wasMin = null; }
-  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
-}
-function miniPose() {
-  const ce = Math.cos(MINI.e);
-  return MINI.t.clone().add(new THREE.Vector3(Math.sin(MINI.a) * ce, Math.sin(MINI.e), Math.cos(MINI.a) * ce).multiplyScalar(MINI.r));
-}
-$("#mini-close").addEventListener("click", closeMini);
-$("#mini-full").addEventListener("click", () => {
-  if (!MINI.on) return;
-  const from = { p: miniPose(), t: MINI.t.clone() };
-  MINI.tok++; MINI.on = false; MINI.idx = -1;
-  miniBox.classList.remove("open"); document.body.classList.remove("mini-open");
-  MINI.wasMin = null;   // full screen: the panel stays folded, the land is the point now
-  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
-  enterScan(from);
-});
-// turning the miniature: drag sideways and up and down; the wheel moves closer
-const fingers = new Map();   // two fingers on the miniature: closer and further
-const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-const miniLift = (e) => { fingers.delete(e.pointerId); MINI.pinch = null; MINI.drag = null; };
-miniView.addEventListener("pointerdown", (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (fingers.size === 2) { MINI.drag = null; MINI.pinch = { d: spread(), r: MINI.r }; return; }
-  MINI.drag = { x: e.clientX, y: e.clientY, a: MINI.a, e: MINI.e }; miniView.setPointerCapture(e.pointerId); });
-miniView.addEventListener("pointermove", (e) => {
-  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (MINI.pinch && fingers.size === 2) { MINI.r = Math.max(40, Math.min(900, MINI.pinch.r * MINI.pinch.d / spread())); return; }
-  if (!MINI.drag) return;
-  MINI.a = MINI.drag.a - (e.clientX - MINI.drag.x) * 0.008;
-  MINI.e = Math.max(0.12, Math.min(1.45, MINI.drag.e + (e.clientY - MINI.drag.y) * 0.006));
-});
-miniView.addEventListener("pointerup", miniLift);
-miniView.addEventListener("pointercancel", miniLift);
-miniView.addEventListener("wheel", (e) => { e.preventDefault(); MINI.r = Math.max(40, Math.min(900, MINI.r * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-miniView.addEventListener("dblclick", () => $("#mini-full").click());
-function renderMini(dt) {
-  if (!MINI.on || !det || mode !== "europe") return;
-  const cr = renderer.domElement.getBoundingClientRect(), r = miniView.getBoundingClientRect();
-  const x = r.left - cr.left, y = cr.bottom - r.bottom, w = r.width, h = r.height;
-  if (w < 4 || h < 4) return;
-  if (!MINI.drag && !reduceMotion) MINI.a += dt * 0.06;
-  MINI.cam.aspect = w / h; MINI.cam.updateProjectionMatrix();
-  MINI.cam.position.copy(miniPose()); MINI.cam.lookAt(MINI.t);
-  const px = uniforms.uPx.value;
-  uniforms.uPx.value = px * Math.max(0.5, Math.min(1, (h / cr.height) * 1.5));   // finer points in the small picture
-  euGroup.visible = false; detGroup.visible = true;
-  renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h);
-  renderer.render(scene, MINI.cam);
-  // copied at once into the window's own canvas, which covers the map's labels beneath it
-  const pr = renderer.getPixelRatio(), cw = Math.round(w * pr), ch = Math.round(h * pr);
-  if (miniCv.width !== cw || miniCv.height !== ch) { miniCv.width = cw; miniCv.height = ch; }
-  miniCtx.drawImage(renderer.domElement, Math.round(x * pr), Math.round((cr.height - y - h) * pr), cw, ch, 0, 0, cw, ch);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
-  euGroup.visible = true; detGroup.visible = false;
-  uniforms.uPx.value = px;
+// into the ground: it takes the whole screen and the panel folds to its name and the player;
+// "Prayer" beneath it unfolds the prayer
+async function seeGround() {
+  if (busy || mode !== "europe" || stopIdx < 0) return;
+  setPanelMin(true);
+  await enterScan();
 }
 // below the player: on phones three small buttons (the prayer, the recording's data, the scan);
 // prayer and data open as a sheet over the player. On wide screens only the scan button shows.
 const actions = document.createElement("div");
 actions.className = "p-actions";
-actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="notes" hidden>Notes</button><button type="button" class="u p-tab" data-sheet="info"><span class="lbl-rec">Recording </span>info</button>`;
+actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="notes" hidden>Notes</button><button type="button" class="u p-tab" data-sheet="info">Recording</button>`;
 actions.appendChild(scanBtn);
 panel.querySelector(".player").after(actions);
+const reopen = document.createElement("button");
+reopen.id = "reopen"; reopen.type = "button";
+// under the folded player "Prayer" unfolds the prayer alone; a recording without one shows its details instead
+function showPrayer(on) {
+  document.body.classList.toggle("prayer-open", on);
+  reopen.setAttribute("aria-expanded", String(on));
+  if (on) panel.querySelector(".p-scroll").scrollTop = 0;
+}
+reopen.addEventListener("click", () => {
+  if ($(".prayer").hidden) setPanelMin(false); else showPrayer(!document.body.classList.contains("prayer-open"));
+});
+actions.append(reopen);
 const sheetClose = document.createElement("button");
 sheetClose.type = "button"; sheetClose.className = "sheet-close u"; sheetClose.textContent = "Close ×";
 panel.querySelector(".p-scroll").prepend(sheetClose);
@@ -1779,7 +1700,7 @@ const player = (() => {
     setState("ready");
     render();
     if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${s.id} · ${s.name}`, artist: "Daniel Aron de Jong", album: "Listening Shrines", artwork: [{ src: new URL("./home.jpg", import.meta.url).href, sizes: "1800x1800", type: "image/jpeg" }] });
+      title: s.name, artist: "Daniel Aron de Jong", album: "Listening Shrines", artwork: [{ src: new URL("./home.jpg", import.meta.url).href, sizes: "1800x1800", type: "image/jpeg" }] });
   }
   // lock screen, headphones, watch
   if (navigator.mediaSession) for (const [a, f] of [["play", () => play()], ["pause", () => pause()], ["seekto", (d) => seek(d.seekTime)]]) try { navigator.mediaSession.setActionHandler(a, f); } catch (_) {}
@@ -2235,6 +2156,7 @@ function fillNow(idx) {
   const ok = w && !WX.sample && w.t != null;
   row.hidden = label.hidden = !ok;
   if (ok) row.textContent = `${Math.round(w.t)} °C · ${Math.round(w.p)} hPa`;
+  $("#d-nowline").textContent = ok ? `It is ${Math.round(w.t)} °C there now.` : "";
 }
 
 /* ───────────── north ───────────── */
@@ -2252,6 +2174,7 @@ function stepCompass() {
 // the panel folds to its name and the player, and opens again
 function setPanelMin(on) {
   document.body.classList.toggle("panel-min", on);
+  showPrayer(false);
   $("#p-min").setAttribute("aria-expanded", String(!on));
   $("#p-min").setAttribute("aria-label", on ? "Show the details" : "Hide the details");
   sizeSpectro();
@@ -2418,14 +2341,13 @@ function aetherIn() {
 }
 function aetherOut(sec = 6) { if (aether) { aether.stop(sec); aether = null; } }
 const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
-// at a station the scan opens in the miniature window (full screen stays the listener's choice);
-// the next recording on the same ground takes its place in the open window
+// at a station the ground opens on the whole screen, beside the prayer; the next recording on the
+// same ground is a step within it
 async function arrive(i, tok, direct) {
-  const keep = MINI.on && mode === "europe" && terrainOf(MINI.idx) === terrainOf(i) && hasScan(i);
-  openShrine(i, direct || keep, true); await idle(tok);
+  openShrine(i, direct, true); await idle(tok);
   if (tok !== PIL.token) return;
-  if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = `${SHRINES[i].id} · ${SHRINES[i].name}`; return; }
-  if (mode === "europe" && hasScan(i)) await openMini();
+  setPanelMin(false);
+  if (mode === "europe" && hasScan(i)) { await enterScan(); await idle(tok); }
 }
 async function pilgrimage(from = 0) {
   const tok = ++PIL.token; PIL.on = true; let arrivedByWay = false;
@@ -2445,9 +2367,8 @@ async function pilgrimage(from = 0) {
     if (i === SHRINES.length - 1) break;
     if (sameGround(i, i + 1)) continue;                      // the next recording stands on the same ground
     const n = SHRINES[i + 1];
-    pilSay(`on the way to <b>${n.id}</b> ${n.name}<span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
+    pilSay(`on the way to <b>${n.place}</b><span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
     pilHud.hidden = false; placePil();
-    closeMini();
     if (mode === "detail") { await leaveScan(false); await idle(tok); }
     // the panel steps aside for the journey
     panel.classList.remove("open"); document.body.classList.remove("has-panel");
@@ -2484,7 +2405,6 @@ function endPilgrimage() {
 // the button at the top of the index begins the pilgrimage, and stops it
 function pilBtnLabel() {
   pilBtn.querySelector(".u").textContent = PIL.on ? "Stop pilgrimage" : "Begin pilgrimage";
-  pilBtn.querySelector(".r-sub").textContent = PIL.on ? "the way ends here" : "all shrines in the order of the way";
   pilBtn.setAttribute("aria-pressed", String(PIL.on));
   keepAwake();
 }
@@ -2504,7 +2424,7 @@ document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click"
   else if (journey) journey.start -= journey.dur;
   else if (PIL.on && !PIL.fading) PIL.wantNext = PIL.token;   // still arriving: move on as soon as it is there
 }));
-// everything else (another view, the overview, the miniature, full screen) leaves the pilgrimage running;
+// everything else (another view, the overview, the ground) leaves the pilgrimage running;
 // only "Stop pilgrimage" ends it
 
 function loop() {
@@ -2563,7 +2483,6 @@ function loop() {
 
   stepGlobe(dt); stepHeard(dt);
   renderer.render(scene, camera);
-  renderMini(dt);
   placeLabels();
   if (!panel.hidden) { player.render(); drawSpectro(); }
   stepScale();
@@ -2630,8 +2549,8 @@ function fillDetailFoot(idx) {
   if (SHRINES.length < 2) { nx.hidden = true; return; }
   const bd = best ? (WAY.legs[idx] ? WAY.legs[idx].km : hav(s.geo, SHRINES[best].geo)) : 0;
   nx.hidden = false; nx.dataset.i = best;
-  nx.innerHTML = best ? `<span>→ ${SHRINES[best].id}</span> ${SHRINES[best].name} · ${fmtKm(bd)} on the way`
-    : `<span>↺ ${SHRINES[0].id}</span> the end of the way · back to the start`;
+  nx.innerHTML = best ? `Next on the way: <span>${SHRINES[best].place}</span>, ${fmtKm(bd)}`
+    : `The end of the way. Back to <span>${SHRINES[0].place}</span>`;
 }
 $("#next-shrine").addEventListener("click", (e) => openShrine(+e.currentTarget.dataset.i));
 
@@ -2646,7 +2565,7 @@ async function radioAt(lat, lon, label) {
   const my = ++radioFlight;
   const [x, z] = geoToWorld(lat, lon), y = eu.heightAt(x, z);
   radio.on = true; radio.base = new THREE.Vector3(x, y, z); radio.top = radio.base.clone().setY(y + STEM);
-  radioMark.querySelector(".shrine-label").innerHTML = `<b>◉</b> ${label}`;
+  radioMark.querySelector(".shrine-label").innerHTML = `${label}`;
   if (!panel.hidden) {                         // a shrine was open: it gives way without flying home
     player.pause();
     panel.classList.remove("open"); panel.hidden = true;
@@ -2683,7 +2602,6 @@ window.SA_MAP = { radioAt, radioOff };
 document.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.stopPropagation()));
 addEventListener("keydown", (e) => {
   if (!entered || photoFull.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, textarea")) return;
-  if (e.key === "Escape" && !miniBox.hidden) { closeMini(); return; }
   if (e.key === "Escape" && !panel.hidden) closePanel();
   if (e.code === "Space" && !panel.hidden && !e.target.matches("button")) { e.preventDefault(); player.toggle(); }
   if (/^[0-9]$/.test(e.key)) { const i = (+e.key + 9) % 10; if (SHRINES[i]) openShrine(i); }   // 1–9, and 0 for the tenth
@@ -2743,6 +2661,7 @@ Promise.all([
   dawn.t = 0; stepDawn(0);
   loop();
   document.body.classList.add("ready");
+  enterMap();
 }).catch((e) => setTimeout(() => { throw e; }));   // reaches the page's own error notice (fieldrec.html)
 // the map comes up out of the dark, once
 const dawn = { t: 1, frames: 0 };
@@ -2754,13 +2673,14 @@ function stepDawn(dt) {
   uniforms.uForm.value = v; lineMat.opacity = 0.6 * v; isoMat.opacity = 0.5 * v; isoMatBold.opacity = 0.8 * v;
 }
 
-$("#enter-btn").addEventListener("click", () => {
+// no gate: the map is there as soon as it can be drawn (sound begins with a click anyway)
+function enterMap() {
   entered = true;
   document.body.classList.add("entered");
   showTouchHint();
   // the scans of all shrines are fetched quietly in the background, so a descent never waits for one
   // (not on phones or when saving data: there each scan loads while the camera flies down to it)
-  if (!isSmall && !(navigator.connection && navigator.connection.saveData)) SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=6"; }, 1500 + i * 700));
+  if (!isSmall && !(navigator.connection && navigator.connection.saveData)) SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=7"; }, 1500 + i * 700));
   enter.classList.add("gone");
   setTimeout(() => (enter.hidden = true), 900);
-});
+}

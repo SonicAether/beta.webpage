@@ -18,7 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@87.5,300;87.5,400;87.5,500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/shrines.css?v=202612281550">
+<link rel="stylesheet" href="assets/shrines.css?v=202612281719">
+<link rel="stylesheet" href="assets/shrines-quiet.css?v=202612281719">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -33,7 +34,6 @@
 <header class="hud hud-top">
   <div class="brand">
     <a href="index.html">SONIC AETHER</a>
-    <span class="sub u">Listening Shrines <b>/</b> field recordings</span>
   </div>
   <nav aria-label="Main">
     <ul>
@@ -45,13 +45,15 @@
   </nav>
 </header>
 
+<h1 id="title">Listening Shrines</h1>
+
 <section class="hud hud-index" aria-label="Shrines">
-  <button id="pilgrim-btn" type="button" class="pilgrim-btn"><span class="p-cross" aria-hidden="true"></span><span class="u">Begin pilgrimage</span><span class="r-sub">all shrines in the order of the way</span></button>
-  <h2 class="u"><button id="index-head" type="button" aria-expanded="false" aria-controls="index-list"><span class="i-mark" aria-hidden="true"></span>Shrines · <span id="shrine-count">10</span></button></h2>
-  <ul id="index-list"></ul>
-  <button id="radio-btn" type="button" class="radio-btn" aria-pressed="false" aria-controls="radio"><span class="r-dot" aria-hidden="true"></span><span class="u">Field radio</span></button>
-  <a id="archive-link" class="u" href="fieldrec-archive.html">Archive</a>
-  <button id="sources-btn" type="button" class="u" aria-expanded="false" aria-controls="sources">Sources</button>
+  <ul id="index-list" hidden></ul>
+  <button id="pilgrim-btn" type="button"><span class="u">Begin pilgrimage</span></button>
+  <button id="index-head" type="button" hidden aria-expanded="false" aria-controls="index-list">Places</button>
+  <button id="radio-btn" type="button" aria-pressed="false" aria-controls="radio"><span class="u">Field radio</span></button>
+  <a id="archive-link" href="fieldrec-archive.html">Archive</a>
+  <button id="sources-btn" type="button" aria-expanded="false" aria-controls="sources">Sources</button>
   <p id="sources" hidden>LIDAR <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a> · lakes and streams <a href="https://www.nve.no/kart/" target="_blank" rel="noopener noreferrer">NVE</a> · <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="https://dcenr.maps.arcgis.com/" target="_blank" rel="noopener noreferrer">GSI Ireland</a> · © GeoBasis-DE / <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener noreferrer">LGLN</a><br>survey <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener noreferrer">EMODnet Bathymetry</a> · <a href="https://www.pgc.umn.edu/data/arcticdem/" target="_blank" rel="noopener noreferrer">ArcticDEM</a><br>relief <a href="https://github.com/jaanga/terrain" target="_blank" rel="noopener noreferrer">jaanga/terrain</a> · <a href="http://viewfinderpanoramas.org/dem3.html" target="_blank" rel="noopener noreferrer">viewfinderpanoramas</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a><br>globe <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a><br>outlines © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors<br>places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
 </section>
 
@@ -67,13 +69,13 @@
     <dt>Recordings</dt><dd id="r-recs">—</dd>
   </dl>
   <div class="r-ctrl">
-    <button id="r-next" type="button" class="u">Another place →</button>
+    <button id="r-next" type="button" class="u">Another place</button>
     <label class="vol u" for="r-vol">vol <input id="r-vol" type="range" min="0" max="1" step="0.01" value="0.9"></label>
   </div>
   <p class="r-credit">Recordings from <a href="https://aporee.org/maps/" target="_blank" rel="noopener noreferrer">radio aporee ::: maps</a> via the Internet Archive · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · <a href="privacy.html">privacy</a></p>
 </aside>
 
-<dl class="hud hud-readout">
+<dl class="hud hud-readout" hidden>
   <dt>E</dt><dd id="hud-x">0000</dd>
   <dt>N</dt><dd id="hud-y">0000</dd>
   <dt>ELEV m</dt><dd id="hud-z">000.0</dd>
@@ -88,7 +90,7 @@
   <div id="pil-text"></div>
   <div class="pil-ctl"><button type="button" class="u pil-next">Next ›</button><button type="button" class="u pil-end">Stop pilgrimage</button></div>
 </div>
-<div class="hud-atmo">
+<div class="hud-atmo" hidden>
   <button id="atmo-btn" class="u" type="button" aria-pressed="false"><span class="a-mark" aria-hidden="true"></span>Atmosphere <span id="atmo-stamp"></span></button>
   <button id="temp-btn" class="u" type="button" aria-pressed="false" hidden><span class="t-mark" aria-hidden="true"></span>2 m temperature</button>
   <div class="t-legend" aria-hidden="true"><span>−15°</span><i></i><span>+25°</span></div>
@@ -100,18 +102,12 @@
   <button id="next-shrine" type="button" hidden></button>
 </div>
 
-<section id="mini" hidden aria-label="LIDAR scan, small view">
-  <div class="mini-head"><span id="mini-title" class="u"></span><span class="mini-btns"><button id="mini-full" type="button" class="u">Full screen ⤢</button><button id="mini-close" type="button" aria-label="Close the small view"></button></span></div>
-  <div id="mini-view"><canvas id="mini-cv" aria-hidden="true"></canvas><span class="mini-wait u">reading the scan…</span></div>
-  <div id="mini-src" class="mini-foot"></div>
-</section>
-
 <aside id="panel" hidden aria-labelledby="p-name">
   <div id="p-pil" class="u" hidden><span class="p-pil-k">Pilgrimage</span><span id="p-pil-txt"></span><span class="p-pil-ctl"><button type="button" class="pil-next">Next ›</button><button type="button" class="pil-end">Stop pilgrimage</button></span></div>
   <div class="p-head">
     <div>
       <div class="id" id="p-id">S-00</div>
-      <h1 id="p-name">—</h1>
+      <h2 id="p-name">—</h2>
       <div class="region" id="p-region">—</div>
     </div>
     <span class="p-btns"><button id="p-min" type="button" aria-label="Hide the details" aria-expanded="true"></button><button id="close" type="button" aria-label="Close shrine"></button></span>
@@ -139,7 +135,7 @@
   </div>
 
   <div class="p-scroll">
-    <dl class="data">
+    <dl class="data" hidden>
       <dt>Date</dt><dd id="d-date">—</dd>
       <dt>Local time</dt><dd id="d-time">—</dd>
       <dt id="d-temp-label">Air temp.</dt><dd id="d-temp">—</dd>
@@ -154,11 +150,12 @@
       <div class="prayer-head"><h2 class="u">Prayer</h2><button type="button" id="prayer-lang" class="u" aria-pressed="false" hidden>DE · EN</button></div>
       <div id="p-prayer" lang="de"></div>
     </section>
+    <div class="facts"><p id="d-line"></p><p id="d-nowline"></p></div>
     <section class="notes" id="notes" hidden>
       <h2 class="u">Field notes</h2>
       <div id="p-photos"></div>
       <div id="p-notes" lang="en"></div>
-      <a class="u notes-more" href="fieldrec-archive.html">More recordings and notes in the archive →</a>
+      <a class="u notes-more" href="fieldrec-archive.html">More in the archive</a>
     </section>
   </div>
 </aside>
@@ -169,19 +166,11 @@
 
 <p id="touch-hint" class="u" hidden aria-hidden="true">drag · pinch · twist</p>
 
-<div id="enter">
-  <div class="veil">
-    <h1>Listening Shrines <span class="beta">(beta)</span></h1>
-    <p><span id="intro-count">Ten</span> recordings rest on a relief of Europe. Choose a shrine and descend into the ground it was recorded on, drawn from laser scans. Move slowly, and listen.</p>
-    <p class="phones-big u">◖◗ &nbsp;headphones on</p>
-    <button id="enter-btn" type="button" class="u">Enter</button>
-    <span id="boot-status" class="u">reading point cloud…</span>
-  </div>
-</div>
+<div id="enter"><p id="boot-status"></p></div>
 
 <script src="assets/signal-source.js?v=4"></script>
 <script src="assets/aether-radio.js?v=3"></script>
-<script src="assets/aether-transmission.js?v=202612281550"></script>
+<script src="assets/aether-transmission.js?v=202612281719"></script>
 <script>
 /* if the map can't start (no WebGL, the library not reached), say so and lead on instead of waiting forever */
 (() => {
@@ -192,6 +181,6 @@
   addEventListener("error", (e) => { if (!e.target || e.target === window || e.target.id === "map-js") fail(); }, true);
 })();
 </script>
-<script type="module" id="map-js" src="assets/shrines.js?v=202612281550"></script>
+<script type="module" id="map-js" src="assets/shrines.js?v=202612281719"></script>
 </body>
 </html>

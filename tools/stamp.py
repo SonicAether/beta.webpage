@@ -6,7 +6,7 @@ The version is the time of the run."""
 import re, time
 v = time.strftime("%Y%m%d%H%M")
 f = "fieldrec.html"; s = open(f).read()
-for name in ("assets/shrines.css", "assets/shrines.js", "assets/aether-transmission.js"):
+for name in ("assets/shrines.css", "assets/shrines-quiet.css", "assets/shrines.js", "assets/aether-transmission.js"):
     s, n = re.subn(re.escape(name) + r'(\?v=[0-9]+)?"', f'{name}?v={v}"', s)
     assert n == 1, name
 open(f, "w").write(s)

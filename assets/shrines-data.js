@@ -1,6 +1,7 @@
 // Shrine catalogue. One entry per recording.
 // area: recordings with the same area share one marker on the overview.
 // geo: [latitude, longitude] of the recording; places the shrine on the overview of Europe.
+// near: how close the camera starts, 1 = as usual.
 // view: compass heading (degrees) the camera looks toward when the scan opens (default 0 = north).
 // spot: [u, v] position of the recording inside its scan, from the north-west corner (default: the centre).
 // The ground around each shrine is assets/terrain/<id in lower case>.png (e.g. s-01.png), built from a LIDAR scan;
@@ -18,6 +19,7 @@
 export const SHRINES = [
   {
     id: "S-01",   // until 11/2026: S-09
+    place: "Greenore Point",   // its name on the map
     name: "Cliff coast, singing fence, distant surf",
     region: "Greenore Point, Rosslare, County Wexford, IE",
     coords: "52.2412° N, 6.3161° W · 12 m",
@@ -33,12 +35,13 @@ export const SHRINES = [
     // the scan shows the coast at Tramore, County Waterford, in its own outline, the sea filled in along the shore
     relief: 0.3,
     walls: true,          // cliff faces drawn down to the sea
-    spot: [0.724, 0.905],   // on the cliffs of the eastern headland, above the sea
+    spot: [0.6871, 0.7433],   // on the cliffs of the eastern headland, above the sea
     // the way across this scan, led by hand over land: from the eastern edge along the coast to S-01,
     // north over the headland, round the head of the bay and the town, down the western cliffs to S-02,
     // and away to the western edge
-    way: [[0.99, 0.79], "S-01", [0.80, 0.55], [0.66, 0.36], [0.42, 0.36], [0.33, 0.62], "S-02", [0.04, 0.84]],
-    km: 6.4,              // width of the scan, for the scale bar
+    way: [[0.895, 0.648], "S-01", [0.7506, 0.4642], [0.6337, 0.34], [0.50, 0.345], [0.40, 0.50], "S-02", [0.125, 0.722]],
+    near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
+    km: 7.7,              // width of the scan, for the scale bar
     source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
     prayer: [
@@ -55,6 +58,7 @@ export const SHRINES = [
   },
   {
     id: "S-02",   // until 11/2026: S-11
+    place: "Watch House",   // its name on the map
     name: "Ruin, elder, storm",
     region: "Greenore Point, Rosslare, County Wexford, IE",
     coords: "52.2403° N, 6.3158° W · 16 m",
@@ -71,14 +75,16 @@ export const SHRINES = [
     terrain: "s-01.png",
     relief: 0.3,
     walls: true,
-    spot: [0.3128, 0.7911],
-    km: 6.4,
+    spot: [0.3436, 0.6538],
+    near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
+    km: 7.7,
     source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
     synth: { wind: 0.9, water: 0.3, birds: 0.0, tone: 300 },
     prayer: [],   // text to follow
   },
   {
     id: "S-03",   // until 11/2026: S-06
+    place: "Arklow",   // its name on the map
     name: "Shingle beach, shallow waves",
     region: "South Beach, Arklow, County Wicklow, IE",
     coords: "52.7817° N, 6.1457° W",
@@ -105,6 +111,7 @@ export const SHRINES = [
   },
   {
     id: "S-04",   // until 11/2026: S-05
+    place: "Hopelser Wald",   // its name on the map
     name: "Hopelser Wald",
     region: "East Frisia, Lower Saxony, DE",
     coords: "≈ 53.41° N, 7.81° E",
@@ -140,6 +147,7 @@ export const SHRINES = [
   },
   {
     id: "S-05",   // until 11/2026: S-02
+    place: "Spolsener Moor",   // its name on the map
     name: "Purring moor, pine, birch",
     region: "Spolsener Moor, Uplengen, Lower Saxony, DE",
     coords: "53.3713° N, 7.8738° E · 12 m",
@@ -169,6 +177,7 @@ export const SHRINES = [
   },
   {
     id: "S-06",   // until 11/2026: S-03
+    place: "Bohlenbergerfeld",   // its name on the map
     name: "The night of the Billy Witch",
     region: "Bohlenbergerfeld, Lower Saxony, DE",
     coords: "≈ 53.41° N, 7.91° E",
@@ -196,6 +205,7 @@ export const SHRINES = [
   },
   {
     id: "S-07",   // until 11/2026: S-10
+    place: "Vareler Schleuse",   // its name on the map
     name: "Incoming flood tide",
     region: "Vareler Schleuse, Jadebusen, Lower Saxony, DE",
     coords: "53.4104° N, 8.1962° E · 1 m",
@@ -228,6 +238,7 @@ export const SHRINES = [
   },
   {
     id: "S-08",
+    place: "Holmevatten",   // its name on the map
     name: "Lonely lake, gurgling water",
     region: "Holmevatten, Bohusleden, Stenungsund, SE",
     coords: "57.9968° N, 11.9803° E · 107 m",
@@ -251,6 +262,7 @@ export const SHRINES = [
   },
   {
     id: "S-09",   // until 11/2026: S-07
+    place: "Engerdal", side: "left",   // its name on the map
     name: "Northern forest, creek, soft rain",
     region: "Engerdal, Innlandet, NO",
     coords: "61.8759° N, 11.8848° E · 792 m",
@@ -286,6 +298,7 @@ export const SHRINES = [
   },
   {
     id: "S-10",   // until 11/2026: S-01
+    place: "Skedbrosjön",   // its name on the map
     name: "Skedbrosjön",
     region: "Rogen Nature Reserve, Härjedalen, SE",
     coords: "≈ 62.39° N, 12.29° E",
