@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612281845";
+import { SHRINES } from "./shrines-data.js?v=202612281851";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -374,6 +374,7 @@ function makeCloud(img, opt) {
   for (let pass = 0; pass < 2; pass++) {
    if (pass === 1) half = n;
    for (let j = 0; j < NZ; j += stride) {
+    if (opt.rows) for (let q = j; q < Math.min(NZ, j + stride); q++) opt.rows[pass][q] = n;   // where each row of the map begins (see showBand)
     for (let i = 0; i < NX; i += stride) {
       if ((((i + j) / stride) & 1) !== pass) continue;
       const k = j * NX + i, isW = W[k];
@@ -425,7 +426,32 @@ function makeCloud(img, opt) {
   geo.setAttribute("aWater", new THREE.BufferAttribute(wat.slice(0, n), 1));
   const points = new THREE.Points(geo, opt.mat || pointMat);
   points.frustumCulled = false;
-  return { points, W: W_, D: D_, heightAt: hAt, count: n, half, nx: NX, nz: NZ };
+  // the second pass as an object of its own on the same points, so that each can show its own part
+  let more = null;
+  if (opt.rows) {
+    const g2 = new THREE.BufferGeometry(); for (const k in geo.attributes) g2.setAttribute(k, geo.attributes[k]);
+    more = new THREE.Points(g2, opt.mat || pointMat); more.frustumCulled = false; g2.setDrawRange(half, n - half); geo.setDrawRange(0, half);
+    opt.rows[0].push(half); opt.rows[1].push(n);
+  }
+  return { points, more, rows: opt.rows, W: W_, D: D_, heightAt: hAt, count: n, half, nx: NX, nz: NZ };
+}
+/* Close to the ground most of the map lies outside the picture. Its points are stored row by row, from north to
+   south: only the rows between the northernmost and the southernmost place in sight are drawn. */
+const seenZ = [0, 0], cornerV = new THREE.Vector3();
+function findBand() {
+  let lo = Math.min(camera.position.z, controls.target.z), hi = Math.max(camera.position.z, controls.target.z);
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1]]) {
+    cornerV.set(x, y, 0.5).unproject(camera).sub(camera.position);
+    const flat = Math.hypot(cornerV.x, cornerV.z) || 1e-6, reach = Math.min(1500, cornerV.y < 0 ? camera.position.y / -cornerV.y * flat * 1.25 : 1500);
+    const z = camera.position.z + cornerV.z / flat * reach; lo = Math.min(lo, z); hi = Math.max(hi, z);
+  }
+  seenZ[0] = lo - 30; seenZ[1] = hi + 30;
+}
+function showBand(c, z0, second) {
+  const row = (z) => Math.max(0, Math.min(c.nz, Math.round(((z - z0) / c.D + 0.5) * (c.nz - 1))));
+  const a = row(seenZ[0]), b = row(seenZ[1]), at = (p, j) => (j >= c.nz ? c.rows[p][c.nz] : c.rows[p][j]);
+  c.points.geometry.setDrawRange(at(0, a), at(0, b) - at(0, a));
+  c.more.visible = second; if (second) c.more.geometry.setDrawRange(at(1, a), at(1, b) - at(1, a));
 }
 
 /* A solid surface for a scan (shrine option solid: true): a mesh whose heights come from the same
@@ -797,9 +823,9 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
     if (!isSmall) {
       const mat = pointMat.clone();
       mat.uniforms = { ...uniforms, uCoarse: { value: 1 }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uSize: { value: 8 } };
-      const c = makeCloud(im, { world: w, depth: d, relief: EU.relief, keepLand: 0.8, keepSea: 0, hard: true, stride: 1, capShare: 0.42, mat,
+      const c = makeCloud(im, { world: w, depth: d, relief: EU.relief, keepLand: 0.8, keepSea: 0, hard: true, stride: 1, capShare: 0.42, mat, rows: [[], []],
         skip: (x, z, q) => inside(x, z) > 9 * q });   // they mingle with the fine ones along the seam
-      c.points.position.set(ox, 0, oz); euGroup.add(c.points);
+      c.points.position.set(ox, 0, oz); c.more.position.copy(c.points.position); euGroup.add(c.points, c.more); eu.outer = { c, oz };
       eu.outerHeight = (x, z) => c.heightAt(x - ox, z - oz);
     }
     eu.sea = outerSea(im, w, d, ox, oz, inside); euGroup.add(eu.sea);
@@ -848,11 +874,10 @@ function stepGlobe(dt) {   // once per frame, after the camera has moved
   if (air) air.material.uniforms.uInv.value.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).invert();
   renderer.getSize(wayMat.uniforms.uRes.value);
   // from afar half the points are enough: they lie closer than the screen's pixels, and the ground beneath is drawn anyway
-  if (eu && eu.thinned !== true && !(DEBUG && DEBUG.full)) {
-    const k = uniforms.uHalfK.value = 1 - sstep(300, 560, camera.position.distanceTo(controls.target));   // the other half comes in by and by
+  if (eu) {
+    const k = uniforms.uHalfK.value = eu.thinned === true ? 0 : 1 - sstep(300, 560, camera.position.distanceTo(controls.target));   // the other half comes in by and by
     uniforms.uHalfN.value = eu.half;
-    const n = k > 0 ? eu.total : eu.half;
-    if (eu.points.geometry.drawRange.count !== n) eu.points.geometry.setDrawRange(0, n);
+    if (mode === "europe") { findBand(); showBand(eu, 0, k > 0); if (eu.outer) showBand(eu.outer.c, eu.outer.oz, true); }
     if (eu.sea) eu.sea.geometry.setDrawRange(0, k > 0 ? eu.sea.userData.n : eu.sea.userData.n >> 1);
   }
   if (entered) wayMat.uniforms.uReveal.value = reduceMotion ? 1 : Math.min(1, wayMat.uniforms.uReveal.value + dt / 7);
@@ -2535,7 +2560,7 @@ function loop() {
   if (eu && !eu.thinned && mode === "europe" && entered) {
     perf.n++; perf.sum += dt;
     if (perf.n === 50) {
-      if (perf.sum / perf.n > 0.05) { eu.thinned = true; eu.count = eu.half; eu.points.geometry.setDrawRange(0, eu.half); hud.pts.textContent = eu.half.toLocaleString("en-US"); }
+      if (perf.sum / perf.n > 0.05) { eu.thinned = true; eu.count = eu.half; hud.pts.textContent = eu.half.toLocaleString("en-US"); }
       else if (++perf.rounds >= 3) eu.thinned = "no";
       perf.n = 0; perf.sum = 0;
     }
@@ -2748,8 +2773,8 @@ Promise.all([
   small("globe-s.webp?v=3", "globe.webp?v=3"), small("europe-base-s.webp?v=3", "europe-base.webp?v=3"), small("globe-sea.png?v=2", "globe-h.png?v=2"),
 ]).then(async ([img, world, core, outer]) => {
   if (!img) { $("#boot-status").textContent = "terrain data could not be loaded"; return; }
-  eu = makeCloud(img, { world: EU.world, relief: EU.relief, keepLand: isSmall ? 0.9 : 0.86, keepSea: EU_SEA, stride: 1, rim: isSmall ? 20 : 40, rimLand: isSmall ? 110 : 40 });
-  euGroup.add(eu.points);
+  eu = makeCloud(img, { world: EU.world, relief: EU.relief, keepLand: isSmall ? 0.9 : 0.86, keepSea: EU_SEA, stride: 1, rim: isSmall ? 20 : 40, rimLand: isSmall ? 110 : 40, rows: [[], []] });
+  euGroup.add(eu.points, eu.more);
   uniforms.uEuSize.value.set(eu.W, eu.D); eu.total = eu.count;
   await new Promise((r) => setTimeout(r));   // a breath for the page between the two large pieces of work
   buildGlobe({ world, core, outer });
