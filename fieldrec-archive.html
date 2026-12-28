@@ -10,29 +10,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=202612281535">
 <style>
 /* Archive: an index like the film list, below it the entries, each with its date in the margin. */
 :root { --ivory: #f1ede2; }
 html { scroll-behavior: smooth; }
 .bg::after { background: linear-gradient(90deg, rgba(5,6,7,.88) 0%, rgba(5,6,7,.8) 55%, rgba(5,6,7,.35) 100%); }
 main { display: grid; align-content: start; gap: 36px; max-width: 860px; padding-top: 4vh; min-width: 0; }
-.back { justify-self: start; color: var(--dim); font-size: 10px; text-decoration: none; }
+.back { justify-self: start; color: var(--dim); font-family: var(--f-text); font-size: 15px; text-decoration: none; }
 .back:hover { color: var(--ink); }
 
 .index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .index li { border-bottom: 1px solid var(--line); }
-.index a { display: grid; grid-template-columns: 2.2em 15em minmax(0, 1fr) auto; align-items: baseline; gap: 6px 20px; padding: 13px 0; text-decoration: none; transition: padding .4s ease; }
-.index .n, .index .k { color: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; }
-.index .d { color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.index a { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; font-family: var(--f-text); font-size: 15px; align-items: baseline; gap: 6px 20px; padding: 13px 0; text-decoration: none; transition: padding .4s ease; }
+.index .d { color: var(--dim); white-space: nowrap; }
 .index .t { font-family: var(--f-text); font-style: italic; font-size: 18px; line-height: 1.3; }
-.index .k { letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.index .k { color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .index a:hover { padding-left: 12px; }
 .index a:hover .t { color: var(--ice); }
 
 .entries { display: grid; gap: 88px; margin-top: 52px; }
 .entry { display: grid; grid-template-columns: 12.5em minmax(0, 1fr); gap: 0 28px; border-top: 1px solid var(--line); padding-top: 22px; scroll-margin-top: 20px; }
-.when { position: sticky; top: 24px; align-self: start; margin: 7px 0 0; color: var(--dim); font-size: 10px; line-height: 1.6; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.when { position: sticky; top: 24px; align-self: start; margin: 7px 0 0; color: var(--dim); font-family: var(--f-text); font-size: 15px; line-height: 1.6; white-space: nowrap; }
 .body { display: grid; gap: 22px; min-width: 0; }
 .entry h2 { margin: 0; font-family: var(--f-text); font-weight: 400; font-size: clamp(25px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -0.005em; text-wrap: balance; }
 .sub { margin: -12px 0 0; font-family: var(--f-text); font-style: italic; font-weight: 300; font-size: 18px; line-height: 1.4; color: var(--ink); opacity: .8; text-wrap: balance; }
@@ -85,10 +84,10 @@ blockquote footer::before { content: "— "; }
 
 @media (max-width: 720px) {
   .bg::after { background: rgba(5, 6, 7, .82); }
-  .index a { grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 3px 10px; }
-  .index .d { grid-column: 2 / 4; }
-  .index .t { grid-column: 2; }
-  .index .k { grid-column: 3; letter-spacing: 0.06em; }
+  .index a { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; }
+  .index .d { grid-column: 1 / 3; }
+  .index .t { grid-column: 1; }
+  .index .k { grid-column: 2; }
   .entries { gap: 64px; margin-top: 28px; }
   .entry { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .when { position: static; margin: 0; }
@@ -115,19 +114,19 @@ blockquote footer::before { content: "— "; }
 
   <main>
     <div style="display:grid;gap:20px">
-      <a class="back u" href="fieldrec.html">← Back to the map</a>
-      <h1 class="display">FIELD<span>ARCHIVE</span></h1>
+      <a class="back" href="fieldrec.html">← Back to the map</a>
+      <h1 class="display">Field archive</h1>
       <p class="lede">Recordings, photographs and notes from the field.</p>
     </div>
     <ol class="index" aria-label="Entries">
-      <li><a href="#e1"><span class="n">01</span><span class="d">August 31, 2025</span><span class="t">Late summer in the marshes</span><span class="k">Recording · 26:04</span></a></li>
-      <li><a href="#e2"><span class="n">02</span><span class="d">September 15, 2025</span><span class="t">Northern Solitude</span><span class="k">Recording · 16:41</span></a></li>
-      <li><a href="#e3"><span class="n">03</span><span class="d">May 18, 2025</span><span class="t">The night of the Billy Witch</span><span class="k">Recording · 17:17</span></a></li>
-      <li><a href="#e4"><span class="n">04</span><span class="d">May 1st, 2025</span><span class="t">Stapeler Moor</span><span class="k">Recording · 28:46</span></a></li>
-      <li><a href="#e5"><span class="n">05</span><span class="d">March 29, 2025</span><span class="t">Hopelser Wald</span><span class="k">Recording · 16:22</span></a></li>
-      <li><a href="#e6"><span class="n">06</span><span class="d">April 15, 2024</span><span class="t">Azores, Portugal</span><span class="k">Photographs</span></a></li>
-      <li><a href="#e7"><span class="n">07</span><span class="d">July 2022</span><span class="t">A Mirror Of One</span><span class="k">Video</span></a></li>
-      <li><a href="#e8"><span class="n">08</span><span class="d">Composition</span><span class="t">6 Months Of Field Recording</span><span class="k">Video</span></a></li>
+      <li><a href="#e1"><span class="d">August 31, 2025</span><span class="t">Late summer in the marshes</span><span class="k">Recording · 26:04</span></a></li>
+      <li><a href="#e2"><span class="d">September 15, 2025</span><span class="t">Northern Solitude</span><span class="k">Recording · 16:41</span></a></li>
+      <li><a href="#e3"><span class="d">May 18, 2025</span><span class="t">The night of the Billy Witch</span><span class="k">Recording · 17:17</span></a></li>
+      <li><a href="#e4"><span class="d">May 1st, 2025</span><span class="t">Stapeler Moor</span><span class="k">Recording · 28:46</span></a></li>
+      <li><a href="#e5"><span class="d">March 29, 2025</span><span class="t">Hopelser Wald</span><span class="k">Recording · 16:22</span></a></li>
+      <li><a href="#e6"><span class="d">April 15, 2024</span><span class="t">Azores, Portugal</span><span class="k">Photographs</span></a></li>
+      <li><a href="#e7"><span class="d">July 2022</span><span class="t">A Mirror Of One</span><span class="k">Video</span></a></li>
+      <li><a href="#e8"><span class="d">Composition</span><span class="t">6 Months Of Field Recording</span><span class="k">Video</span></a></li>
     </ol>
     <div class="entries">
       <article class="entry" id="e1">
@@ -270,7 +269,7 @@ blockquote footer::before { content: "— "; }
     </div>
   </main>
 
-  <footer class="foot"><div>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></div><div>ENTRIES <span>08</span></div></footer>
+  <footer class="foot"><div>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></div></footer>
 </div>
 <dialog id="photo" aria-label="Photograph"><button type="button" aria-label="Close the photograph"><img alt=""></button></dialog>
 <script>

@@ -63,7 +63,7 @@ footer a, footer button, footer input { pointer-events: auto; }
 #albums button:hover, #albums button[aria-pressed="true"] { color: var(--accent); }
 #albums small { margin-left: 8px; font-size: 14px; color: var(--dim); }
 .rest { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 26px; font-size: 14px; color: var(--dim); }
-.rest p { margin: 0; white-space: nowrap; } .rest p > a:first-child { margin-left: -3px; }
+.rest p { margin: 0; white-space: nowrap; } .rest p:nth-child(2) a:first-child { margin-left: -3px; }
 .rest a { text-decoration: none; padding: 4px 3px; } .rest a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .rest .imprint { font-size: 12.5px; } .rest .imprint a { padding: 4px 0; }
 #seek { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 14px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(var(--ink), var(--ink)) left bottom / var(--p, 0%) 1px no-repeat; cursor: pointer; }
@@ -76,6 +76,8 @@ footer a, footer button, footer input { pointer-events: auto; }
   nav ul { gap: 4px 12px; max-width: 58vw; }
   h1 { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 13.5vw; }
   .shade { background: linear-gradient(180deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.72) 120px, rgba(8,7,12,0) 240px), linear-gradient(0deg, rgba(8,7,12,.94) 0, rgba(8,7,12,.78) 130px, rgba(8,7,12,0) 240px); }
+  .chosen #albums, .chosen .rest { display: none; }
+  footer::before { height: 150px; }
   #albums { gap: 0 24px; font-size: 18px; } #albums button { padding: 8px 0; }
   .rest { gap: 0 22px; line-height: 2; } .rest .imprint { font-size: 11.5px; line-height: 1.5; white-space: normal; }
   #line a, #line button { padding: 6px 0; }

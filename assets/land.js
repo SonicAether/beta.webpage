@@ -4,7 +4,7 @@
    (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281535";
+import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281539";
 
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href, LIGHT = new URL("./home-light.jpg", import.meta.url).href;
@@ -107,7 +107,7 @@ function placeNames() {
     t.glyphs.forEach((e, i) => {
       const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI).toFixed(2)})`); e.setAttribute("font-size", size.toFixed(2));
-      const free = moved ? Math.min(phone ? (y - 186) / 24 : (x - 92) / 36, (h - (phone ? 150 : 74) - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
+      const free = moved ? Math.min(phone ? (y - 186) / 24 : (x - 92) / 36, (h - (phone ? (cur ? 110 : 200) : 74) - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
     });
     let d = ""; for (let k = 0; k <= 10; k++) { const q = at(from + run * k / 10); d += (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }
     t.hit.setAttribute("d", d); t.hit.setAttribute("stroke-width", Math.max(t === COMING ? 22 : 34, size * 1.5).toFixed(0));
