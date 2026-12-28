@@ -1409,7 +1409,7 @@ function scanOf(idx) {
   if (!scans.has(idx)) {
     const s = SHRINES[idx], img = new Image();
     const ready = new Promise((res) => { img.onload = () => res(true); img.onerror = () => res(false); });
-    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=6";   // v=6: S-04 to S-07, S-09 and S-10 stand on their own ground
+    img.src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=7";   // v=7: the Tramore coast redrawn; v=6: S-04 to S-07, S-09 and S-10 stand on their own ground
     scans.set(idx, { img, ready });
   }
   return scans.get(idx);
@@ -2670,7 +2670,7 @@ function enterMap() {
   showTouchHint();
   // the scans of all shrines are fetched quietly in the background, so a descent never waits for one
   // (not on phones or when saving data: there each scan loads while the camera flies down to it)
-  if (!isSmall && !(navigator.connection && navigator.connection.saveData)) SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=6"; }, 1500 + i * 700));
+  if (!isSmall && !(navigator.connection && navigator.connection.saveData)) SHRINES.forEach((s, i) => s.scan !== false && setTimeout(() => { new Image().src = TERRAIN + (s.terrain || s.id.toLowerCase() + ".png") + "?v=7"; }, 1500 + i * 700));
   enter.classList.add("gone");
   setTimeout(() => (enter.hidden = true), 900);
 }
