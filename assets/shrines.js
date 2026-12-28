@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612281736";
+import { SHRINES } from "./shrines-data.js?v=202612281845";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -80,6 +80,9 @@ const uniforms = {
   uJit: { value: 0 },
   uHoleA: { value: 0 },
   uHoleR: { value: 0 },
+  uHalfN: { value: 1e9 }, uHalfK: { value: 1 },   // the overview's second half of points, coming in as the camera descends
+  uLodC: { value: new THREE.Vector2() }, uLodR: { value: 0 },   // where the ground is drawn finely: a circle with a soft edge
+  uFine: { value: 0 }, uN: { value: 1 },
   uCovOn: { value: 0 },
   uCov: { value: null },
   uCovN: { value: new THREE.Vector2(1, 1) },
@@ -173,6 +176,8 @@ function onGlobe(mat, fade) {
   return mat;
 }
 
+// the fine ground: at this distance and nearer all its points are drawn, each this large beside one of the overview's
+const FINE = { full: "72.0", size: "0.5" };
 const pointMat = new THREE.ShaderMaterial({
   uniforms,
   transparent: false,
@@ -184,7 +189,8 @@ const pointMat = new THREE.ShaderMaterial({
     uniform vec2 uHalf;
     uniform float uHoleA, uHoleR, uCovOn;
     uniform vec4 uHole;
-    uniform vec2 uCovN, uEuSize;
+    uniform vec2 uCovN, uEuSize, uLodC;
+    uniform float uHalfN, uHalfK, uLodR, uFine, uN;
     uniform sampler2D uCov, uTemp;
     uniform float uTempOn;
     ${KNOWN}
@@ -252,7 +258,21 @@ const pointMat = new THREE.ShaderMaterial({
         soft = few * edge;
         depthS = exp(mix(log(depth), log(-mv.z), sc));   // point size of the overview at this distance
       }
-      gl_PointSize = clamp(uSize * uPx * (230.0 / depthS), 0.9, 8.0 * uPx);
+      // how much of this point is seen. Fine ground: as many points as the distance asks for, never a step: far off
+      // it is as sparse and as large-grained as the overview around it, so the two pass into each other unnoticed.
+      float seen = 1.0, grain = 1.0, lod = 0.0;
+      if (uHalfK < 1.0 && float(gl_VertexID) >= uHalfN) seen = clamp((uHalfK * 1.25 - fract(aRand * 29.3)) / 0.25, 0.0, 1.0);
+      if (uLodR > 1.0) lod = 1.0 - smoothstep(uLodR * 0.55, uLodR, distance(at, uLodC));
+      if (uFine > 0.5) {
+        float want = mix(0.111, clamp(pow(${FINE.full} / max(-mv.z, 1.0), 2.0), 0.111, 1.0), smoothstep(0.3, 1.0, lod));
+        seen = clamp((want - float(gl_VertexID) / uN) / (0.3 * want), 0.0, 1.0) * clamp((lod * 1.25 - fract(aRand * 17.7)) / 0.25, 0.0, 1.0);
+        grain = mix(1.0, ${FINE.size}, (want - 0.111) / 0.889);
+      } else if (uCovOn > 0.0 && aWater < 0.9) {
+        float there = step(0.5, texture2D(uCov, (at / uEuSize + 0.5) / uCovN).r);
+        seen *= clamp(((1.0 - there * lod) * 1.25 - fract(aRand * 17.7)) / 0.25, 0.0, 1.0);
+      }
+      soft *= seen;
+      gl_PointSize = clamp(uSize * grain * uPx * (230.0 / depthS), 0.9, 8.0 * uPx);
       // from high above the sea would vanish into single pixels: its points stay large enough to be seen drifting
       if (aWater > 0.5) gl_PointSize = clamp(gl_PointSize * uWet, uCurve > 0.0 && aWater > 0.9 ? 1.35 * uPx : 0.9, 8.0 * uPx);
       vShade = aShade;
@@ -266,18 +286,13 @@ const pointMat = new THREE.ShaderMaterial({
         float inside = 1.0 - smoothstep(0.55, 1.25, metric + (fract(aRand * 3.7) - 0.5) * 0.3);
         soft *= 1.0 - uHoleA * inside;
       }
-      // where a finer chunk of the overview has been loaded, the coarse points step aside
-      if (uCovOn > 0.0) {
-        vec2 cu = (at / uEuSize + 0.5) / uCovN;
-        soft *= 1.0 - texture2D(uCov, cu).r;
-      }
       vFog = smoothstep(uFar, 220.0, depth) * life * form * soft;
       // scan dropout flicker
       vFog *= step(uDrop, fract(aRand + uTime * 0.013 * aRand));
       // a solid scan: once the surface has formed, the land points give way to it (water stays)
       if (aWater < 0.5) soft *= 1.0 - uSolid;
       if (uCurve > 0.0 && vFog < 0.12) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // on the globe the ground shows instead
-      if (form * soft < 0.03) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // not there yet: don't cover what lies behind
+      if (form * soft < 0.03 || seen < 0.2) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // not there yet: don't cover what lies behind
     }`,
   fragmentShader: /* glsl */ `
     uniform vec3 uInk, uIce, uBg, uFlame;
@@ -548,14 +563,15 @@ const worldToLonLat = (x, z) => {
 };
 
 /* ───────────── finer overview near the camera ─────────────
-   Close to the ground the overview's points (one every ~600 m) are replaced, chunk by chunk, by
-   chunks with three times the resolution. They fade in where the camera looks, and the coarse
-   points under them step aside (coverage texture). Off on phones and on machines that are slow. */
+   Close to the ground the overview's points (one every ~600 m) pass into others three times as fine. They lie
+   in tiles; a worker reads each one, so that the picture never waits for it, and hands its points back in random
+   order: any first part of them is an even, thinner ground. What is seen does not follow the tiles. The ground is
+   fine inside a circle around the point looked at; it only grows as far as its tiles are there, and at its edge
+   the grain changes by and by (see the shader). Off on phones and on machines that are slow. */
 // ?debug in the address exposes the camera for testing
 const DEBUG = /[?&]debug\b/.test(location.search) ? (window.__shrines = { lod: true, get eu() { return eu; }, get euGroup() { return euGroup; }, get camera() { return camera; }, get controls() { return controls; }, get LOD() { return LOD; } }) : null;
-const CH = { size: 0.5, dim: 0.92 };
-const EU_SEA = 0.02;    // share of sea cells drawn on the overview: a sparse, dark sea   // point size and brightness of fine chunks relative to the coarse overview
-const LOD = { index: null, chunks: new Map(), cov: null, off: isSmall, slow: { n: 0, sum: 0 } };
+const EU_SEA = 0.02;    // share of sea cells drawn on the overview: a sparse, dark sea
+const LOD = { index: null, chunks: new Map(), cov: null, off: isSmall, slow: { n: 0, sum: 0 }, c: uniforms.uLodC.value, r: 0, ahead: null, reading: null, laid: 0 };
 fetch(TERRAIN + "eu/index.json").then((r) => r.json()).then((j) => {
   LOD.index = j; LOD.have = new Set(j.chunks.map((c) => c[0] + "_" + c[1]));
   LOD.gx = Math.ceil((j.nx - 1) / j.C); LOD.gz = Math.ceil((j.nz - 1) / j.C);
@@ -571,60 +587,134 @@ function chunkBox(ci, cj) {                     // world rectangle of a chunk, f
   const i0 = ci * j.C, i1 = Math.min(i0 + j.C, j.nx - 1), k0 = cj * j.C, k1 = Math.min(k0 + j.C, j.nz - 1);
   return { x: ((i0 + i1) / 2) * cx - eu.W / 2, z: ((k0 + k1) / 2) * cz - eu.D / 2, w: (i1 - i0) * cx, d: (k1 - k0) * cz };
 }
-function loadChunk(key) {
-  const c = { fade: 0, want: true, points: null };
-  LOD.chunks.set(key, c);
-  const img = new Image();
-  img.onload = () => {
-    if (LOD.chunks.get(key) !== c) return;
-    const [ci, cj] = key.split("_").map(Number), b = chunkBox(ci, cj);
-    const mat = pointMat.clone();
-    mat.uniforms = { ...uniforms, uForm: { value: 0 }, uSize: { value: uniforms.uSize.value * CH.size }, uWet: { value: 1 / CH.size }, uDim: { value: uniforms.uDim.value * CH.dim }, uCovOn: { value: 0 } };
-    const cl = makeCloud(img, { world: b.w, depth: b.d, relief: EU.relief, keepLand: 0.86, keepSea: EU_SEA / 9, hard: true, mat });
-    cl.points.position.set(b.x, 0, b.z);
-    c.points = cl.points; c.mat = mat;
-    euGroup.add(cl.points);
-  };
-  img.src = TERRAIN + "eu/" + key + ".png";
-}
-function stepLOD(dt) {
-  if (!LOD.index || !eu) return;
-  const force = DEBUG && DEBUG.lod;
-  if (DEBUG && DEBUG.nolod) LOD.off = true;
-  const active = (force && !LOD.off || (!LOD.off && eu.thinned !== true)) && mode === "europe" && euGroup.visible;
-  // which chunks: the one under the point the camera looks at and its three nearest neighbours
-  const want = new Set();
-  if (active && camera.position.distanceTo(controls.target) < 170) {
-    const j = LOD.index, t = controls.target;
-    const u = ((t.x / eu.W + 0.5) * (j.nx - 1)) / j.C, v = ((t.z / eu.D + 0.5) * (j.nz - 1)) / j.C;
-    const ci = Math.floor(u), cj = Math.floor(v), di = u - ci < 0.5 ? -1 : 1, dj = v - cj < 0.5 ? -1 : 1;
-    for (const [a, b] of [[ci, cj], [ci + di, cj], [ci, cj + dj], [ci + di, cj + dj]]) if (LOD.have.has(a + "_" + b)) want.add(a + "_" + b);
+// one tile's points: this function also runs inside the worker, so it leans on nothing outside itself
+function tilePoints(px, NX, NZ, W, D, relief, keep) {
+  const cap = NX * NZ, at = new Float32Array(cap * 3), sh = new Uint8Array(cap), wa = new Uint8Array(cap), cell = W / NX;
+  let n = 0;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = (j * NX + i) * 4, r = px[k], kind = r < 3 ? r + 1 : 0;       // 0 land, 1 sea (stays with the overview), 2 lake, 3 river
+    if (kind === 1 || Math.random() > keep[kind]) continue;
+    at[n * 3] = (i / (NX - 1) - 0.5) * W + (Math.random() - 0.5) * cell;
+    at[n * 3 + 1] = (px[k + 1] * 16 + (px[k + 2] >> 4)) / 4095 * relief;
+    at[n * 3 + 2] = (j / (NZ - 1) - 0.5) * D + (Math.random() - 0.5) * cell;
+    sh[n] = kind ? Math.random() * 255 : r; wa[n] = [0, 0, 191, 153][kind]; n++;
   }
-  for (const k of want) if (!LOD.chunks.has(k)) loadChunk(k);
-  let dirty = false;
-  for (const [k, c] of LOD.chunks) {
-    c.want = want.has(k);
-    const goal = c.want && c.points ? 1 : 0, f = c.fade;
-    c.fade = goal > f ? Math.min(1, f + dt / 2.8) : Math.max(0, f - dt / 1.2);
-    if (c.mat) c.mat.uniforms.uForm.value = c.fade * uniforms.uForm.value;
-    if (c.fade !== f) dirty = true;
-    if (!c.want && c.fade === 0) {
-      if (c.points) { euGroup.remove(c.points); c.points.geometry.dispose(); c.mat.dispose(); }
-      LOD.chunks.delete(k); dirty = true;
-      const [ci, cj] = k.split("_").map(Number);
-      LOD.cov.image.data[(cj * LOD.gx + ci) * 4] = 0;
+  const pos = new Float32Array(n * 3), shade = new Uint8Array(n), water = new Uint8Array(n), rand = new Uint16Array(n), order = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { const k = Math.floor(Math.random() * (i + 1)); order[i] = order[k]; order[k] = i; }
+  for (let i = 0; i < n; i++) {
+    const k = order[i];
+    pos[i * 3] = at[k * 3]; pos[i * 3 + 1] = at[k * 3 + 1]; pos[i * 3 + 2] = at[k * 3 + 2];
+    shade[i] = sh[k]; water[i] = wa[k]; rand[i] = Math.random() * 65535;
+  }
+  return { n, pos, shade, water, rand };
+}
+const tileWorker = (() => {
+  if (isSmall || !window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return null;
+  try {
+    const src = `${tilePoints}
+      onmessage = async ({ data: q }) => {
+        try {
+          const im = await createImageBitmap(await (await fetch(q.url)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+          const cx = new OffscreenCanvas(im.width, im.height).getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+          const t = tilePoints(cx.getImageData(0, 0, im.width, im.height).data, im.width, im.height, q.W, q.D, q.relief, q.keep);
+          postMessage({ key: q.key, ...t }, [t.pos.buffer, t.shade.buffer, t.water.buffer, t.rand.buffer]);
+        } catch (e) { postMessage({ key: q.key, n: 0, failed: String(e) }); }
+      };`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    w.onmessage = (e) => layTile(e.data);
+    w.onerror = () => { LOD.noWorker = true; if (LOD.reading) { LOD.chunks.delete(LOD.reading); LOD.reading = null; } };
+    return w;
+  } catch (e) { return null; }
+})();
+function readTile(key) {
+  const [ci, cj] = key.split("_").map(Number), b = chunkBox(ci, cj);
+  LOD.reading = key; LOD.chunks.set(key, { box: b, points: null, ready: false });
+  const q = { key, url: TERRAIN + "eu/" + key + ".png", W: b.w, D: b.d, relief: EU.relief, keep: [0.75, 0, 0.3, 0.5] };
+  if (tileWorker && !LOD.noWorker) { tileWorker.postMessage(q); return; }
+  const im = new Image();                                       // no worker: the same work here, when there is a moment
+  im.onload = () => (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(() => {
+    const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height;
+    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    layTile({ key, ...tilePoints(cx.getImageData(0, 0, im.width, im.height).data, im.width, im.height, q.W, q.D, q.relief, q.keep) });
+  }, { timeout: 400 });
+  im.onerror = () => layTile({ key, n: 0 });
+  im.src = q.url;
+}
+function layTile(t) {
+  if (LOD.reading === t.key) LOD.reading = null;
+  const c = LOD.chunks.get(t.key); if (!c) return;
+  LOD.laid = performance.now();
+  if (t.failed && !LOD.noWorker) { LOD.noWorker = true; LOD.chunks.delete(t.key); return; }   // this browser's workers can't read pictures: from now on here
+  if (!t.n) { c.failed = true; return; }                        // it stays with the overview's points
+  const g = new THREE.BufferGeometry(), mat = pointMat.clone();
+  g.setAttribute("position", new THREE.BufferAttribute(t.pos, 3)); g.setAttribute("aShade", new THREE.BufferAttribute(t.shade, 1, true));
+  g.setAttribute("aRand", new THREE.BufferAttribute(t.rand, 1, true)); g.setAttribute("aWater", new THREE.BufferAttribute(t.water, 1, true));
+  mat.uniforms = { ...uniforms, uFine: { value: 1 }, uN: { value: t.n }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uWet: { value: 2 } };
+  c.points = new THREE.Points(g, mat); c.points.position.set(c.box.x, 0, c.box.z); c.points.frustumCulled = false; c.n = t.n;
+  g.setDrawRange(0, 1); euGroup.add(c.points);                  // carried to the graphics card first, seen from the next frame on
+}
+const boxDist = (b, x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2));
+function tilesAround(x, z, R) {                                 // the tiles a circle touches, the nearest first
+  const j = LOD.index, cw = eu.W / (j.nx - 1) * j.C, cd = eu.D / (j.nz - 1) * j.C, out = [];
+  for (let a = Math.floor((x - R + eu.W / 2) / cw); a <= Math.floor((x + R + eu.W / 2) / cw); a++)
+    for (let b = Math.floor((z - R + eu.D / 2) / cd); b <= Math.floor((z + R + eu.D / 2) / cd); b++) {
+      const key = a + "_" + b; if (!LOD.have.has(key)) continue;
+      const d = boxDist(chunkBox(a, b), x, z); if (d < R) out.push([key, d]);
     }
+  return out.sort((p, q) => p[1] - q[1]);
+}
+const lodV = new THREE.Vector3(), frustum = new THREE.Frustum(), lodM = new THREE.Matrix4(), ball = new THREE.Sphere();
+function stepLOD(dt) {
+  if (!LOD.index || !eu || mode !== "europe") return;           // inside a scan everything stays as it is, for the way back
+  if (DEBUG && DEBUG.nolod) LOD.off = true;
+  const d = camera.position.distanceTo(controls.target), active = !LOD.off && ((DEBUG && DEBUG.lod) || eu.thinned !== true) && euGroup.visible;
+  // the circle lies around the point looked at, further out the flatter the view
+  lodV.subVectors(controls.target, camera.position); const flat_ = Math.hypot(lodV.x, lodV.z) / (lodV.length() || 1);
+  const goal = active ? THREE.MathUtils.clamp(d * 1.4 + 20, 95, 135) * (1 - sstep(130, 230, d)) : 0, off = goal * 0.5 * Math.pow(flat_, 6);
+  lodV.setY(0).normalize(); LOD.c.set(controls.target.x + lodV.x * off, controls.target.z + lodV.z * off);
+  let can = goal;
+  const want = goal > 1 ? tilesAround(LOD.c.x, LOD.c.y, goal + 12) : [];
+  for (const [k, dist] of want) { const c = LOD.chunks.get(k); if (!c || (!c.ready && !c.failed)) { can = Math.min(can, dist - 3); break; } }
+  LOD.r += THREE.MathUtils.clamp(Math.max(0, can) - LOD.r, -90 * dt, 42 * dt);
+  uniforms.uLodR.value = LOD.r;
+  // read what is missing, one after the other; also where a flight or the pilgrimage is about to arrive
+  if (active && LOD.ahead) for (const q of tilesAround(LOD.ahead.x, LOD.ahead.z, 80)) want.push(q);
+  if (active && !LOD.reading && performance.now() - LOD.laid > 60) { const next = want.find(([k]) => !LOD.chunks.has(k)); if (next) readTile(next[0]); }
+  const need = new Set(want.map((q) => q[0])); let dirty = false;
+  frustum.setFromProjectionMatrix(lodM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const [k, c] of LOD.chunks) {
+    if (c.points && !c.ready) { c.ready = true; dirty = true; }
+    const away = boxDist(c.box, LOD.c.x, LOD.c.y);
+    if (!need.has(k) && k !== LOD.reading && away > LOD.r + 45) {
+      if (c.points) { euGroup.remove(c.points); c.points.geometry.dispose(); c.points.material.dispose(); }
+      LOD.chunks.delete(k); dirty = true; continue;
+    }
+    if (!c.points) continue;
+    // no more points than the nearest corner of the tile needs, and none for a tile outside the picture
+    const near = Math.max(1, Math.hypot(boxDist(c.box, camera.position.x, camera.position.z), camera.position.y - 6));
+    ball.center.set(c.box.x, 0, c.box.z); ball.radius = Math.hypot(c.box.w, c.box.d) / 2 + 12;
+    c.points.visible = away < LOD.r && frustum.intersectsSphere(ball);
+    c.points.geometry.setDrawRange(0, Math.ceil(c.n * THREE.MathUtils.clamp(Math.pow(FINE.full / near, 2), 0.112, 1)));
   }
   if (dirty) {
-    for (const [k, c] of LOD.chunks) { const [ci, cj] = k.split("_").map(Number); LOD.cov.image.data[(cj * LOD.gx + ci) * 4] = Math.round(c.fade * 255); }
+    LOD.cov.image.data.fill(0);
+    for (const [k, c] of LOD.chunks) if (c.ready) { const [ci, cj] = k.split("_").map(Number); LOD.cov.image.data[(cj * LOD.gx + ci) * 4] = 255; }
     LOD.cov.needsUpdate = true;
   }
-  uniforms.uCovOn.value = LOD.chunks.size ? 1 : 0;
+  uniforms.uCovOn.value = LOD.r > 1 ? 1 : 0;
   // a machine that struggles with the extra points gets the plain overview back
-  if (LOD.chunks.size && active) {
+  if (LOD.r > 1) {
     const sl = LOD.slow; sl.n++; sl.sum += dt;
-    if (sl.n === 60) { if (sl.sum / sl.n > 0.06) LOD.off = true; sl.n = 0; sl.sum = 0; }
+    if (sl.n === 90) { if (sl.sum / sl.n > 0.06 && !(DEBUG && DEBUG.lod)) LOD.off = true; sl.n = 0; sl.sum = 0; }
   }
+}
+// the tiles along the way to the next station come into the browser's store while one is still listening
+async function warmLeg(i, tok) {
+  if (LOD.off || !LOD.index) return;
+  const path = legPath(i); if (!path) return;
+  const keys = new Set();
+  for (let s = 0; s <= path.len; s += 25) { const p = path.glide(s); for (const [k] of tilesAround(p.x, p.z, 70)) if (!LOD.chunks.has(k)) keys.add(k); }
+  for (const k of keys) { if (tok !== PIL.token) return; try { await (await fetch(TERRAIN + "eu/" + k + ".png", { priority: "low" })).blob(); } catch (e) { return; } }
 }
 
 /* ───────────── the globe: the ground beneath the points, the coarse world around them, the air ───────────── */
@@ -706,7 +796,7 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
   if (im) {
     if (!isSmall) {
       const mat = pointMat.clone();
-      mat.uniforms = { ...uniforms, uCoarse: { value: 1 }, uCovOn: { value: 0 }, uSize: { value: 8 } };
+      mat.uniforms = { ...uniforms, uCoarse: { value: 1 }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uSize: { value: 8 } };
       const c = makeCloud(im, { world: w, depth: d, relief: EU.relief, keepLand: 0.8, keepSea: 0, hard: true, stride: 1, capShare: 0.42, mat,
         skip: (x, z, q) => inside(x, z) > 9 * q });   // they mingle with the fine ones along the seam
       c.points.position.set(ox, 0, oz); euGroup.add(c.points);
@@ -736,7 +826,7 @@ function outerSea(img, w, d, ox, oz, inside) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aShade", new THREE.BufferAttribute(A, 1));
   g.setAttribute("aRand", new THREE.BufferAttribute(B, 1)); g.setAttribute("aWater", new THREE.BufferAttribute(new Float32Array(c).fill(1), 1));
-  const mat = pointMat.clone(); mat.uniforms = { ...uniforms, uCovOn: { value: 0 } };
+  const mat = pointMat.clone(); mat.uniforms = { ...uniforms, uCovOn: { value: 0 }, uHalfN: { value: c >> 1 } };
   const pts = new THREE.Points(g, mat); pts.position.set(ox, 0, oz); pts.frustumCulled = false; pts.userData.n = c;
   return pts;
 }
@@ -759,10 +849,11 @@ function stepGlobe(dt) {   // once per frame, after the camera has moved
   renderer.getSize(wayMat.uniforms.uRes.value);
   // from afar half the points are enough: they lie closer than the screen's pixels, and the ground beneath is drawn anyway
   if (eu && eu.thinned !== true && !(DEBUG && DEBUG.full)) {
-    const d = camera.position.distanceTo(controls.target), n = d > (eu.sparse ? 430 : 480) ? eu.half : eu.total;
-    eu.sparse = n === eu.half;
+    const k = uniforms.uHalfK.value = 1 - sstep(300, 560, camera.position.distanceTo(controls.target));   // the other half comes in by and by
+    uniforms.uHalfN.value = eu.half;
+    const n = k > 0 ? eu.total : eu.half;
     if (eu.points.geometry.drawRange.count !== n) eu.points.geometry.setDrawRange(0, n);
-    if (eu.sea) eu.sea.geometry.setDrawRange(0, eu.sparse ? eu.sea.userData.n >> 1 : eu.sea.userData.n);
+    if (eu.sea) eu.sea.geometry.setDrawRange(0, k > 0 ? eu.sea.userData.n : eu.sea.userData.n >> 1);
   }
   if (entered) wayMat.uniforms.uReveal.value = reduceMotion ? 1 : Math.min(1, wayMat.uniforms.uReveal.value + dt / 7);
 }
@@ -1124,7 +1215,7 @@ const STOP = STEEP.clone().multiplyScalar(84);
 const detUniforms = {
   uCurve: { value: 0 },
   uSpan: { value: DETAIL.world }, uDrift: { value: 6 }, uFar: { value: 6000 }, uForm: { value: 0 },
-  uDim: { value: 1 }, uScale: { value: 1 }, uRise: { value: 0 }, uSoft: { value: 0 }, uHoleA: { value: 0 }, uCovOn: { value: 0 },
+  uDim: { value: 1 }, uScale: { value: 1 }, uRise: { value: 0 }, uSoft: { value: 0 }, uHoleA: { value: 0 }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uLodR: { value: 0 },
   uFocus: { value: new THREE.Vector3(9999, 0, 9999) }, uSolid: { value: 0 }, uSize: { value: 1 }, uDrop: { value: 0.04 }, uTempOn: { value: 0 },
 };
 const detMat = pointMat.clone();
@@ -1393,6 +1484,7 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 function zoomTo(p1, c1, dur, late) {
   return new Promise((res) => {
     const c0 = controls.target.clone(), o0 = camera.position.clone().sub(c0), o1 = p1.clone().sub(c1);
+    LOD.ahead = o1.length() < 200 ? c1.clone() : null;
     flight = { zoom: true, t0: performance.now(), dur: reduceMotion ? 1 : dur, c0, c1: c1.clone(), late,
                l0: Math.log(o0.length()), l1: Math.log(o1.length()), n0: o0.normalize(), n1: o1.normalize(), res };
   });
@@ -1442,6 +1534,8 @@ async function flyToStop(idx) {
   stopIdx = idx;
 }
 
+// between the map and a scan the picture goes dark for a moment: what has to be built is built behind it
+const veil = (on) => { fadeEl.classList.toggle("on", on); if (on) shrineLayer.style.opacity = 0; return new Promise((r) => setTimeout(r, reduceMotion ? 0 : on ? 480 : 60)); };
 // step two: into the scan
 async function enterScan() {
   if (busy || mode !== "europe" || stopIdx < 0) return;
@@ -1449,6 +1543,7 @@ async function enterScan() {
   if (!hasScan(stopIdx)) { busy = false; showLinks(); return; }
   const idx = stopIdx, sc = scanOf(idx);
   if (await sc.ready) {
+    await veil(true);
     buildDetail(idx, sc.img);
     euGroup.visible = false; detGroup.visible = true;
     mode = "detail"; detIdx = idx;
@@ -1460,6 +1555,7 @@ async function enterScan() {
     document.body.classList.add("detail");
     // the scan assembles point by point where it lies; the camera does not move
     setEuForm(0); setDetForm(0);
+    veil(false);
     await tween(SHRINES[idx].solid ? 2600 : 1500, (k) => setDetForm(k));
   }
   busy = false; showLinks();
@@ -1470,6 +1566,7 @@ async function leaveScan(up) {
   if (busy || mode !== "detail") return;
   busy = true;
   const idx = detIdx, g = groundOf(shrineObjs[idx]);
+  await veil(true);
   clearDetail();
   detGroup.visible = false; euGroup.visible = true;
   mode = "europe"; detIdx = -1; stopIdx = idx;
@@ -1477,8 +1574,9 @@ async function leaveScan(up) {
   controls.minDistance = 10; controls.maxDistance = maxDist();
   controls.target.copy(g); camera.position.copy(g).add(STOP);
   document.body.classList.remove("detail");
-  setPanelMin(false);
+  setPanelMin(phone());
   setEuForm(1);
+  await veil(false);
   showLinks();
   if (up) await riseFromStop();
   busy = false; showLinks();
@@ -1493,8 +1591,9 @@ async function riseFromStop() {
 async function exchange(idx) {
   const sc = scanOf(idx);
   if (await sc.ready) {
+    await veil(true);
     buildDetail(idx, sc.img);
-    detIdx = idx;
+    detIdx = idx; shrineLayer.style.opacity = 1; veil(false);
     useView(det);
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
@@ -1534,7 +1633,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   const s = o.s;
   current = idx; busy = true;
   markActive(idx);
-  if (phone()) foldIndex(false);   // phones: out of the way of the panel
+  if (phone()) { foldIndex(false); if (panel.hidden) setPanelMin(true); }   // phones: the small player, the land keeps the room
   for (const m of markers) closeCluster(m.el);
   detMark.querySelector(".shrine-label").textContent = s.place;
 
@@ -2307,6 +2406,7 @@ function stepJourney(dt) {
   const here = j.path.glide(s), ahead = j.path.glide(s + j.dist * 1.5), behind = j.path.glide(s - j.dist * 0.5);
   const want = ahead.clone().sub(behind).setY(0);
   if (want.lengthSq() > 1e-6) j.heading.lerp(want.normalize(), Math.min(1, dt * 0.8)).normalize();
+  LOD.ahead = j.path.glide(smoother(Math.min(1, k + 4500 / j.dur)) * j.path.len);
   const tgt = here.clone(); tgt.y = here.y * sy;
   const cam = tgt.clone().addScaledVector(j.heading, -j.dist * Math.cos(j.elev)); cam.y = tgt.y + j.dist * Math.sin(j.elev);
   // ease from where the camera was into the journey
@@ -2315,7 +2415,7 @@ function stepJourney(dt) {
   camera.position.copy(j.p0).lerp(cam, b);
   camera.lookAt(controls.target);
   if (j.onNear && performance.now() - j.start >= j.dur - j.lead) { const f = j.onNear; j.onNear = null; f(); }
-  if (k >= 1) { journey = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); }
+  if (k >= 1) { journey = null; LOD.ahead = null; controls.enabled = true; document.body.classList.remove("journey"); j.res(); }
 }
 // listening: resolves when the recording ends, on "next", or when the pilgrimage stops
 function listenThrough(tok) {
@@ -2346,7 +2446,7 @@ const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasS
 async function arrive(i, tok, direct) {
   openShrine(i, direct, true); await idle(tok);
   if (tok !== PIL.token) return;
-  setPanelMin(false);
+  setPanelMin(phone());
   if (mode === "europe" && hasScan(i)) { await enterScan(); await idle(tok); }
 }
 async function pilgrimage(from = 0) {
@@ -2363,6 +2463,7 @@ async function pilgrimage(from = 0) {
     pilStrip(`station ${i + 1} of ${SHRINES.length} · ${fmtKm(WAY.at[i] || 0)}`); pilHud.hidden = true;
     await arrive(i, tok, i > from && arrivedByWay); if (tok !== PIL.token) break;
     arrivedByWay = false;
+    if (i + 1 < SHRINES.length && !sameGround(i, i + 1)) warmLeg(i, tok);
     await listenThrough(tok); if (tok !== PIL.token) break;
     if (i === SHRINES.length - 1) break;
     if (sameGround(i, i + 1)) continue;                      // the next recording stands on the same ground
@@ -2451,7 +2552,7 @@ function loop() {
     controls.target.lerpVectors(f.c0, f.c1, Math.abs(d1 - d0) > 1e-3 ? (d - d0) / (d1 - d0) : e);
     tmp.copy(f.n0).lerp(f.n1, e).normalize();
     camera.position.copy(controls.target).addScaledVector(tmp, d);
-    if (k >= 1) { flight = null; f.res(); }
+    if (k >= 1) { flight = null; LOD.ahead = null; f.res(); }
   } else if (flight) {
     const k = Math.min(1, (performance.now() - flight.t0) / flight.dur), e = ease(k);
     camera.position.lerpVectors(flight.p0, flight.p1, e);

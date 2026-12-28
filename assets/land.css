@@ -76,6 +76,9 @@ footer a, footer button, footer input { pointer-events: auto; }
 
 @media (max-width: 1180px) { #line img { --c: clamp(110px, 100vh - 250px - min(51vh, 36vw), 240px); } footer { grid-template-columns: 1fr; } .rest { justify-content: flex-start; } }
 @media (max-width: 760px) {
+  h1, #albums, .rest, .shade { transition: opacity .5s ease; }
+  .roam h1, .roam .rest, .roam:not(.chosen) #albums { opacity: 0; } .roam .rest, .roam:not(.chosen) #albums { pointer-events: none; } .roam .rest a, .roam:not(.chosen) #albums button { pointer-events: none; } .roam .shade { opacity: .45; }
+  .roam.album #line img { opacity: 0; transition: opacity .5s; }
   nav ul { gap: 4px 12px; max-width: 58vw; }
   h1 { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 13.5vw; }
   .shade { background: linear-gradient(180deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.72) 120px, rgba(8,7,12,0) 240px), linear-gradient(0deg, rgba(8,7,12,.94) 0, rgba(8,7,12,.78) 130px, rgba(8,7,12,0) 240px); }

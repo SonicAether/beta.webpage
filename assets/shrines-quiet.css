@@ -140,3 +140,4 @@ body:not(.entered) #title { opacity: 1; }
 body.detail.has-panel.panel-min .hud-detail { right: var(--r); }
 .hud-detail { background: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 body.detail.has-panel.panel-min.prayer-open .hud-detail { right: calc(var(--r) + 384px); }
+#fade { transition-duration: .45s; }
