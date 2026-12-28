@@ -547,37 +547,6 @@ body.panel-min #panel .region, body.panel-min #panel .spectro-wrap, body.panel-m
 body.panel-min #panel .p-note, body.panel-min #panel .p-scroll { display: none !important; }
 @media (max-width: 720px) { body.panel-min #panel { top: auto; bottom: 0; } }
 
-/* the scan in miniature: a window over the map; its middle is the canvas itself, drawn into from below */
-#mini { position: fixed; z-index: 12; top: calc(84px + env(safe-area-inset-top, 0px));
-  --mw: min(620px, calc(100vw - 600px)); width: var(--mw); left: max(96px, calc((100vw - 484px - var(--mw)) / 2));
-  display: flex; flex-direction: column; border: 1px solid var(--line); pointer-events: auto;
-  opacity: 0; transform: translateY(-8px); transition: opacity .45s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
-#mini.open { opacity: 1; transform: none; }
-#mini[hidden] { display: none; }
-#mini .mini-head, #mini .mini-foot { background: var(--glass); backdrop-filter: blur(18px) saturate(1.15); -webkit-backdrop-filter: blur(18px) saturate(1.15); }
-#mini .mini-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); }
-#mini-title { font-size: 9px; letter-spacing: .2em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#mini .mini-btns { display: flex; align-items: center; gap: 6px; flex: none; }
-#mini-full { font-size: 9px; letter-spacing: .2em; color: var(--ink); padding: 6px 10px; border: 1px solid var(--line); transition: border-color .3s, color .3s; }
-#mini-full:hover { color: var(--ice); border-color: var(--ice); }
-#mini-close { width: 26px; height: 26px; position: relative; color: var(--dim); }
-#mini-close::before, #mini-close::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 1px; background: currentColor; transform: rotate(45deg); }
-#mini-close::after { transform: rotate(-45deg); }
-#mini-close:hover { color: var(--ice); }
-#mini-view { position: relative; aspect-ratio: 16 / 10; cursor: grab; touch-action: none; background: var(--void); }
-#mini-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#mini-view:active { cursor: grabbing; }
-#mini .mini-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; letter-spacing: .22em; color: var(--faint); opacity: 0; transition: opacity .3s; }
-#mini.loading .mini-wait { opacity: 1; }
-#mini .mini-foot { padding: 6px 14px; font-size: 9px; letter-spacing: .06em; color: var(--faint); border-top: 1px solid var(--line); }
-#mini .mini-foot a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(165, 207, 228, .25); }
-@media (max-width: 1100px) { #mini { --mw: min(560px, calc(100vw - 520px)); } }
-@media (max-width: 900px) { #mini { --mw: calc(100vw - 520px); left: 22px; } }
-@media (max-width: 720px) {
-  #mini { --mw: auto; left: 10px; right: 10px; top: calc(146px + env(safe-area-inset-top, 0px)); }
-  #mini-view { aspect-ratio: auto; height: calc(100vh - 400px); min-height: 160px; }   /* the panel folds while it is open */
-}
-body.mini-open .scan-link { display: none !important; }   /* the miniature is open: no second way into it */
 body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on this ground stays findable while one plays */
 
 /* the index: a shrine not yet visited shows only its number */
@@ -631,14 +600,14 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
 
 /* fingers need more room than a mouse */
 @media (pointer: coarse) {
-  .shrine-btn, .cluster-list button, .scan-link, #prayer-lang, #mini-close, .pil-next, .pil-end, #r-close, #r-next { position: relative; }
+  .shrine-btn, .cluster-list button, .scan-link, #prayer-lang, .pil-next, .pil-end, #r-close, #r-next { position: relative; }
   .scan-link { position: absolute; }
   .shrine-btn::before { content: ""; position: absolute; inset: -12px -10px; }
   #r-close::before, #r-next::before, #prayer-lang::before, .pil-next::before, .pil-end::before { content: ""; position: absolute; inset: -12px -8px; }
   .shrine, .hud button, .hud-atmo button, #panel, #radio, #back { touch-action: manipulation; }
   #panel, #radio { touch-action: pan-y; }
-  #p-min, #close, #mini-close { width: 40px; height: 40px; }
-  #p-min::before, #close::before, #close::after, #mini-close::before, #mini-close::after { left: 12px; right: 12px; }
+  #p-min, #close { width: 40px; height: 40px; }
+  #p-min::before, #close::before, #close::after { left: 12px; right: 12px; }
   #p-min::after { top: 14px; bottom: 14px; }
   .p-btns { margin: -8px -10px 0 0; }
   body.panel-min #panel .p-btns { margin: 0 -10px 0 0; }
@@ -691,8 +660,6 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
   .prayer { padding-top: 6px; }
   #p-pil, #p-pil button { font-size: 10px; letter-spacing: .12em; }
   #pilgrim .pil-k, #pil-text span, #pilgrim .pil-ctl button { font-size: 10px; }
-  #mini-title, #mini-full, #mini .mini-foot { font-size: 10px; letter-spacing: .08em; }
-  #mini-full { padding: 11px 10px; white-space: nowrap; }
   .r-credit { font-size: 10px; }
   .veil .beta { font-size: 11px; }
 }
@@ -702,8 +669,6 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
   #panel { max-height: 60dvh; }
   .radio { max-height: 64dvh; }
   #panel.sheet-prayer, #panel.sheet-notes, #panel.sheet-info { height: calc(100dvh - 64px); max-height: calc(100dvh - 64px); }
-  #mini { top: calc(56px + env(safe-area-inset-top, 0px)); }
-  #mini-view { height: calc(100dvh - 330px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .hud-index.open #index-list { max-height: calc(100dvh - 400px); overflow-y: auto; overscroll-behavior: contain; }
 }
 
@@ -715,7 +680,6 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
   .p-head .region { font-size: 10px; }
   .player { padding-top: 8px; padding-bottom: 4px; gap: 4px; }
   #spectro { height: 40px; }
-  #mini-view { min-height: 150px; }
 }
 
 /* on their side */
@@ -738,8 +702,6 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
   .p-head, .player, .data, .prayer, .p-actions { padding-left: 16px; }
   .hud-top { padding-top: 12px; }
   nav ul { flex-direction: row; gap: 0 14px; }
-  #mini { --mw: auto; left: max(12px, env(safe-area-inset-left, 0px)); right: calc(min(380px, 47vw) + env(safe-area-inset-right, 0px) + 12px); top: 10px; }
-  #mini-view { aspect-ratio: auto; height: calc(100dvh - 106px); min-height: 120px; }
   .radio { top: 0; bottom: 0; right: 0; left: auto; width: min(380px, 47vw); max-height: none; border: 0; border-left: 1px solid var(--line); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
   .hud-index { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .hud-index.open #index-list { max-width: 40vw; max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; }   /* one column: the land beside it stays free */
@@ -756,7 +718,6 @@ body.listening .shrine.sib:not(.off) { opacity: .7; }   /* another recording on 
   .veil h1 .beta { display: inline; margin: 0 0 0 8px; }
   .veil p { line-height: 1.6; }
 }
-@media (max-width: 720px) and (orientation: portrait) { #mini-title { display: none; } #mini .mini-head { justify-content: flex-end; } }
 @media (max-width: 350px) { #touch-hint { font-size: 9px; } .brand a { letter-spacing: .2em; font-size: 12px; } nav a { letter-spacing: .1em; } }
 
 /* ══ field notes ══ */
@@ -802,11 +763,10 @@ body.listening #play { box-shadow: 0 0 0 5px rgba(188, 203, 159, .2), 0 0 34px r
 .veil .eyebrow { white-space: nowrap; letter-spacing: .24em; }
 .veil p:not(.phones-big) { font-family: var(--f-text); font-size: 18px; line-height: 1.55; letter-spacing: 0; color: #d9dbd0; text-wrap: pretty; }
 /* softer edges */
-#panel, .radio, #mini, #pilgrim { border-radius: 10px; }
-#mini { overflow: hidden; }
+#panel, .radio, #pilgrim { border-radius: 10px; }
 @media (min-width: 721px) and (min-height: 501px) { #panel { overflow: hidden; } }   /* on phones the panel itself scrolls */
 #spectro { border-radius: 4px; border-color: transparent; }
-#scan-btn, #back, .scan-link, #mini-full, .p-actions .p-tab { border-radius: 5px; }
+#scan-btn, #back, .scan-link, .p-actions .p-tab { border-radius: 5px; }
 .notes figure button, .notes figure img { border-radius: 6px; }
 .prayer h2, .notes h2 { color: var(--lichen); }
 #p-prayer { color: rgba(241, 237, 226, .82); }

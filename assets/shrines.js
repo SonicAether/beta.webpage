@@ -860,7 +860,7 @@ function buildShrines() {
       // each stands at its own place (see placeLabels)
       el.classList.add("cluster", "open");
       el.innerHTML = `<button type="button" class="shrine-btn area-btn" aria-label="${area}: ${members.length} shrines, move closer"><span class="shrine-mark" aria-hidden="true"></span></button><ul class="cluster-list" aria-label="${area}"></ul>`;
-      el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? enterScan() : zoomToArea(base)));
+      el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? seeGround() : zoomToArea(base)));
       const ul = el.querySelector("ul");
       members.forEach((i) => {
         const s = SHRINES[i], item = document.createElement("li");
@@ -1246,7 +1246,7 @@ function buildScanWay(idx, img) {
     const r = px[(y * GW + x) * 4];
     let n = 0;
     for (const [a, b, fx, fy] of waves) n += Math.sin((x / GW) * fx * 6.28 + a) * Math.sin((y / GH) * fy * 6.28 + b);
-    const base = r === 3 ? Infinity : r <= 1 ? 80 : r === 2 ? 10 : 1;   // outside the scan · sea and lakes · rivers · land
+    const base = r === 3 ? 60 : r <= 1 ? 80 : r === 2 ? 10 : 1;   // outside the scan, or its thinning edge · sea and lakes · rivers · land
     cost[y * GW + x] = base * (1 + 2.2 * Math.pow(n / 7 + 0.5, 2));
   }
   const toCell = (v) => [Math.max(0, Math.min(GW - 1, Math.round((v.x / det.W + 0.5) * GW))), Math.max(0, Math.min(GH - 1, Math.round((v.z / det.D + 0.5) * GH)))];
@@ -1374,8 +1374,8 @@ function placeInScan(idx) {
 // where the camera rests in a scan: the same steep view, looking toward `heading`
 // (degrees, 0 = north, 270 = west), so that for example a coast can lie at the bottom of the picture
 const SCAN_VIEW = { angle: 45, dist: 210 };   // camera in a scan: degrees above the ground, distance
-const homeCam = (b, heading = 0) => {
-  const h = heading * Math.PI / 180, a = SCAN_VIEW.angle * Math.PI / 180, r = SCAN_VIEW.dist;
+const homeCam = (b, heading = 0, near = 1) => {
+  const h = heading * Math.PI / 180, a = SCAN_VIEW.angle * Math.PI / 180, r = SCAN_VIEW.dist * (upright() ? 1 : near);
   return new THREE.Vector3(b.x - Math.sin(h) * Math.cos(a) * r, b.y + Math.sin(a) * r, b.z + Math.cos(h) * Math.cos(a) * r);
 };
 function setEuForm(v) {
@@ -1443,7 +1443,7 @@ async function flyToStop(idx) {
 }
 
 // step two: into the scan
-async function enterScan(from) {
+async function enterScan() {
   if (busy || mode !== "europe" || stopIdx < 0) return;
   busy = true; showLinks();
   if (!hasScan(stopIdx)) { busy = false; showLinks(); return; }
@@ -1456,8 +1456,7 @@ async function enterScan(from) {
     controls.minDistance = 7; controls.maxDistance = 520;
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
-    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view));
-    if (from) { controls.target.copy(from.t); camera.position.copy(from.p); }   // the view of the miniature, now on the whole screen
+    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view, SHRINES[idx].near));
     document.body.classList.add("detail");
     // the scan assembles point by point where it lies; the camera does not move
     setEuForm(0); setDetForm(0);
@@ -1478,6 +1477,7 @@ async function leaveScan(up) {
   controls.minDistance = 10; controls.maxDistance = maxDist();
   controls.target.copy(g); camera.position.copy(g).add(STOP);
   document.body.classList.remove("detail");
+  setPanelMin(false);
   setEuForm(1);
   showLinks();
   if (up) await riseFromStop();
@@ -1498,7 +1498,7 @@ async function exchange(idx) {
     useView(det);
     // look at a point between the shrine and the middle of the scan, so the land fills the picture
     const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55);
-    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view));
+    controls.target.copy(vt); camera.position.copy(homeCam(vt, SHRINES[idx].view, SHRINES[idx].near));
     setDetForm(0);
     await tween(SHRINES[idx].solid ? 2600 : 1500, (k) => setDetForm(k));
   }
@@ -1527,9 +1527,8 @@ function openShrine(idx, direct, fromPilgrimage) {
   if (PIL.on && !fromPilgrimage) { if (idx !== current) { player.unlock(); pilgrimJump(idx); } return; }
   if (!fromPilgrimage && idx !== current) cutFlight();
   if (busy || (mode === "detail" && idx === detIdx)) return;
-  if ((MINI.on || !miniBox.hidden) && !(direct && MINI.on && terrainOf(MINI.idx) === terrainOf(idx))) closeMini();
   // at the stop above this shrine, its cross leads straight into the LIDAR scan
-  if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) enterScan(); return; }
+  if (mode === "europe" && idx === stopIdx && current === idx) { if (hasScan(idx)) seeGround(); return; }
   if (window.AetherRadio && window.AetherRadio.on()) window.AetherRadio.stop(true);
   const o = shrineObjs[idx];
   const s = o.s;
@@ -1561,6 +1560,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   $("#d-rig").textContent = s.rig;
   prayerOf = s; renderPrayer();
   $(".prayer").hidden = !(s.prayer || []).length;
+  reopen.textContent = (s.prayer || []).length ? "Prayer" : "About this recording";
   renderNotes(s);
   for (const [dt, dd] of [["#d-rig-label", "#d-rig"], ["#d-temp-label", "#d-temp"], ["#d-weather-label", "#d-weather"], ["#d-wind-label", "#d-wind"]])
     $(dt).hidden = $(dd).hidden = !$(dd).textContent || $(dd).textContent === "—";
@@ -1579,7 +1579,6 @@ function closePanel() {
   if (PIL.on) { setPanelMin(true); return; }   // the pilgrimage goes on: the panel only folds
   cutFlight();
   if (busy) return;
-  closeMini();
   player.pause();
   panel.classList.remove("open");
   document.body.classList.remove("has-panel", "listening");
@@ -1592,98 +1591,15 @@ function closePanel() {
 }
 $("#close").addEventListener("click", closePanel);
 backBtn.addEventListener("click", () => leaveScan(false));
-scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : openMini()));
-scanLink.addEventListener("click", () => openMini());
+scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : seeGround()));
+scanLink.addEventListener("click", () => seeGround());
 
-/* ───────────── the scan in miniature ─────────────
-   "Detailed LIDAR view" first opens the scan small, in a window over the map; it turns slowly and
-   can be turned by dragging. "Full screen" then descends into it. Drawn by the same renderer, then
-   copied into the window's own canvas. */
-const MINI = { on: false, idx: -1, wasMin: null, cam: new THREE.PerspectiveCamera(40, 1.6, 0.5, 9000), t: new THREE.Vector3(), r: 1, a: 0, e: 0.5, drag: null, tok: 0 };
-const miniBox = $("#mini"), miniView = $("#mini-view"), miniCv = $("#mini-cv"), miniCtx = miniCv.getContext("2d");
-async function openMini() {
-  if (busy || mode !== "europe" || stopIdx < 0 || !hasScan(stopIdx)) return;
-  if (MINI.on && MINI.idx === stopIdx) return;
-  const idx = stopIdx, tok = ++MINI.tok, sc = scanOf(idx);
-  miniBox.hidden = false; requestAnimationFrame(() => miniBox.classList.add("open"));
-  document.body.classList.add("mini-open");
-  // phones: the panel folds to make room, and opens again with the miniature's close
-  if (upright() && MINI.wasMin == null) { MINI.wasMin = document.body.classList.contains("panel-min"); setPanelMin(true); }
-  $("#mini-title").textContent = SHRINES[idx].place;
-  $("#mini-src").innerHTML = linkSources(SHRINES[idx].source || "");
-  miniBox.classList.add("loading");
-  if (!(await sc.ready) || tok !== MINI.tok || mode !== "europe") return;
-  buildDetail(idx, sc.img);
-  detGroup.visible = false;
-  miniBox.classList.remove("loading");
-  MINI.on = true; MINI.idx = idx;
-  // the same first view as on the whole screen, as an orbit that can be turned
-  const vt = detBase.clone().lerp(new THREE.Vector3(0, detBase.y, 0), 0.55), p = homeCam(vt, SHRINES[idx].view);
-  const d = p.clone().sub(vt);
-  MINI.t.copy(vt); MINI.r = d.length(); MINI.a = Math.atan2(d.x, d.z); MINI.e = Math.asin(Math.min(0.99, d.y / MINI.r));
-  setDetForm(0);
-  tween(SHRINES[idx].solid ? 2600 : 1500, (k) => tok === MINI.tok && setDetForm(k));
-}
-function closeMini() {
-  MINI.tok++;
-  if (MINI.on && mode === "europe") clearDetail();
-  MINI.on = false; MINI.idx = -1;
-  miniBox.classList.remove("open", "loading"); document.body.classList.remove("mini-open");
-  if (MINI.wasMin != null) { if (!MINI.wasMin) setPanelMin(false); MINI.wasMin = null; }
-  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
-}
-function miniPose() {
-  const ce = Math.cos(MINI.e);
-  return MINI.t.clone().add(new THREE.Vector3(Math.sin(MINI.a) * ce, Math.sin(MINI.e), Math.cos(MINI.a) * ce).multiplyScalar(MINI.r));
-}
-$("#mini-close").addEventListener("click", closeMini);
-$("#mini-full").addEventListener("click", () => {
-  if (!MINI.on) return;
-  const from = { p: miniPose(), t: MINI.t.clone() };
-  MINI.tok++; MINI.on = false; MINI.idx = -1;
-  miniBox.classList.remove("open"); document.body.classList.remove("mini-open");
-  MINI.wasMin = null;   // full screen: the panel stays folded, the land is the point now
-  setTimeout(() => { if (!miniBox.classList.contains("open")) miniBox.hidden = true; }, 400);
-  enterScan(from);
-});
-// turning the miniature: drag sideways and up and down; the wheel moves closer
-const fingers = new Map();   // two fingers on the miniature: closer and further
-const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-const miniLift = (e) => { fingers.delete(e.pointerId); MINI.pinch = null; MINI.drag = null; };
-miniView.addEventListener("pointerdown", (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (fingers.size === 2) { MINI.drag = null; MINI.pinch = { d: spread(), r: MINI.r }; return; }
-  MINI.drag = { x: e.clientX, y: e.clientY, a: MINI.a, e: MINI.e }; miniView.setPointerCapture(e.pointerId); });
-miniView.addEventListener("pointermove", (e) => {
-  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (MINI.pinch && fingers.size === 2) { MINI.r = Math.max(40, Math.min(900, MINI.pinch.r * MINI.pinch.d / spread())); return; }
-  if (!MINI.drag) return;
-  MINI.a = MINI.drag.a - (e.clientX - MINI.drag.x) * 0.008;
-  MINI.e = Math.max(0.12, Math.min(1.45, MINI.drag.e + (e.clientY - MINI.drag.y) * 0.006));
-});
-miniView.addEventListener("pointerup", miniLift);
-miniView.addEventListener("pointercancel", miniLift);
-miniView.addEventListener("wheel", (e) => { e.preventDefault(); MINI.r = Math.max(40, Math.min(900, MINI.r * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-miniView.addEventListener("dblclick", () => $("#mini-full").click());
-function renderMini(dt) {
-  if (!MINI.on || !det || mode !== "europe") return;
-  const cr = renderer.domElement.getBoundingClientRect(), r = miniView.getBoundingClientRect();
-  const x = r.left - cr.left, y = cr.bottom - r.bottom, w = r.width, h = r.height;
-  if (w < 4 || h < 4) return;
-  if (!MINI.drag && !reduceMotion) MINI.a += dt * 0.06;
-  MINI.cam.aspect = w / h; MINI.cam.updateProjectionMatrix();
-  MINI.cam.position.copy(miniPose()); MINI.cam.lookAt(MINI.t);
-  const px = uniforms.uPx.value;
-  uniforms.uPx.value = px * Math.max(0.5, Math.min(1, (h / cr.height) * 1.5));   // finer points in the small picture
-  euGroup.visible = false; detGroup.visible = true;
-  renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h);
-  renderer.render(scene, MINI.cam);
-  // copied at once into the window's own canvas, which covers the map's labels beneath it
-  const pr = renderer.getPixelRatio(), cw = Math.round(w * pr), ch = Math.round(h * pr);
-  if (miniCv.width !== cw || miniCv.height !== ch) { miniCv.width = cw; miniCv.height = ch; }
-  miniCtx.drawImage(renderer.domElement, Math.round(x * pr), Math.round((cr.height - y - h) * pr), cw, ch, 0, 0, cw, ch);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
-  euGroup.visible = true; detGroup.visible = false;
-  uniforms.uPx.value = px;
+// into the ground: it takes the whole screen and the panel folds to its name and the player;
+// "Prayer" in the folded panel opens it again
+async function seeGround() {
+  if (busy || mode !== "europe" || stopIdx < 0) return;
+  setPanelMin(true);
+  await enterScan();
 }
 // below the player: on phones three small buttons (the prayer, the recording's data, the scan);
 // prayer and data open as a sheet over the player. On wide screens only the scan button shows.
@@ -1692,6 +1608,10 @@ actions.className = "p-actions";
 actions.innerHTML = `<button type="button" class="u p-tab" data-sheet="prayer">Prayer</button><button type="button" class="u p-tab" data-sheet="notes" hidden>Notes</button><button type="button" class="u p-tab" data-sheet="info">Recording</button>`;
 actions.appendChild(scanBtn);
 panel.querySelector(".player").after(actions);
+const reopen = document.createElement("button");
+reopen.id = "reopen"; reopen.type = "button";
+reopen.addEventListener("click", () => { setPanelMin(false); panel.querySelector(".p-scroll").scrollTop = 0; });
+actions.append(reopen);
 const sheetClose = document.createElement("button");
 sheetClose.type = "button"; sheetClose.className = "sheet-close u"; sheetClose.textContent = "Close ×";
 panel.querySelector(".p-scroll").prepend(sheetClose);
@@ -2411,14 +2331,13 @@ function aetherIn() {
 }
 function aetherOut(sec = 6) { if (aether) { aether.stop(sec); aether = null; } }
 const sameGround = (a, b) => terrainOf(a) === terrainOf(b) && hasScan(a) && hasScan(b);
-// at a station the scan opens in the miniature window (full screen stays the listener's choice);
-// the next recording on the same ground takes its place in the open window
+// at a station the ground opens on the whole screen, beside the prayer; the next recording on the
+// same ground is a step within it
 async function arrive(i, tok, direct) {
-  const keep = MINI.on && mode === "europe" && terrainOf(MINI.idx) === terrainOf(i) && hasScan(i);
-  openShrine(i, direct || keep, true); await idle(tok);
+  openShrine(i, direct, true); await idle(tok);
   if (tok !== PIL.token) return;
-  if (keep && MINI.on) { placeInScan(i); MINI.idx = i; $("#mini-title").textContent = SHRINES[i].place; return; }
-  if (mode === "europe" && hasScan(i)) await openMini();
+  setPanelMin(false);
+  if (mode === "europe" && hasScan(i)) { await enterScan(); await idle(tok); }
 }
 async function pilgrimage(from = 0) {
   const tok = ++PIL.token; PIL.on = true; let arrivedByWay = false;
@@ -2440,7 +2359,6 @@ async function pilgrimage(from = 0) {
     const n = SHRINES[i + 1];
     pilSay(`on the way to <b>${n.place}</b><span>${fmtKm(WAY.legs[i] ? WAY.legs[i].km : 0)}${WAY.legs[i] && WAY.legs[i].pts.some((p) => p[2]) ? " · with a ferry" : ""}</span>`);
     pilHud.hidden = false; placePil();
-    closeMini();
     if (mode === "detail") { await leaveScan(false); await idle(tok); }
     // the panel steps aside for the journey
     panel.classList.remove("open"); document.body.classList.remove("has-panel");
@@ -2496,7 +2414,7 @@ document.querySelectorAll(".pil-next").forEach((b) => b.addEventListener("click"
   else if (journey) journey.start -= journey.dur;
   else if (PIL.on && !PIL.fading) PIL.wantNext = PIL.token;   // still arriving: move on as soon as it is there
 }));
-// everything else (another view, the overview, the miniature, full screen) leaves the pilgrimage running;
+// everything else (another view, the overview, the ground) leaves the pilgrimage running;
 // only "Stop pilgrimage" ends it
 
 function loop() {
@@ -2555,7 +2473,6 @@ function loop() {
 
   stepGlobe(dt); stepHeard(dt);
   renderer.render(scene, camera);
-  renderMini(dt);
   placeLabels();
   if (!panel.hidden) { player.render(); drawSpectro(); }
   stepScale();
@@ -2675,7 +2592,6 @@ window.SA_MAP = { radioAt, radioOff };
 document.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.stopPropagation()));
 addEventListener("keydown", (e) => {
   if (!entered || photoFull.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, textarea")) return;
-  if (e.key === "Escape" && !miniBox.hidden) { closeMini(); return; }
   if (e.key === "Escape" && !panel.hidden) closePanel();
   if (e.code === "Space" && !panel.hidden && !e.target.matches("button")) { e.preventDefault(); player.toggle(); }
   if (/^[0-9]$/.test(e.key)) { const i = (+e.key + 9) % 10; if (SHRINES[i]) openShrine(i); }   // 1–9, and 0 for the tenth

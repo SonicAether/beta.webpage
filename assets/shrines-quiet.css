@@ -15,7 +15,7 @@ body { font-family: var(--f-text); font-size: 15px; }
   font-family: var(--f-text); font-style: italic; font-weight: 200; font-size: min(9.4vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none;
   text-shadow: 0 0 40px rgba(8, 7, 12, .8); transition: opacity 1.2s ease; }
 body.listening #title { opacity: .35; }
-body.detail #title, body.mini-open #title, body.journey #title { opacity: 0; }
+body.detail #title, body.journey #title { opacity: 0; }
 
 /* the shade that carries title, menu and legend */
 #shrine-layer::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
@@ -47,12 +47,12 @@ body.detail #title, body.mini-open #title, body.journey #title { opacity: 0; }
 .hud-index:not(.open) #sources:not([hidden]) { display: block; }
 #sources { flex-basis: 100%; max-width: none; margin: 0; font-size: 13px; line-height: 1.6; letter-spacing: 0; color: var(--dim); }
 #sources br { display: none; }
-#sources a, #scan-source a, #mini .mini-foot a { border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .3); text-underline-offset: 3px; }
+#sources a, #scan-source a { border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .3); text-underline-offset: 3px; }
 #index-list { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 22px; padding-bottom: 6px; }
 #index-list button { font-size: 17px !important; font-style: italic !important; }
 
 /* a shrine */
-#panel, .radio, #mini, #pilgrim { border: 0; border-radius: 4px; background: var(--glass); }
+#panel, .radio, #pilgrim { border: 0; border-radius: 4px; background: var(--glass); }
 #panel { width: min(400px, calc(100vw - 44px)); bottom: auto; max-height: calc(100vh - 120px); }
 .p-head { padding: 24px 26px 0; }
 .p-head h2 { margin: 0 0 6px; font-weight: 300; font-size: 29px; line-height: 1.12; }
@@ -68,7 +68,7 @@ body.detail #title, body.mini-open #title, body.journey #title { opacity: 0; }
 .clock .meta { font-size: 16px; letter-spacing: 0; }
 .p-note { font-size: 14px; letter-spacing: 0; line-height: 1.5; border: 0; padding: 0; }
 #scan-btn { width: auto; margin: 0 26px 16px; padding: 0; border: 0; background: none !important; font-size: 17px; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
-.scan-link, #back, #mini-full { border: 0; background: rgba(8, 7, 12, .62); font-size: 15px !important; letter-spacing: 0; padding: 7px 12px; color: var(--ink); }
+.scan-link, #back { border: 0; background: rgba(8, 7, 12, .62); font-size: 15px !important; letter-spacing: 0; padding: 7px 12px; color: var(--ink); }
 .prayer { padding: 12px 26px 22px; }
 .prayer-head { margin: 0; justify-content: flex-end; } .prayer-head h2, .notes h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #prayer-lang { font-size: 13px; }
@@ -83,9 +83,19 @@ body.detail #title, body.mini-open #title, body.journey #title { opacity: 0; }
 #pilgrim { padding: 14px 18px; } #pilgrim .pil-k { display: none; }
 #pil-text { font-size: 18px; letter-spacing: 0; } #pil-text b { margin: 0; font-style: italic; } #pil-text span, #pilgrim .pil-ctl button { font-size: 14px; letter-spacing: 0; text-transform: none; }
 
+/* the ground on the whole screen: the panel folded to its name and the player, "Prayer" opens it again */
+#reopen { display: none; }
+body.panel-min #reopen { display: inline-block; margin: 0 0 16px 20px; font-size: 17px; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
+body.panel-min #panel { width: auto; min-width: 300px; max-width: 360px; }
+body.panel-min #panel .player { padding: 14px 14px 12px 20px; } body.panel-min #panel .p-head { padding: 14px 16px 12px 0; }
+body.panel-min #panel .p-head h2 { font-size: 20px; margin: 0; } body.panel-min #panel .p-head > div { overflow: hidden; }
+body.panel-min #panel #play { width: 42px; height: 42px; } body.panel-min #panel #play::before { left: 16px; top: 13px; }
+body.panel-min #panel #play[aria-pressed="true"]::before { left: 15px; top: 13px; }
+body.panel-min #panel .clock .now { font-size: 17px; }
+body.panel-min #scan-btn { display: none; }
+
 /* the ground */
-#mini .mini-head, #mini .mini-foot { border: 0; background: none; } #mini-title { font-size: 17px; font-style: italic; letter-spacing: 0; color: var(--ink); }
-#mini .mini-foot, #scan-source { font-size: 13px; letter-spacing: 0; color: var(--dim); }
+#scan-source { font-size: 13px; letter-spacing: 0; color: var(--dim); }
 #scale, #next-shrine { font-size: 14px; letter-spacing: 0; } #next-shrine { font-size: 17px; color: var(--ink); } #next-shrine span { margin: 0; font-style: italic; }
 body.detail .hud-index { opacity: 0; pointer-events: none; }
 body.has-panel .hud-index { right: calc(min(400px, 100vw - 44px) + 60px); }
@@ -106,6 +116,7 @@ body:not(.entered) #title { opacity: 1; }
   .place.wide { font-size: 16px; } .place.water { font-size: 14px; }
   .p-actions .p-tab, .p-actions #scan-btn { border: 0; font-size: 16px !important; padding: 10px 2px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
   .p-scroll .sheet-close { font-size: 16px; }
+  body.panel-min #reopen { display: none; } body.panel-min .p-actions #scan-btn:not([hidden]) { display: block; }
   #panel.sheet-prayer .facts, #panel.sheet-notes .facts, #panel.sheet-info .prayer { display: none; }
   .hud-index { gap: 0 18px; } .hud-index button, #archive-link { font-size: 17px !important; padding: 8px 0 !important; }
   body:has(.hud-index.open) #shrine-layer { opacity: 1 !important; }
@@ -114,9 +125,11 @@ body:not(.entered) #title { opacity: 1; }
 @media (max-width: 720px) {
   #title { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 13vw; }
   body.has-panel #title { opacity: 0; }
-  #panel { width: auto; top: auto; bottom: 0; }
+  #panel, body.panel-min #panel { width: auto; max-width: none; top: auto; bottom: 0; }
   .shrine-label { white-space: normal; width: min-content; text-align: left; } .shrine.left .shrine-label { text-align: right; translate: 0 -9px; } .shrine.left.always .shrine-label { translate: 0 2px; }
   .shrine-btn { align-items: flex-start; }
   .p-head { padding: 20px 20px 0; } .p-head h2 { font-size: 25px; } .player, .prayer, .facts, .notes { padding-left: 20px; padding-right: 20px; } .p-actions { padding-left: 20px; padding-right: 20px; }
 }
 @media (max-height: 500px) and (orientation: landscape) { #title { font-size: 11vh; top: 60px; } }
+body.detail.has-panel.panel-min .hud-detail { right: var(--r); }
+.hud-detail { background: none !important; backdrop-filter: none !important; box-shadow: none !important; }
