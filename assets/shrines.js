@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612281851";
+import { SHRINES } from "./shrines-data.js?v=202612281924";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -92,6 +92,7 @@ const uniforms = {
   uSize: { value: isSmall ? 1.6 : 1.35 },
   uPx: { value: renderer.getPixelRatio() },
   uFocus: { value: new THREE.Vector3(9999, 0, 9999) },
+  uOpenA: { value: 0 }, uOpenR: { value: 0 }, uOpenC: { value: new THREE.Vector2() },   // how far the land lies open, in a scan (see stepOpen)
   uLevel: { value: 0 },
   uListen: { value: 0 },
   uInk: { value: new THREE.Color(0xdfe6ea) },
@@ -160,6 +161,15 @@ const TINT = /* glsl */ `
     }
     // the tint keeps the relief: same brightness, other hue
     vec3 tinted(vec3 col, float t, float k) { vec3 tc = tempTint(t), w = vec3(0.3, 0.59, 0.11); return mix(col, tc * dot(col, w) / dot(tc, w) * 1.12, k); }`;
+// How far the land lies open. The light reaches heights a little sooner than hollows, and its edge follows no circle.
+const OPEN = /* glsl */ `
+    uniform float uOpenA, uOpenR;
+    uniform vec2 uOpenC;
+    float openLight(vec2 at, float h) {
+      vec2 q = at - uOpenC;
+      float d = length(q) - h * 1.3 + 9.0 * sin(at.x * 0.041 + 1.7) * sin(at.y * 0.037) + 5.0 * sin(at.x * 0.093 - at.y * 0.071);
+      return mix(0.07, 1.0, 1.0 - smoothstep(uOpenR * 0.25, uOpenR + 14.0, d));
+    }`;
 // plain lines on the overview follow the globe as well
 function onGlobe(mat, fade) {
   mat.onBeforeCompile = (sh) => {
@@ -194,11 +204,12 @@ const pointMat = new THREE.ShaderMaterial({
     uniform sampler2D uCov, uTemp;
     uniform float uTempOn;
     ${KNOWN}
-    uniform vec3 uFocus;
-    varying float vShade, vFog, vSweep, vRing, vWater, vTemp, vTempW, vHaze;
+    varying float vOpen;
+    varying float vShade, vFog, vSweep, vWater, vTemp, vTempW, vHaze;
     varying vec3 vAir;
     ${BEND}
     ${SKY}
+    ${OPEN}
     void main(){
       vec3 p = position;
       vec2 at = (modelMatrix * vec4(position, 1.0)).xz;
@@ -227,12 +238,9 @@ const pointMat = new THREE.ShaderMaterial({
       // LIDAR sweep: a slow band travelling across the terrain
       float sweepX = mod(uTime * uSpan * 0.03, uSpan * 2.0) - uSpan;
       vSweep = exp(-pow((at.x + at.y * 0.25 - sweepX) / (uSpan * 0.006), 2.0));
-      // listening rings around the active shrine, driven by audio level
-      float d = distance(at, uFocus.xz);
-      float r = mod(uTime * 11.0, 60.0);
-      vRing = exp(-pow((d - r) / 1.6, 2.0)) * (1.0 - r / 60.0) * (0.25 + uLevel * 2.2) * uListen;
-      vRing += smoothstep(14.0, 0.0, d) * uLevel * 1.4 * uListen;
-      p.y += vRing * 0.9;
+      // listening opens the land (see stepOpen): light around the shrine, wider the longer one has listened
+      vOpen = 1.0;
+      if (uOpenA > 0.0) vOpen = mix(1.0, openLight(at, p.y), uOpenA);
       // while coarse, points leave the scan's grid, like the scattered returns of the overview
       if (uSoft > 0.0) p.xz += (vec2(fract(aRand * 91.7), fract(aRand * 57.3)) - 0.5) * uJit * pow(uSoft, 1.25);
       vec3 wp = bend((modelMatrix * vec4(p, 1.0)).xyz);
@@ -299,7 +307,8 @@ const pointMat = new THREE.ShaderMaterial({
     uniform float uDim;
     uniform float uListen;
     uniform float uTime, uTempOn, uCoarse;
-    varying float vShade, vFog, vSweep, vRing, vWater, vTemp, vTempW, vHaze;
+    varying float vOpen;
+    varying float vShade, vFog, vSweep, vWater, vTemp, vTempW, vHaze;
     varying vec3 vAir;
     ${TINT}
     void main(){
@@ -313,9 +322,8 @@ const pointMat = new THREE.ShaderMaterial({
         col = vec3(0.50, 0.55, 0.66) * (0.10 + 0.16 * vShade) + uIce * glint * 0.16;
       }
       if (vWater < 0.5 && uTempOn > 0.0) col = tinted(col, vTemp, uTempOn * vTempW * 0.95);
-      col *= mix(1.0, 0.72, uListen);
-      col = mix(col, uFlame, clamp(vRing, 0.0, 1.0) * 0.85);
-      col = mix(uBg, col * uDim, vFog);
+      col *= vOpen;
+      col = mix(uBg, col * uDim, vFog * smoothstep(0.0, 0.2, vOpen));
       gl_FragColor = vec4(mix(col, vAir, vHaze * 0.7), 1.0);
     }`,
 });
@@ -491,7 +499,7 @@ function makeSurface(img, opt) {
     uniforms: {
       uTex: { value: tex }, uTexel: { value: new THREE.Vector2(1 / NX, 1 / NZ) }, uCell: { value: new THREE.Vector2(W_ / NX, D_ / NZ) },
       uRelief: { value: opt.relief }, uSolid: detUniforms.uSolid, uTime: uniforms.uTime, uLevel: uniforms.uLevel, uListen: uniforms.uListen,
-      uFocus: detUniforms.uFocus, uInk: uniforms.uInk, uFlame: uniforms.uFlame, uBg: uniforms.uBg, uDim: detUniforms.uDim, uSpan: detUniforms.uSpan,
+      uFocus: detUniforms.uFocus, uInk: uniforms.uInk, uFlame: uniforms.uFlame, uBg: uniforms.uBg, uDim: detUniforms.uDim, uSpan: detUniforms.uSpan, uOpenA: detUniforms.uOpenA, uOpenR: detUniforms.uOpenR, uOpenC: detUniforms.uOpenC,
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv; varying vec3 vP;
@@ -500,6 +508,7 @@ function makeSurface(img, opt) {
       uniform sampler2D uTex; uniform vec2 uTexel, uCell; uniform float uRelief, uSolid, uTime, uLevel, uListen, uDim, uSpan;
       uniform vec3 uFocus, uInk, uFlame, uBg;
       varying vec2 vUv; varying vec3 vP;
+      ${OPEN}
       float h(vec2 q){ vec4 t = texture2D(uTex, q); return (floor(t.g * 255.0 + 0.5) * 16.0 + floor(t.b * 255.0 / 16.0 + 0.03)) / 4095.0 * uRelief; }
       void main(){
         vec4 t = texture2D(uTex, vUv);
@@ -517,10 +526,7 @@ function makeSurface(img, opt) {
         // the slow sweep and the listening rings, as on the points
         float sweepX = mod(uTime * uSpan * 0.03, uSpan * 2.0) - uSpan;
         col += uInk * exp(-pow((vP.x + vP.z * 0.25 - sweepX) / (uSpan * 0.006), 2.0)) * 0.25;
-        float d = distance(vP.xz, uFocus.xz), rr = mod(uTime * 11.0, 60.0);
-        float ring = (exp(-pow((d - rr) / 1.6, 2.0)) * (1.0 - rr / 60.0) * (0.25 + uLevel * 2.2) + smoothstep(14.0, 0.0, d) * uLevel * 1.4) * uListen;
-        col *= mix(1.0, 0.72, uListen);
-        col = mix(col, uFlame, clamp(ring, 0.0, 1.0) * 0.85);
+        col *= mix(1.0, openLight(vP.xz, vP.y), uOpenA);
         gl_FragColor = vec4(mix(uBg, col * uDim, uSolid), 1.0);
       }`,
   });
@@ -595,7 +601,7 @@ const worldToLonLat = (x, z) => {
    fine inside a circle around the point looked at; it only grows as far as its tiles are there, and at its edge
    the grain changes by and by (see the shader). Off on phones and on machines that are slow. */
 // ?debug in the address exposes the camera for testing
-const DEBUG = /[?&]debug\b/.test(location.search) ? (window.__shrines = { lod: true, get eu() { return eu; }, get euGroup() { return euGroup; }, get camera() { return camera; }, get controls() { return controls; }, get LOD() { return LOD; } }) : null;
+const DEBUG = /[?&]debug\b/.test(location.search) ? (window.__shrines = { lod: true, get eu() { return eu; }, get euGroup() { return euGroup; }, get camera() { return camera; }, get controls() { return controls; }, get LOD() { return LOD; }, get opened() { return OPENED; } }) : null;
 const EU_SEA = 0.02;    // share of sea cells drawn on the overview: a sparse, dark sea
 const LOD = { index: null, chunks: new Map(), cov: null, off: isSmall, slow: { n: 0, sum: 0 }, c: uniforms.uLodC.value, r: 0, ahead: null, reading: null, laid: 0 };
 fetch(TERRAIN + "eu/index.json").then((r) => r.json()).then((j) => {
@@ -1242,6 +1248,7 @@ const detUniforms = {
   uSpan: { value: DETAIL.world }, uDrift: { value: 6 }, uFar: { value: 6000 }, uForm: { value: 0 },
   uDim: { value: 1 }, uScale: { value: 1 }, uRise: { value: 0 }, uSoft: { value: 0 }, uHoleA: { value: 0 }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uLodR: { value: 0 },
   uFocus: { value: new THREE.Vector3(9999, 0, 9999) }, uSolid: { value: 0 }, uSize: { value: 1 }, uDrop: { value: 0.04 }, uTempOn: { value: 0 },
+  uOpenA: { value: 0 }, uOpenR: { value: 0 }, uOpenC: { value: new THREE.Vector2() },
 };
 const detMat = pointMat.clone();
 detMat.uniforms = { ...uniforms, ...detUniforms };   // time, level and size are shared with the overview
@@ -1278,17 +1285,17 @@ const beamMat = new THREE.ShaderMaterial({
     varying float vH, vGain, vEdge;
     void main(){
       float fall = pow(1.0 - vH, 1.7);
-      float breathe = 0.86 + 0.14 * sin(uTime * 0.7 - vH * 5.0) + uLevel * uListen * 1.6;
+      float breathe = 0.9 + 0.35 * uListen;
       float a = vGain * fall * pow(vEdge, 1.4) * breathe * uA;
-      gl_FragColor = vec4(vec3(1.0, 0.96, 0.90) * a, a);
+      gl_FragColor = vec4(mix(vec3(1.0, 0.96, 0.90), vec3(1.0, 0.90, 0.74), uListen) * a, a);
     }`,
 });
 // the other shrines on the same ground: a quieter, cooler light that keeps still with the sound
 const beamQuietMat = beamMat.clone();
 beamQuietMat.uniforms = { uA: beamUniforms.uA, uTime: uniforms.uTime, uLevel: { value: 0 }, uListen: { value: 0 } };
 beamQuietMat.fragmentShader = beamMat.fragmentShader
-  .replace("float breathe = 0.86 + 0.14 * sin(uTime * 0.7 - vH * 5.0) + uLevel * uListen * 1.6;", "float breathe = 0.72;")
-  .replace("vec3(1.0, 0.96, 0.90)", "vec3(0.66, 0.76, 0.74)");
+  .replace("float breathe = 0.9 + 0.35 * uListen;", "float breathe = 0.72;")
+  .replace("mix(vec3(1.0, 0.96, 0.90), vec3(1.0, 0.90, 0.74), uListen)", "vec3(0.66, 0.76, 0.74)");
 const BEAM_H = 120;
 function shrineGlyph(b, hAt, quiet) {
   const mat = quiet ? beamQuietMat : beamMat;
@@ -1342,6 +1349,11 @@ function buildDetail(idx, img) {
    this ground in their order, and leaves towards the next one, always from edge to edge. It is found like a footpath: around
    the water, the cheapest course across the ground, made to wander by a gentle field of costs. */
 const scanWayMat = new THREE.MeshBasicMaterial({ color: 0xf3efe6, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+scanWayMat.onBeforeCompile = (sh) => {
+  for (const k of ["uOpenA", "uOpenR", "uOpenC"]) sh.uniforms[k] = detUniforms[k];
+  sh.vertexShader = sh.vertexShader.replace("void main() {", "varying vec3 vAt;\nvoid main() {\nvAt = position;");
+  sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying vec3 vAt;\n" + OPEN + "\nvoid main() {").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= mix(1.0, openLight(vAt.xz, vAt.y), uOpenA);");
+};
 function bearing(a, b) {   // direction from shrine a to shrine b on the scan (x east, z south)
   const la = (SHRINES[a].geo[0] + SHRINES[b].geo[0]) / 2 * Math.PI / 180;
   const dx = (SHRINES[b].geo[1] - SHRINES[a].geo[1]) * Math.cos(la), dz = -(SHRINES[b].geo[0] - SHRINES[a].geo[0]);
@@ -2309,6 +2321,7 @@ $("#p-name").addEventListener("click", () => { if (document.body.classList.conta
 // so the shrine stays in view
 // (on their side: to the left, the panel stands at the right)
 let viewOff = 0, viewOffX = 0;
+const viewP = new THREE.Vector3();
 function stepViewOffset(dt) {
   const W = stage.clientWidth, H = stage.clientHeight;
   let want = 0, wantX = 0;
@@ -2316,6 +2329,16 @@ function stepViewOffset(dt) {
     const r = panel.getBoundingClientRect();
     if (flat()) wantX = Math.max(0, Math.min(W * 0.3, (W - r.left) / 2));
     else want = Math.max(0, Math.min(H * 0.4, (H - r.top) / 2));
+  } else if (document.body.classList.contains("has-panel") && !document.body.classList.contains("panel-min") && !panel.hidden) {
+    // the open panel stands to the right: the picture moves into the room left of it, and the shrine never lies beneath
+    const left = panel.offsetLeft; wantX = (W - left) / 2;
+    const at = mode === "detail" ? detBase : stopIdx >= 0 ? shrineObjs[stopIdx].own : null;
+    if (at) {
+      viewP.copy(at); if (mode === "europe") { viewP.y *= euGroup.scale.y; bendV(viewP); }
+      const x = (viewP.project(camera).x + 1) / 2 * W + viewOffX;          // where it would lie without any shift
+      wantX = Math.min(Math.max(wantX, x - left + 165), x - 90);
+    }
+    wantX = Math.max(0, Math.min(W * 0.45, wantX));
   }
   viewOff += (want - viewOff) * Math.min(1, dt * 3); viewOffX += (wantX - viewOffX) * Math.min(1, dt * 3);
   if (!want && !wantX && Math.abs(viewOff) < 0.5 && Math.abs(viewOffX) < 0.5) { viewOff = viewOffX = 0; if (camera.view && camera.view.enabled) { camera.clearViewOffset(); } return; }
@@ -2589,11 +2612,11 @@ function loop() {
   stepLOD(dt);
   stepCompass();
   for (const m of detSpin) m.rotation.y += dt * 0.22 * m.userData.spin;
-  // slow orbit around the shrine while listening
   const playing = player.isPlaying() || radio.on;
   // both maps turn slowly while nothing else moves; the overview more slowly
   controls.autoRotate = !reduceMotion && !flight && !busy && !journey && entered;
-  controls.autoRotateSpeed = (playing ? 0.35 : 0.18) * (mode === "detail" ? 1 : 0.45);
+  hush.turn += ((playing ? 0.06 : 0.18) - hush.turn) * Math.min(1, dt * 0.6);   // whoever listens is not carried round
+  controls.autoRotateSpeed = hush.turn * (mode === "detail" ? 1 : 0.45);
   // the map can't be pushed out of the picture
   if (!flight && !journey) {
     tmp.set(THREE.MathUtils.clamp(controls.target.x, -WORLD / 2, WORLD / 2), controls.target.y, THREE.MathUtils.clamp(controls.target.z, -DEPTH / 2, DEPTH / 2)).sub(controls.target);
@@ -2607,7 +2630,7 @@ function loop() {
   uniforms.uLevel.value = lvl;
   uniforms.uTempOn.value += ((TEMP.on && mode === "europe" ? 1 : 0) - uniforms.uTempOn.value) * Math.min(1, dt * 1.2);
 
-  stepGlobe(dt); stepHeard(dt);
+  stepGlobe(dt); stepHeard(dt); stepOpen(dt);
   renderer.render(scene, camera);
   placeLabels();
   if (!panel.hidden) { player.render(); drawSpectro(); }
@@ -2626,6 +2649,32 @@ function loop() {
   }
   hud.az.textContent = ((THREE.MathUtils.radToDeg(controls.getAzimuthalAngle()) + 360) % 360).toFixed(0).padStart(3, "0");
   requestAnimationFrame(loop);
+}
+
+/* ───────────── listening opens the land ─────────────
+   In a scan the ground grows dark when a recording begins; only around the shrine it stays in a faint light. The light
+   widens with every minute heard, too slowly to be watched, until at the end the whole land lies clear. It follows
+   the time listened, not the loudness, and not the slider: skipping ahead opens nothing. A pause keeps what is open. */
+const OPENED = new Map();        // shrine → share of its recording heard, 0 to 1, for this visit
+const hush = { at: 0, turn: 0.18 };
+function stepOpen(dt) {
+  const on = player.isPlaying(), now = player.now(), all = player.duration(), id = current >= 0 ? SHRINES[current].id : null;
+  if (id && on && all) {
+    const gone = now - hush.at;
+    if (gone > 0 && gone < 2) OPENED.set(id, Math.min(1, (OPENED.get(id) || 0) + gone / all));
+    if (all - now < 1.5 && (OPENED.get(id) || 0) > 0.9) OPENED.set(id, 1);
+  }
+  hush.at = now;
+  // a ground on which one recording has been heard to its end stays open for the others there
+  const heardOut = mode === "detail" && detIdx >= 0 && SHRINES.some((o, i) => OPENED.get(o.id) === 1 && terrainOf(i) === terrainOf(detIdx));
+  const here = heardOut ? 1 : mode === "detail" && detIdx >= 0 ? OPENED.get(SHRINES[detIdx].id) || 0 : 0, over = all && all - now < 0.6, dark = here < 1 && !over && (here > 0 || PIL.on) ? 1 : 0, A = detUniforms.uOpenA, R = detUniforms.uOpenR;
+  if (mode !== "detail") { A.value = 0; R.value = 0; return; }
+  const C = detUniforms.uOpenC.value;
+  if (detUniforms.uForm.value < 0.02) { A.value = dark; C.set(detBase.x, detBase.z); R.value = 0; }   // coming into a scan while listening, or on the pilgrimage: dark from the start
+  C.x += (detBase.x - C.x) * (1 - Math.exp(-dt / 1.6)); C.y += (detBase.z - C.y) * (1 - Math.exp(-dt / 1.6));   // to another shrine on the same ground the light walks over
+  A.value += (dark - A.value) * (1 - Math.exp(-dt / (dark ? 2.6 : 5)));       // it takes some breaths to grow dark, and longer to grow clear
+  const to = 18 + 192 * Math.pow(here, 1.25);
+  R.value = R.value ? R.value + (to - R.value) * (1 - Math.exp(-dt / 3)) : to;
 }
 
 /* ───────────── in a scan: scale, where the data comes from, the next shrine ───────────── */
