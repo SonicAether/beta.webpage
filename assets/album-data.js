@@ -10,7 +10,7 @@ export const ALBUM = {
   // cuts: true plays only one passage of each piece (cut: from, to, within the piece), softly faded at both ends
   cuts: true,
   parts: ["Singing Air", "World Prayer"],
-  // start: exact running time in seconds · src: the recording, once it may be heard here (without one the lights run in silence)
+  // start: exact running time in seconds · src: the passage as a file of its own, already faded (without one the lights run in silence)
   pieces: [
     { part: 0, cut: ["0:13", "4:13"], start: 0, end: 630.996, src: "", name: "High-pitched swarms · Ferry Madalena and machine overtones · Stormy winds at the abandoned RDP radio tower · Singing Air at Greenore Point and the old Rosslare ferry terminal" },
     { part: 0, cut: ["3:10", "7:00"], start: 630.996, end: 1112.059, src: "", name: "Nightly dike citizen · Ebb tide and mudflat crackle · Gathering at Furna do Frei Matias" },

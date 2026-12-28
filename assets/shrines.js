@@ -2877,6 +2877,7 @@ function leaveAlbum() {
 const tape = [new Audio(), new Audio()]; let onTape = -1, deck = 0;
 tape.forEach((a) => { a.preload = "auto"; });
 const srcOf = (i) => (ALBUM.pieces[i] ? ALBUM.pieces[i].src : "");
+const tapeFrom = (i) => (ALBUM.pieces[i].whole ? ALBUM.pieces[i].start : CUTS[i][0]);   // where the file begins: the passage alone, faded in itself (whole: the entire piece)
 function thread(i, at) {                       // piece i on the deck, from this second on
   if (onTape !== i) {
     tape[deck].pause();
@@ -2890,7 +2891,7 @@ function albumSeek(t) {
   document.body.classList.add("alb-begun");
   alb.t = Math.max(0, Math.min(alb.len - 0.05, t));
   if (alb.cuts) { const [a, b] = CUTS[pieceAt(alb.t)]; if (alb.t < a || alb.t > b - 1) alb.t = a; }
-  const i = pieceAt(alb.t); if (srcOf(i)) { thread(i, alb.t - ALBUM.pieces[i].start); if (alb.playing) tape[deck].play().catch(() => albumPlay(false)); } else { tape.forEach((a) => a.pause()); onTape = -1; }
+  const i = pieceAt(alb.t); if (srcOf(i)) { thread(i, alb.t - tapeFrom(i)); if (alb.playing) tape[deck].play().catch(() => albumPlay(false)); } else { tape.forEach((a) => a.pause()); onTape = -1; }
   albumText();
 }
 function albumPlay(on) {
@@ -2918,11 +2919,11 @@ function stepAlbum(dt) {
   if (alb.playing) {
     const i = pieceAt(alb.t), a = tape[deck];
     if (srcOf(i) && onTape === i) {
-      if (a.ended || a.currentTime >= ALBUM.pieces[i].end - ALBUM.pieces[i].start - 0.02) { if (i + 1 < ALBUM.pieces.length) albumSeek(ALBUM.pieces[i + 1].start + 0.001); else { alb.t = alb.len; albumPlay(false); } }
-      else if (a.readyState > 1) alb.t = Math.min(ALBUM.pieces[i].end - 0.001, ALBUM.pieces[i].start + a.currentTime);
+      if (a.ended || a.currentTime >= ALBUM.pieces[i].end - tapeFrom(i) - 0.02) { if (i + 1 < ALBUM.pieces.length) albumSeek(ALBUM.pieces[i + 1].start + 0.001); else { albumPlay(false); alb.t = alb.cuts ? 0 : alb.len; } }
+      else if (a.readyState > 1) alb.t = Math.min(ALBUM.pieces[i].end - 0.001, tapeFrom(i) + a.currentTime);
     } else { alb.t += dt * alb.rate; if (alb.t >= alb.len) { alb.t = alb.len; albumPlay(false); } else if (srcOf(pieceAt(alb.t))) albumSeek(alb.t); }
     if (alb.cuts && alb.playing) { const i = pieceAt(alb.t); if (alb.t >= CUTS[i][1]) { if (i + 1 < CUTS.length) albumSeek(CUTS[i + 1][0]); else { albumPlay(false); alb.t = 0; } } }
-    tape[deck].volume = cutGain(alb.t);
+    tape[deck].volume = (ALBUM.pieces[pieceAt(alb.t)] || {}).whole ? cutGain(alb.t) : 1;
     albumText();
   }
   const ease_ = 1 - Math.exp(-dt / 0.5), far = camera.position.distanceTo(controls.target), reach = 92 * THREE.MathUtils.clamp(far / 1200, 0.05, 1.2);
