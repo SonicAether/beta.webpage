@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612281924";
+import { SHRINES } from "./shrines-data.js?v=202612282219";
+import { ALBUM } from "./album-data.js?v=202612281924";
 
 /* ───────────── constants ───────────── */
 const TERRAIN = new URL("./terrain/", import.meta.url).href;   // terrain images (overview, fine chunks, shrines)
@@ -107,6 +108,7 @@ const uniforms = {
   uBg: { value: BG },
   uSolid: { value: 0 },
   uDrop: { value: 0.04 },
+  uAlbA: { value: 0 }, uAlbL: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },   // the album: the land dark, lit where a place sounds
   uTemp: { value: null },
   uTempOn: { value: 0 },
   uWxR: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -170,6 +172,11 @@ const OPEN = /* glsl */ `
       float d = length(q) - h * 1.3 + 9.0 * sin(at.x * 0.041 + 1.7) * sin(at.y * 0.037) + 5.0 * sin(at.x * 0.093 - at.y * 0.071);
       return mix(0.07, 1.0, 1.0 - smoothstep(uOpenR * 0.25, uOpenR + 14.0, d));
     }`;
+// The album (see stepAlbum): the land lies in the dark; each light is a place that sounds just now: x, z, reach, strength.
+const LIT = /* glsl */ `
+    uniform float uAlbA; uniform vec4 uAlbL[3];
+    float litAt(vec2 at) { float b = 0.0; for (int i = 0; i < 3; i++) { vec4 l = uAlbL[i]; float d = distance(at, l.xy) / l.z; b += l.w * (0.6 * exp(-d * d * 2.2) + 0.6 * exp(-d * d * 16.0)); } return b; }
+    float albumLight(vec2 at) { return mix(1.0, 0.27 + 1.45 * litAt(at), uAlbA); }`;
 // plain lines on the overview follow the globe as well
 function onGlobe(mat, fade) {
   mat.onBeforeCompile = (sh) => {
@@ -210,6 +217,7 @@ const pointMat = new THREE.ShaderMaterial({
     ${BEND}
     ${SKY}
     ${OPEN}
+    ${LIT}
     void main(){
       vec3 p = position;
       vec2 at = (modelMatrix * vec4(position, 1.0)).xz;
@@ -241,6 +249,7 @@ const pointMat = new THREE.ShaderMaterial({
       // listening opens the land (see stepOpen): light around the shrine, wider the longer one has listened
       vOpen = 1.0;
       if (uOpenA > 0.0) vOpen = mix(1.0, openLight(at, p.y), uOpenA);
+      if (uAlbA > 0.0) vOpen *= albumLight(at);
       // while coarse, points leave the scan's grid, like the scattered returns of the overview
       if (uSoft > 0.0) p.xz += (vec2(fract(aRand * 91.7), fract(aRand * 57.3)) - 0.5) * uJit * pow(uSoft, 1.25);
       vec3 wp = bend((modelMatrix * vec4(p, 1.0)).xyz);
@@ -306,7 +315,7 @@ const pointMat = new THREE.ShaderMaterial({
     uniform vec3 uInk, uIce, uBg, uFlame;
     uniform float uDim;
     uniform float uListen;
-    uniform float uTime, uTempOn, uCoarse;
+    uniform float uTime, uTempOn, uCoarse, uAlbA;
     varying float vOpen;
     varying float vShade, vFog, vSweep, vWater, vTemp, vTempW, vHaze;
     varying vec3 vAir;
@@ -324,7 +333,7 @@ const pointMat = new THREE.ShaderMaterial({
       if (vWater < 0.5 && uTempOn > 0.0) col = tinted(col, vTemp, uTempOn * vTempW * 0.95);
       col *= vOpen;
       col = mix(uBg, col * uDim, vFog * smoothstep(0.0, 0.2, vOpen));
-      gl_FragColor = vec4(mix(col, vAir, vHaze * 0.7), 1.0);
+      gl_FragColor = vec4(mix(col, vAir, vHaze * 0.7 * (1.0 - 0.75 * uAlbA)), 1.0);
     }`,
 });
 
@@ -601,7 +610,7 @@ const worldToLonLat = (x, z) => {
    fine inside a circle around the point looked at; it only grows as far as its tiles are there, and at its edge
    the grain changes by and by (see the shader). Off on phones and on machines that are slow. */
 // ?debug in the address exposes the camera for testing
-const DEBUG = /[?&]debug\b/.test(location.search) ? (window.__shrines = { lod: true, get eu() { return eu; }, get euGroup() { return euGroup; }, get camera() { return camera; }, get controls() { return controls; }, get LOD() { return LOD; }, get opened() { return OPENED; } }) : null;
+const DEBUG = /[?&]debug\b/.test(location.search) ? (window.__shrines = { lod: true, get eu() { return eu; }, get euGroup() { return euGroup; }, get camera() { return camera; }, get controls() { return controls; }, get LOD() { return LOD; }, get opened() { return OPENED; }, get album() { return alb; } }) : null;
 const EU_SEA = 0.02;    // share of sea cells drawn on the overview: a sparse, dark sea
 const LOD = { index: null, chunks: new Map(), cov: null, off: isSmall, slow: { n: 0, sum: 0 }, c: uniforms.uLodC.value, r: 0, ahead: null, reading: null, laid: 0 };
 fetch(TERRAIN + "eu/index.json").then((r) => r.json()).then((j) => {
@@ -753,7 +762,10 @@ async function warmLeg(i, tok) {
 const euUnit = () => eu.W / (EU.x1 - EU.x0);                         // world units per zoom-7 tile
 const picture = (im) => { const t = new THREE.Texture(im || undefined); t.needsUpdate = !!im; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
 let air = null;
+// the Azores, finer than the coarse world: they come with the album (tools/azores.py; zoom-7 tile coordinates)
+const AZORES = { x0: 53.70653959907985, x1: 55.128820243181075, y0: 48.82714426552744, y1: 49.887939533355244 }, AZ = { x: 0, z: 0, w: 0, d: 0 };
 function buildGlobe({ world: worldIm, core, outer: im }) {
+  { const k = euUnit(); AZ.w = (AZORES.x1 - AZORES.x0) * k; AZ.d = (AZORES.y1 - AZORES.y0) * k; AZ.x = ((AZORES.x0 + AZORES.x1 - EU.x0 - EU.x1) / 2) * k; AZ.z = ((AZORES.y0 + AZORES.y1 - EU.y0 - EU.y1) / 2) * k; }
   const u = euUnit(), cx = (EU.x0 + EU.x1) / 2, cy = (EU.y0 + EU.y1) / 2;
   const w = (GLOBE.x1 - GLOBE.x0) * 4 * u, d = (GLOBE.y1 - GLOBE.y0) * 4 * u, ox = ((GLOBE.x0 + GLOBE.x1) * 2 - cx) * u, oz = ((GLOBE.y0 + GLOBE.y1) * 2 - cy) * u;
   const rect = new THREE.Vector4(ox, oz, w, d), world = picture(worldIm);
@@ -762,7 +774,7 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
   const sheet = new THREE.PlaneGeometry(8400, 8400, 280, 280); sheet.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(sheet, new THREE.ShaderMaterial({
     uniforms: { uCurve: uniforms.uCurve, uCen: uniforms.uCen, uSunDir: uniforms.uSunDir, uForm: uniforms.uForm, uBg: uniforms.uBg, uTemp: uniforms.uTemp, uTempOn: uniforms.uTempOn, uWxR: uniforms.uWxR, uGrain: { value: isSmall ? 1 : 0 },
-                uWorld: { value: world }, uWorldR: { value: rect }, uCore: { value: picture(core) }, uEuSize: uniforms.uEuSize },
+                uWorld: { value: world }, uWorldR: { value: rect }, uCore: { value: picture(core) }, uEuSize: uniforms.uEuSize, uAlbA: uniforms.uAlbA, uAlbL: uniforms.uAlbL },
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4,
     vertexShader: /* glsl */ `
       varying vec2 vAt; varying vec3 vB, vAir;
@@ -779,6 +791,7 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
       ${KNOWN}
       ${TINT}
       ${BEND}
+      ${LIT}
       void main(){
         vec3 c = texture2D(uWorld, clamp((vAt - uWorldR.xy) / uWorldR.zw + 0.5, 0.002, 0.998)).rgb;
         vec2 e = uEuSize * 0.5 - abs(vAt);
@@ -790,8 +803,9 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
         if (uTempOn > 0.0) c = tinted(c, texture2D(uTemp, (vAt - uWxR.xy) / uWxR.zw + 0.5).r, uTempOn * known(vAt) * 0.95 * smoothstep(0.10, 0.17, c.g));   // the land only: the sea is darker
         // from close by the points carry the picture alone, on dark ground
         c = mix(vec3(0.030, 0.042, 0.052), c, mix(0.16, 1.0, smoothstep(110.0, 480.0, distance(vB, cameraPosition))));
+        if (uAlbA > 0.0) c *= albumLight(vAt);
         float f = facing(vB);
-        c = mix(c, vAir, hazeAt(f, distance(vB, cameraPosition)) * 0.7);
+        c = mix(c, vAir, hazeAt(f, distance(vB, cameraPosition)) * 0.7 * (1.0 - 0.75 * uAlbA));
         gl_FragColor = vec4(mix(uBg, c, uForm), 1.0);
       }`,
   }));
@@ -830,7 +844,7 @@ function buildGlobe({ world: worldIm, core, outer: im }) {
       const mat = pointMat.clone();
       mat.uniforms = { ...uniforms, uCoarse: { value: 1 }, uCovOn: { value: 0 }, uHalfN: { value: 1e9 }, uSize: { value: 8 } };
       const c = makeCloud(im, { world: w, depth: d, relief: EU.relief, keepLand: 0.8, keepSea: 0, hard: true, stride: 1, capShare: 0.42, mat, rows: [[], []],
-        skip: (x, z, q) => inside(x, z) > 9 * q });   // they mingle with the fine ones along the seam
+        skip: (x, z, q) => inside(x, z) > 9 * q || (Math.abs(x + ox - AZ.x) < AZ.w / 2 && Math.abs(z + oz - AZ.z) < AZ.d / 2) });   // they mingle with the fine ones along the seam
       c.points.position.set(ox, 0, oz); c.more.position.copy(c.points.position); euGroup.add(c.points, c.more); eu.outer = { c, oz };
       eu.outerHeight = (x, z) => c.heightAt(x - ox, z - oz);
     }
@@ -863,11 +877,13 @@ function outerSea(img, w, d, ox, oz, inside) {
   return pts;
 }
 // the light of this moment, renewed every minute
+const sunNow = new THREE.Vector3();
 const sunClock = () => { const h = DEBUG && new URLSearchParams(location.search).get("hour"), t = new Date(); if (h) t.setUTCHours(+h, 0, 0, 0); return t; };
 function setSun() {
   const s = sunVector(sunClock()), [lon, lat] = worldToLonLat(0, 0).map((v) => v * Math.PI / 180);
   const so = Math.sin(lon), co = Math.cos(lon), sa = Math.sin(lat), ca = Math.cos(lat);
   uniforms.uSunDir.value.set(-so * s.x + co * s.y, ca * co * s.x + ca * so * s.y + sa * s.z, sa * co * s.x + sa * so * s.y - ca * s.z).normalize();
+  sunNow.copy(uniforms.uSunDir.value);
   // on the compass: a small sun on the ring, hollow while it is below the horizon
   const u = uniforms.uSunDir.value, mark = document.querySelector("#compass-sun");
   if (mark) { mark.setAttribute("transform", `rotate(${(Math.atan2(u.x, -u.z) * 180 / Math.PI).toFixed(1)})`); mark.classList.toggle("down", u.y < -0.012); }
@@ -1051,7 +1067,7 @@ function hoverShrine(idx, on) {
 const WAY = { legs: [], at: [0], km: 0, mesh: null };   // at[i]: km along the way at shrine i
 const wayMat = new THREE.ShaderMaterial({
   uniforms: { uCurve: uniforms.uCurve, uCen: uniforms.uCen, uTime: uniforms.uTime, uForm: uniforms.uForm, uRes: { value: new THREE.Vector2(1, 1) },
-              uWide: { value: isSmall ? 5 : 6.5 }, uTotal: { value: 1 }, uReveal: { value: 0 }, uWalk: { value: -1 }, uFlame: uniforms.uFlame },
+              uWide: { value: isSmall ? 5 : 6.5 }, uTotal: { value: 1 }, uReveal: { value: 0 }, uWalk: { value: -1 }, uFlame: uniforms.uFlame, uAlbA: uniforms.uAlbA },
   transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
     attribute vec3 aPrev, aNext;
@@ -1069,7 +1085,7 @@ const wayMat = new THREE.ShaderMaterial({
       vSee = smoothstep(0.0, 0.06, facing(bend((modelMatrix * vec4(position, 1.0)).xyz)));
     }`,
   fragmentShader: /* glsl */ `
-    uniform float uTime, uTotal, uReveal, uWalk, uForm; uniform vec3 uFlame;
+    uniform float uTime, uTotal, uReveal, uWalk, uForm, uAlbA; uniform vec3 uFlame;
     varying vec4 vWay; varying float vSee;
     void main(){
       float v = abs(vWay.x), at = vWay.y;
@@ -1079,7 +1095,7 @@ const wayMat = new THREE.ShaderMaterial({
       float run = mod(uTime * 42.0, uTotal + 260.0) - 60.0, light = exp(-pow((at - run) / 26.0, 2.0));   // a light that wanders along
       float a = core * (0.62 + 0.38 * max(walked, light)) * dash + glow * (0.13 + 0.2 * walked + 0.5 * light) * mix(1.0, 0.7, vWay.w);
       float head = uReveal * (uTotal + 30.0) - at;
-      a *= smoothstep(0.0, 30.0, head) * vSee * uForm;
+      a *= smoothstep(0.0, 30.0, head) * vSee * uForm * (1.0 - smoothstep(0.0, 0.45, uAlbA));
       if (a < 0.004) discard;
       gl_FragColor = vec4(mix(uFlame, vec3(1.0), core * 0.35), min(a, 1.0));
     }`,
@@ -1199,7 +1215,7 @@ function placeLabels() {
   if (radio.on && radio.top) place(radioMark, radio.top, false); else radioMark.classList.add("off");
   for (const l of WX.labels) { place(l.el, l.p, false); if (!WX.on || aslant(l.p) || tmp.y > 1 - 230 / stage.clientHeight || (phone() && tmp.y < -1 + 300 / stage.clientHeight)) l.el.classList.add("off"); }   // none crowded along the horizon or under the menu
   const far = camera.position.distanceTo(controls.target);
-  for (const l of NAMES) { place(l.el, l.p, false); if (far < l.near || far > l.far || WX.on) l.el.classList.add("off"); }
+  for (const l of NAMES) { place(l.el, l.p, false); if (far < l.near || far > l.far || WX.on || (alb.on && (tmp.y < -1 + 360 / stage.clientHeight || Math.abs(tmp.x) > 1 - 180 / stage.clientWidth))) l.el.classList.add("off"); }
 }
 /* a few quiet names, as on old maps: seas in slanted letters, and what one passes on the way */
 const NAMES = [];
@@ -2614,12 +2630,12 @@ function loop() {
   for (const m of detSpin) m.rotation.y += dt * 0.22 * m.userData.spin;
   const playing = player.isPlaying() || radio.on;
   // both maps turn slowly while nothing else moves; the overview more slowly
-  controls.autoRotate = !reduceMotion && !flight && !busy && !journey && entered;
+  controls.autoRotate = !reduceMotion && !flight && !busy && !journey && entered && !alb.on;
   hush.turn += ((playing ? 0.06 : 0.18) - hush.turn) * Math.min(1, dt * 0.6);   // whoever listens is not carried round
   controls.autoRotateSpeed = hush.turn * (mode === "detail" ? 1 : 0.45);
   // the map can't be pushed out of the picture
   if (!flight && !journey) {
-    tmp.set(THREE.MathUtils.clamp(controls.target.x, -WORLD / 2, WORLD / 2), controls.target.y, THREE.MathUtils.clamp(controls.target.z, -DEPTH / 2, DEPTH / 2)).sub(controls.target);
+    tmp.set(THREE.MathUtils.clamp(controls.target.x, alb.on ? AZ.x - 40 : -WORLD / 2, WORLD / 2), controls.target.y, THREE.MathUtils.clamp(controls.target.z, -DEPTH / 2, alb.on ? AZ.z + 40 : DEPTH / 2)).sub(controls.target);
     if (tmp.x || tmp.z) { controls.target.add(tmp); camera.position.add(tmp); }
   }
   controls.update();
@@ -2630,9 +2646,9 @@ function loop() {
   uniforms.uLevel.value = lvl;
   uniforms.uTempOn.value += ((TEMP.on && mode === "europe" ? 1 : 0) - uniforms.uTempOn.value) * Math.min(1, dt * 1.2);
 
-  stepGlobe(dt); stepHeard(dt); stepOpen(dt);
+  stepAlbum(dt); stepGlobe(dt); stepHeard(dt); stepOpen(dt);
   renderer.render(scene, camera);
-  placeLabels();
+  placeLabels(); placeAlbum();
   if (!panel.hidden) { player.render(); drawSpectro(); }
   stepScale();
 
@@ -2772,10 +2788,171 @@ async function radioOff(keepView) {
 }
 window.SA_MAP = { radioAt, radioOff };
 
+/* ───────────── the album ─────────────
+   Singing Air World Prayer has no way across the map: its sounds go to and fro. So nothing travels here. The whole
+   earth lies in the dark, from the Azores to Norway, and a place grows light while it sounds (see album-data.js).
+   One place at a time, two only while one passes into the other. */
+const alb = { on: false, playing: false, t: 0, k: 0, len: 0, fine: null, show: [], sound: null, rate: 1 };
+const secs = (t) => (typeof t === "number" ? t : t.split(":").reduce((a, v) => a * 60 + +v, 0));
+const clockOf = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+alb.len = secs(ALBUM.pieces[ALBUM.pieces.length - 1].end);
+const PASS = ALBUM.places.map((p, i, all) => {
+  const a = secs(p.t), end = i + 1 < all.length ? secs(all[i + 1].t) : alb.len;
+  return { ...p, a, end, T: Math.min(p.over || 20, (end - a) * 0.6), first: i === 0 || ALBUM.pieces.some((q, n) => n && q.part !== ALBUM.pieces[n - 1].part && Math.abs(q.start - a) < 2), p: null, el: null, s: 0, n: 0 };
+});
+// how strongly a place sounds at a moment: it comes in over T seconds, and goes as the next one comes;
+// before a silence (between the two parts, at the end) it goes by itself
+function sounds(i, t) {
+  const P = PASS[i], N = PASS[i + 1], up = sstep(P.a, P.a + P.T, t);
+  const gone = N && !N.first ? sstep(N.a, N.a + N.T, t) : sstep(P.end - 12, P.end - 1, t);
+  // the names never stand side by side: the old one has gone before the new one comes
+  return { s: up * (1 - gone), n: (P.first ? up : sstep(0.55, 1, up)) * (1 - sstep(0, 0.45, gone)) };
+}
+const albBar = $("#album"), albLine = $("#alb-line"), nightSun = new THREE.Vector3(-0.35, -0.55, -0.75).normalize();
+// only a passage of each piece is played: where it lies in the album's time, and how loud it is at a moment
+const CUTS = ALBUM.pieces.map((q) => (q.cut ? [q.start + secs(q.cut[0]), q.start + secs(q.cut[1])] : [q.start, q.end]));
+alb.cuts = !!ALBUM.cuts;
+const cutGain = (t) => { if (!alb.cuts) return 1; const [a, b] = CUTS[pieceAt(t)]; return Math.min(sstep(a - 0.2, a + 6, t), 1 - sstep(b - 8, b, t)); };
+const pieceAt = (t) => Math.max(0, ALBUM.pieces.findIndex((q) => t < q.end));
+ALBUM.pieces.forEach((q, i) => {
+  const b = document.createElement("button"); b.type = "button"; b.style.flexGrow = q.end - q.start; if (i && q.part !== ALBUM.pieces[i - 1].part) b.className = "turn";
+  b.setAttribute("aria-label", `${ALBUM.parts[q.part]}, piece ${i + 1}: ${q.name}`); b.innerHTML = `<i></i><b style="left:${((CUTS[i][0] - q.start) / (q.end - q.start) * 100).toFixed(2)}%;width:${((CUTS[i][1] - CUTS[i][0]) / (q.end - q.start) * 100).toFixed(2)}%"></b>`;
+  b.addEventListener("click", (e) => { const r = b.getBoundingClientRect(); albumSeek(q.start + (e.detail ? Math.min(0.999, Math.max(0, (e.clientX - r.left) / r.width)) : 0) * (q.end - q.start)); if (e.detail) b.blur(); });
+  albLine.appendChild(b);
+});
+function buildAlbum() {
+  if (alb.built) return; alb.built = true;
+  for (const P of PASS) {
+    const [x, z] = geoToWorld(...P.geo), core = Math.abs(x) < eu.W / 2 && Math.abs(z) < eu.D / 2;
+    P.p = new THREE.Vector3(x, core ? eu.heightAt(x, z) : 0.5, z);
+    P.el = document.createElement("div"); P.el.className = "alb-place" + (P.left ? " left" : "") + " off"; P.el.innerHTML = `<i></i><span>${P.place}</span>`; shrineLayer.appendChild(P.el);
+  }
+  fetchImage("azores.png").then((im) => {
+    if (!im) return;
+    const mat = pointMat.clone(); mat.uniforms = { ...uniforms, uCovOn: { value: 0 }, uHalfN: { value: 1e9 } };
+    const c = makeCloud(im, { world: AZ.w, depth: AZ.d, relief: EU.relief * 0.45, keepLand: 1, keepSea: 0, hard: true, stride: isSmall ? 2 : 1, capShare: 0.08, mat });   // steep as they are, they need less exaggeration
+    c.points.position.set(AZ.x, 0, AZ.z); euGroup.add(c.points); alb.fine = c;
+    for (const P of PASS) if (Math.abs(P.p.x - AZ.x) < AZ.w / 2 && Math.abs(P.p.z - AZ.z) < AZ.d / 2) P.p.y = c.heightAt(P.p.x - AZ.x, P.p.z - AZ.z);
+  });
+}
+// the view: the Atlantic between them, the Azores on the left, Norway on the right; on upright phones below and above.
+// It is moved and widened until every place of the album lies clear of title, menu and the line at the foot.
+const viewCam = new THREE.PerspectiveCamera(48, 1, 0.5, 9000);
+function albumView() {
+  const up = upright(), W = stage.clientWidth, H = stage.clientHeight, a = (up ? 72 : 58) * Math.PI / 180, t = (up ? -50 : 35) * Math.PI / 180;
+  const box = up ? [34, 185, W - 34, H - 185] : flat() ? [90, 60, W - 120, H - 95] : [W > 900 ? 215 : 150, 110, W - 175, H - 190];
+  const [x, z] = geoToWorld(50, -7.6), c = new THREE.Vector3(x, 0, z), p = new THREE.Vector3(), v = new THREE.Vector3(), cen = uniforms.uCen.value.clone();
+  let d = up ? 1900 : 1300;
+  viewCam.aspect = W / H; viewCam.updateProjectionMatrix();
+  for (let n = 0; n < 40; n++) {
+    const r = Math.cos(a) * d; p.copy(c).add(v.set(Math.sin(t) * r, Math.sin(a) * d, Math.cos(t) * r));
+    viewCam.position.copy(p); viewCam.lookAt(c); viewCam.updateMatrixWorld(); uniforms.uCen.value.set(c.x, c.z);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const P of PASS) { bendV(v.set(P.p.x, 0, P.p.z)).project(viewCam); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    const want = Math.max((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (box[3] - box[1])), px = 2 * d * Math.tan(24 * Math.PI / 180) / H;
+    const dx = ((x0 + x1) - (box[0] + box[2])) / 2 * px * 0.7, dy = ((y0 + y1) - (box[1] + box[3])) / 2 * px * 0.7;
+    c.x += Math.cos(t) * dx + Math.sin(t) * dy; c.z += -Math.sin(t) * dx + Math.cos(t) * dy;
+    d = THREE.MathUtils.clamp(d * (1 + (want - 1) * 0.6), 1100, 3200);
+  }
+  uniforms.uCen.value.copy(cen); alb.far = d;
+  const r = Math.cos(a) * d; return { c, p: c.clone().add(v.set(Math.sin(t) * r, Math.sin(a) * d, Math.cos(t) * r)) };
+}
+const glide = (p, c, dur) => { flight = { t0: performance.now(), dur: reduceMotion ? 1 : dur, p0: camera.position.clone(), p1: p.clone(), c0: controls.target.clone(), c1: c.clone() }; };
+async function enterAlbum() {
+  if (alb.on || !eu || busy || journey || mode !== "europe") return;
+  if (PIL.on) endPilgrimage();
+  if (radio.on && window.AetherRadio) $("#r-close").click();
+  if (!panel.hidden) { panel.classList.remove("open"); panel.hidden = true; document.body.classList.remove("has-panel", "listening"); current = -1; markActive(-1); stopIdx = -1; euCam = null; }
+  player.pause();
+  buildAlbum(); alb.on = true; albBar.hidden = false; $("#title").textContent = ALBUM.title;
+  document.body.classList.add("album"); const v = albumView(); controls.maxDistance = alb.far * 1.15; glide(v.p, v.c, 6500); albumText();
+}
+function leaveAlbum() {
+  if (!alb.on) return;
+  albumPlay(false); alb.on = false; document.body.classList.remove("album"); $("#title").textContent = "Listening Shrines";
+  setTimeout(() => { if (!alb.on) albBar.hidden = true; }, 900);
+  glide(startPos(), START.target, 5000); setTimeout(() => { if (!alb.on && mode === "europe") controls.maxDistance = maxDist(); }, 5200);
+}
+/* The sound: one element for the piece that plays, one that holds the next ready. Without recordings time runs in silence. */
+const tape = [new Audio(), new Audio()]; let onTape = -1, deck = 0;
+tape.forEach((a) => { a.preload = "auto"; });
+const srcOf = (i) => (ALBUM.pieces[i] ? ALBUM.pieces[i].src : "");
+const tapeFrom = (i) => (ALBUM.pieces[i].whole ? ALBUM.pieces[i].start : CUTS[i][0]);   // where the file begins: the passage alone, faded in itself (whole: the entire piece)
+function thread(i, at) {                       // piece i on the deck, from this second on
+  if (onTape !== i) {
+    tape[deck].pause();
+    if (tape[1 - deck]._i === i) deck = 1 - deck; else { tape[deck].src = srcOf(i); tape[deck]._i = i; }
+    onTape = i; const next = tape[1 - deck]; next._i = i + 1; if (srcOf(i + 1)) next.src = srcOf(i + 1); else next.removeAttribute("src");
+  }
+  const a = tape[deck], go = () => { if (Math.abs(a.currentTime - at) > 0.25) a.currentTime = at; };
+  if (a.readyState) go(); else a.addEventListener("loadedmetadata", go, { once: true });
+}
+function albumSeek(t) {
+  document.body.classList.add("alb-begun");
+  alb.t = Math.max(0, Math.min(alb.len - 0.05, t));
+  if (alb.cuts) { const [a, b] = CUTS[pieceAt(alb.t)]; if (alb.t < a || alb.t > b - 1) alb.t = a; }
+  const i = pieceAt(alb.t); if (srcOf(i)) { thread(i, alb.t - tapeFrom(i)); if (alb.playing) tape[deck].play().catch(() => albumPlay(false)); } else { tape.forEach((a) => a.pause()); onTape = -1; }
+  albumText();
+}
+function albumPlay(on) {
+  if (on && alb.t >= alb.len - 0.1) alb.t = 0;
+  alb.playing = on; document.body.classList.toggle("alb-on", on);
+  const b = $("#alb-play"); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Pause" : "Listen");
+  if (on) albumSeek(alb.t); else tape.forEach((a) => a.pause());
+  keepAwake();
+}
+let albTold = -1;
+function albumText() {
+  const i = pieceAt(alb.t), q = ALBUM.pieces[i];
+  $("#alb-now").textContent = clockOf(alb.t);
+  [...albLine.children].forEach((b, n) => { const Q = ALBUM.pieces[n]; b.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, (alb.t - Q.start) / (Q.end - Q.start))).toFixed(4)})`; b.classList.toggle("now", n === i); b.firstChild.style.setProperty("--at", Math.min(1, Math.max(0, (alb.t - Q.start) / (Q.end - Q.start)))); });
+  if (albTold === i) return; albTold = i;
+  $("#alb-part").textContent = `${["I", "II"][q.part]} ${ALBUM.parts[q.part]}`; $("#alb-name").textContent = q.name;
+}
+function stepAlbum(dt) {
+  alb.k += ((alb.on ? 1 : 0) - alb.k) * (1 - Math.exp(-dt / (alb.on ? 1.8 : 1.1))); if (!alb.on && alb.k < 0.004) alb.k = 0; if (alb.on && alb.k > 0.997) alb.k = 1;
+  uniforms.uAlbA.value = alb.k;
+  if (!alb.k) { if (alb.was) { alb.was = false; uniforms.uSunDir.value.copy(sunNow); lineMat.opacity = 0.6; } return; }
+  alb.was = true;
+  if (entered && dawn.t >= 1) lineMat.opacity = 0.6 * (1 - alb.k);
+  uniforms.uSunDir.value.lerpVectors(sunNow, nightSun, alb.k).normalize();   // it is always night here
+  if (alb.playing) {
+    const i = pieceAt(alb.t), a = tape[deck];
+    if (srcOf(i) && onTape === i) {
+      if (a.ended || a.currentTime >= ALBUM.pieces[i].end - tapeFrom(i) - 0.02) { if (i + 1 < ALBUM.pieces.length) albumSeek(ALBUM.pieces[i + 1].start + 0.001); else { albumPlay(false); alb.t = alb.cuts ? 0 : alb.len; } }
+      else if (a.readyState > 1) alb.t = Math.min(ALBUM.pieces[i].end - 0.001, tapeFrom(i) + a.currentTime);
+    } else { alb.t += dt * alb.rate; if (alb.t >= alb.len) { alb.t = alb.len; albumPlay(false); } else if (srcOf(pieceAt(alb.t))) albumSeek(alb.t); }
+    if (alb.cuts && alb.playing) { const i = pieceAt(alb.t); if (alb.t >= CUTS[i][1]) { if (i + 1 < CUTS.length) albumSeek(CUTS[i + 1][0]); else { albumPlay(false); alb.t = 0; } } }
+    tape[deck].volume = (ALBUM.pieces[pieceAt(alb.t)] || {}).whole ? cutGain(alb.t) : 1;
+    albumText();
+  }
+  const ease_ = 1 - Math.exp(-dt / 0.5), far = camera.position.distanceTo(controls.target), reach = 92 * THREE.MathUtils.clamp(far / 1200, 0.05, 1.2);
+  const begun = alb.playing || alb.t > 0;       // before the first sound nothing is lit
+  PASS.forEach((P, i) => { const w = begun && alb.on ? sounds(i, alb.t) : { s: 0, n: 0 }, g = alb.playing ? cutGain(alb.t) : 1; w.s *= g; w.n *= g; P.s += (w.s - P.s) * ease_; P.n += (w.n - P.n) * ease_; });
+  const top = PASS.filter((P) => P.s > 0.003).sort((a, b) => b.s - a.s);
+  uniforms.uAlbL.value.forEach((l, n) => { const P = top[n]; if (P) l.set(P.p.x, P.p.z, reach, P.s); else l.w = 0; });
+}
+function placeAlbum() {
+  if (!alb.built) return;
+  for (const P of PASS) {
+    if (P.s < 0.01 && P.n < 0.01) { P.el.classList.add("off"); continue; }
+    place(P.el, P.p, false); if (!P.left) P.el.classList.toggle("left", (tmp.x + 1) / 2 * stage.clientWidth + 30 + (P.w ??= P.el.lastChild.offsetWidth) > stage.clientWidth); P.el.firstChild.style.opacity = P.s; P.el.lastChild.style.opacity = P.n;
+  }
+}
+$("#album-btn").addEventListener("click", enterAlbum); $("#album-btn").hidden = !ALBUM.shown; $("#alb-by").textContent = ALBUM.by;
+if (location.hash === "#album") { $("#album-btn").hidden = false; document.body.classList.add("to-album"); }
+addEventListener("hashchange", () => { if (location.hash === "#album") enterAlbum(); });
+$("#alb-leave").addEventListener("click", leaveAlbum);
+$("#alb-play").addEventListener("click", () => albumPlay(!alb.playing));
+$("#alb-length").textContent = ALBUM.length; if (ALBUM.out) { $("#alb-out").href = ALBUM.link; $("#alb-out").hidden = false; }
+albBar.classList.toggle("cuts", alb.cuts);
+addEventListener("resize", () => { if (alb.on && !flight) { const v = albumView(); controls.maxDistance = alb.far * 1.15; camera.position.copy(v.p); controls.target.copy(v.c); } });
+
 /* ───────────── keyboard ───────────── */
 // the arrow keys on a slider move the slider, not the map as well
 document.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.stopPropagation()));
 addEventListener("keydown", (e) => {
+  if (alb.on) { if (e.key === "Escape") leaveAlbum(); else if (e.code === "Space" && !e.target.matches("button, input")) { e.preventDefault(); albumPlay(!alb.playing); } return; }
   if (!entered || photoFull.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, textarea")) return;
   if (e.key === "Escape" && !panel.hidden) closePanel();
   if (e.code === "Space" && !panel.hidden && !e.target.matches("button")) { e.preventDefault(); player.toggle(); }
@@ -2795,9 +2972,9 @@ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } ca
 // the pilgrimage goes on by itself, so the screen stays awake for it
 let wake = null;
 async function keepAwake() {
-  const want = PIL.on && !document.hidden;
+  const want = (PIL.on || alb.playing) && !document.hidden;
   try {
-    if (want && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); if (!PIL.on) wake.release(); }
+    if (want && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); if (!PIL.on && !alb.playing) wake.release(); }
     else if (!want && wake) await wake.release();
   } catch (_) { wake = null; }
 }
@@ -2852,6 +3029,7 @@ function stepDawn(dt) {
 function enterMap() {
   entered = true;
   document.body.classList.add("entered");
+  if (location.hash === "#album") setTimeout(enterAlbum, 1200);
   showTouchHint();
   // the scans of all shrines are fetched quietly in the background, so a descent never waits for one
   // (not on phones or when saving data: there each scan loads while the camera flies down to it)
