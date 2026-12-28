@@ -12,12 +12,12 @@ export const ALBUM = {
   parts: ["Singing Air", "World Prayer"],
   // start: exact running time in seconds · src: the passage as a file of its own, already faded (without one the lights run in silence)
   pieces: [
-    { part: 0, cut: ["0:13", "4:13"], start: 0, end: 630.996, src: "", name: "High-pitched swarms · Ferry Madalena and machine overtones · Stormy winds at the abandoned RDP radio tower · Singing Air at Greenore Point and the old Rosslare ferry terminal" },
-    { part: 0, cut: ["3:10", "7:00"], start: 630.996, end: 1112.059, src: "", name: "Nightly dike citizen · Ebb tide and mudflat crackle · Gathering at Furna do Frei Matias" },
-    { part: 0, cut: ["3:38", "8:50"], start: 1112.059, end: 2184.443, src: "", name: "Purring moor · Wild geese · Soft rain · Monoculture Steinsetzung Hunt · Angry towers · Swimming lady sings a song at Vila Franca harbour" },
-    { part: 1, cut: ["0:37", "4:07"], start: 2184.443, end: 2537.615, src: "", name: "Incoming flood tide at Jade Bay" },
-    { part: 1, cut: ["4:00", "7:50"], start: 2537.615, end: 3098.048, src: "", name: "Ancient stone cave drone · Dune grass velvet · Ocean at St. Helens · Arklow stone beach" },
-    { part: 1, cut: ["0:00", "4:44"], start: 3098.048, end: 4285.582, src: "", name: "Nightly creature · Approaching thunderstorm at northern pine forest · Svarte veien, Engerdal · Dawn chorus Holmevatten · Night of the billywitch · Choir of frogs" },
+    { part: 0, cut: ["0:13", "4:13"], start: 0, end: 630.996, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494196/singing-air-world-prayer-1_kvhlcb.mp3", name: "High-pitched swarms · Ferry Madalena and machine overtones · Stormy winds at the abandoned RDP radio tower · Singing Air at Greenore Point and the old Rosslare ferry terminal" },
+    { part: 0, cut: ["3:10", "7:00"], start: 630.996, end: 1112.059, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494197/singing-air-world-prayer-2_nhtoe2.mp3", name: "Nightly dike citizen · Ebb tide and mudflat crackle · Gathering at Furna do Frei Matias" },
+    { part: 0, cut: ["3:38", "8:50"], start: 1112.059, end: 2184.443, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494198/singing-air-world-prayer-3_nzoeak.mp3", name: "Purring moor · Wild geese · Soft rain · Monoculture Steinsetzung Hunt · Angry towers · Swimming lady sings a song at Vila Franca harbour" },
+    { part: 1, cut: ["0:37", "4:07"], start: 2184.443, end: 2537.615, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494199/singing-air-world-prayer-4_tlcafu.mp3", name: "Incoming flood tide at Jade Bay" },
+    { part: 1, cut: ["4:00", "7:50"], start: 2537.615, end: 3098.048, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494200/singing-air-world-prayer-5_mczto4.mp3", name: "Ancient stone cave drone · Dune grass velvet · Ocean at St. Helens · Arklow stone beach" },
+    { part: 1, cut: ["0:00", "4:44"], start: 3098.048, end: 4285.582, src: "https://res.cloudinary.com/dainslgf8/video/upload/v1798494202/singing-air-world-prayer-6_muwadn.mp3", name: "Nightly creature · Approaching thunderstorm at northern pine forest · Svarte veien, Engerdal · Dawn chorus Holmevatten · Night of the billywitch · Choir of frogs" },
   ],
   places: [
     { t: "0:00", place: "Dangast", geo: [53.435, 8.14] },                       // the dike between Dangast and Varel
