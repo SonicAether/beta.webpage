@@ -2939,7 +2939,9 @@ function placeAlbum() {
     place(P.el, P.p, false); if (!P.left) P.el.classList.toggle("left", (tmp.x + 1) / 2 * stage.clientWidth + 30 + (P.w ??= P.el.lastChild.offsetWidth) > stage.clientWidth); P.el.firstChild.style.opacity = P.s; P.el.lastChild.style.opacity = P.n;
   }
 }
-$("#album-btn").addEventListener("click", enterAlbum);
+$("#album-btn").addEventListener("click", enterAlbum); $("#album-btn").hidden = !ALBUM.shown; $("#alb-by").textContent = ALBUM.by;
+if (location.hash === "#album") { $("#album-btn").hidden = false; document.body.classList.add("to-album"); }
+addEventListener("hashchange", () => { if (location.hash === "#album") enterAlbum(); });
 $("#alb-leave").addEventListener("click", leaveAlbum);
 $("#alb-play").addEventListener("click", () => albumPlay(!alb.playing));
 $("#alb-length").textContent = ALBUM.length; if (ALBUM.out) { $("#alb-out").href = ALBUM.link; $("#alb-out").hidden = false; }
@@ -3027,6 +3029,7 @@ function stepDawn(dt) {
 function enterMap() {
   entered = true;
   document.body.classList.add("entered");
+  if (location.hash === "#album") setTimeout(enterAlbum, 1200);
   showTouchHint();
   // the scans of all shrines are fetched quietly in the background, so a descent never waits for one
   // (not on phones or when saving data: there each scan loads while the camera flies down to it)

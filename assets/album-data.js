@@ -3,7 +3,9 @@
 // (rounded where the exact spot is nobody's business) · over: seconds the passage from the place before takes, if not 20.
 // Only one place is lit at a time, two only during a passage. Sounds that run alongside are not mentioned here.
 export const ALBUM = {
-  title: "Singing Air World Prayer",
+  title: "Singing Air World Prayer", by: "Daniel Aron de Jong",
+  // shown: false keeps every mention of the album off the page; it opens only through its own address, fieldrec.html#album
+  shown: false,
   length: "71:26",
   // the whole album; out: false keeps the link off the page until it can be heard there
   link: "https://aronstadler.bandcamp.com/album/singing-air-world-prayer", out: false,
