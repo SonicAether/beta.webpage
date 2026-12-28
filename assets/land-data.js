@@ -1,10 +1,16 @@
-// The tracks of Quinta (quinta.html), lettered into the land like the names on a map.
+// The tracks of Aron Stadler (aronstadler.html), lettered into the land like the names on a map.
 // line: the course of the name, [u, v] points from the north-west corner (0..1); several lines: another one on each visit.
 // kind: water (italic) · height (capitals, spaced) · land (capitals, widely spaced) · small (a lake, a rock)
 // size: height of the letters at a window 1440 px wide. fill: how much of the line the name takes (0..1).
 // audio: address of a sound file (e.g. on Cloudinary). With it a click on the name plays the track;
 //        without it the line at the foot of the page leads to Bandcamp and Spotify.
-export const ALBUMS = { rivers: "Rivers of Frequency, 2021", fragile: "Fragile Synchronicity, 2020" };
+export const ALBUMS = {
+  rivers: { title: "Rivers of Frequency", year: 2020, note: "Midira Records, MD-125", bandcamp: "https://aronstadler.bandcamp.com/album/rivers-of-frequency", spotify: "33BaFUigOl5aj3vRZ90Uay" },
+  fragile: { title: "Fragile Synchronicity", year: 2020, note: "", bandcamp: "https://aronstadler.bandcamp.com/album/fragile-synchronicity", spotify: "67d5gSXrGgFAW34aUZBuwM" },
+};
+// The album to come: an island that still lies under the water, and one sentence, too small to read from afar.
+// shows: how far the island has risen, 0 (not to be seen) to 1 (clear). Raise it as the day comes nearer.
+export const COMING = { text: "love is coming from the aether", note: "a new album, not yet on the map", shows: 0.2, line: [[.506, .742], [.530, .722], [.552, .706], [.580, .694]] };
 const bc = (slug) => "https://aronstadler.bandcamp.com/track/" + slug;
 export const TRACKS = [
   { album: "rivers", title: "Rivers of Frequency", dur: "18:55", kind: "water", size: 25, fill: 1, line: [[.115, .145], [.200, .200], [.300, .248], [.390, .272], [.450, .295], [.485, .335]], spotify: "41QmvOBLrjVWXSHeEb2YhH", bandcamp: bc("rivers-of-frequency") },

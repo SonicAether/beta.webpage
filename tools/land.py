@@ -1,12 +1,13 @@
-"""The ground of quinta.html: laser scans of real places, joined into one land without a visible seam.
-    python3 tools/quinta_land.py <folder with the LiDAR screenshots>      (from the site's root; numpy, scipy, opencv, PyMaxflow, pyamg)
+"""The ground of aronstadler.html: laser scans of real places, joined into one land without a visible seam.
+    python3 tools/land.py <folder with the LiDAR screenshots>      (from the site's root; numpy, scipy, opencv, PyMaxflow, pyamg)
 1. Heights from light. The scans are shaded with the usual formula (light from the north-west, 45 degrees high; level ground
    is grey 181). Solved for the slope towards the light and summed up, the shading gives back the form of the ground.
 2. Joining. The scans are laid over one another; a minimum cut leads each seam to where both grounds look most alike, and
    the pictures are blended there band by band. All keep their size and their light, none is turned.
 3. One height for all, solved from the slopes of all scans together, with the sea at zero.
-Writes assets/terrain/quinta.webp (the scans' own shading, 40..255; 0 is water), quinta-s.webp (half size, phones) and
-quinta-h.png (R and G: height, 16 bit; B: water). Scans: Lantmäteriet."""
+Writes assets/terrain/land.webp (the scans' own shading, 40..255; 0 is water), land-s.webp (half size, phones) and
+land-h.png (R and G: height, 16 bit; B: water).
+land-deep.webp is a seventh scan, an island that still lies under the water: the album to come. Scans: Lantmäteriet."""
 import warnings, scipy.sparse as sp, pyamg, maxflow, os
 import glob,sys,numpy as np,cv2,scipy.fft as F
 fs=sorted(glob.glob(sys.argv[1]+'/*2026-08-05*'))
@@ -141,7 +142,14 @@ print('height',z.min(),z.max(),np.percentile(z[~s2],[5,25,50,75,95]))
 # ── files ──
 T='assets/terrain/'
 s=40+I*(215/255.); s=np.where(W,0,s); s=cv2.GaussianBlur(s,(0,0),.45).round().astype(np.uint8)
-cv2.imwrite(T+'quinta.webp',s,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(T+'quinta-s.webp',cv2.resize(s,(1792,1792),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84])
+cv2.imwrite(T+'land.webp',s,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(T+'land-s.webp',cv2.resize(s,(1792,1792),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,84])
 h=cv2.resize(z,(1024,1024),interpolation=cv2.INTER_AREA); H=np.clip(h/112.5*65535,0,65535).astype(np.uint32); w=(cv2.resize(W.astype(np.uint8)*255,(1024,1024),interpolation=cv2.INTER_AREA)>127)
-cv2.imwrite(T+'quinta-h.png',np.dstack([w*255,H&255,H>>8]).astype(np.uint8))   # R high, G low, B water
-for f in ('quinta.webp','quinta-s.webp','quinta-h.png'): print(f,os.path.getsize(T+f))
+cv2.imwrite(T+'land-h.png',np.dstack([w*255,H&255,H>>8]).astype(np.uint8))   # R high, G low, B water
+for f in ('land.webp','land-s.webp','land-h.png'): print(f,os.path.getsize(T+f))
+
+# ── the sunken land (DEEP in assets/land.js says where it lies) ──
+D,_=load([i for i,f in enumerate(fs) if "14.36.36" in f or "14_36_36" in f][0]); D=D[60:,760:1930]
+m_=(np.abs(D-181)>2.5).astype(np.uint8); m_=cv2.morphologyEx(m_,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17))); m_=cv2.morphologyEx(m_,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+n,l,st,_=cv2.connectedComponentsWithStats(m_,connectivity=8); keep=np.isin(l,[i for i in range(1,n) if st[i,4]>250]).astype(np.float32)
+half=lambda m: cv2.resize(m,None,fx=.55,fy=.55,interpolation=cv2.INTER_AREA)
+cv2.imwrite(T+'land-deep.webp',(cv2.GaussianBlur(half(keep),(0,0),.8)*(40+half(D)*215/255)).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,88])
