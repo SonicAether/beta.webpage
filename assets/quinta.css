@@ -108,5 +108,5 @@ dt { color: var(--dim); } dd { margin: 0; font-variant-numeric: tabular-nums; }
   .near .index, .near .foot { display: none; }
   #placing { left: 0; right: 0; top: auto; bottom: 0; width: auto; }
 }
-@media (max-height: 640px) and (min-width: 761px) { #panel { top: 70px; transform: none; max-height: calc(100dvh - 84px); padding: 14px 18px; } }
+@media (max-height: 640px) and (min-width: 761px) { #panel { top: 104px; transform: none; max-height: calc(100dvh - 116px); padding: 14px 18px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

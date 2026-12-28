@@ -120,7 +120,7 @@ const groundMat = new THREE.ShaderMaterial({
       float depth = -mv.z;
       gl_PointSize = clamp(uSize * (vKind > 0.9 ? 1.5 : 1.0) / depth, 1.0, ${(small ? 3.2 : 5).toFixed(1)} * uPx);
       vFog = f * (1.0 - smoothstep(700.0, 1700.0, depth / uFar));
-      if (vKind > 0.9 && smoothstep(290.0, 446.0, length(p.xz)) > fract(r * 7.3) * 0.98) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // the sea thins out towards nothing
+      if (vKind > 0.9 && smoothstep(430.0, 660.0, length(p.xz)) > fract(r * 7.3) * 0.98) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // the sea thins out towards nothing
       vFog *= smoothstep(4.0, 26.0, depth);
     }`,
   fragmentShader: /* glsl */ `
@@ -152,10 +152,13 @@ function buildGround(img) {
   for (let i = 0; i < n; i++) H[i] = px[i * 4] < 1 ? 0 : LO + (px[i * 4 + 1] * 16 + (px[i * 4 + 2] >> 4)) / 4095 * (HI - LO);
   const partial = (h) => Math.floor(16 ** Math.max(0, h));   // which partials lie below a height
   let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pos = new Float32Array(n * 3), info = new Uint8Array(n * 4), cell = WORLD / NX;
+  const cell = WORLD / NX, R = 660, open = Math.round(Math.PI * R * R / cell / cell * .10);   // the open sea goes on beyond the picture
+  const pos = new Float32Array((n + open) * 3), info = new Uint8Array((n + open) * 4);
+  const beyond = (m) => { for (let q = 0; q < m; q++) { const a = rnd() * 6.2831853, d = R * Math.sqrt(rnd()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < WORLD / 2 - cell) continue; const c = count++; pos[c * 3] = x; pos[c * 3 + 2] = z; info.set([128, rnd() * 255, 255, 0], c * 4); } };
   // two passes in a checkerboard: the first half alone is an even, thinner cloud for slow machines
   for (let pass = 0; pass < 2; pass++) {
     if (pass) half = count;
+    beyond(open >> 1);
     for (let j = 1; j < NX - 1; j++) for (let i = 1; i < NX - 1; i++) {
       if (((i + j) & 1) !== pass) continue;
       const k = j * NX + i, r = px[k * 4], sea = r === 0, pool = r === 1;
