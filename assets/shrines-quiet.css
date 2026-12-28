@@ -83,7 +83,7 @@ body.detail #title, body.journey #title { opacity: 0; }
 #pilgrim { padding: 14px 18px; } #pilgrim .pil-k { display: none; }
 #pil-text { font-size: 18px; letter-spacing: 0; } #pil-text b { margin: 0; font-style: italic; } #pil-text span, #pilgrim .pil-ctl button { font-size: 14px; letter-spacing: 0; text-transform: none; }
 
-/* the ground on the whole screen: the panel folded to its name and the player, "Prayer" opens it again */
+/* the ground on the whole screen: the panel folded to its name and the player, "Prayer" unfolds the prayer alone beneath it */
 #reopen { display: none; }
 body.panel-min #reopen { display: inline-block; margin: 0 0 16px 20px; font-size: 17px; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
 body.panel-min #panel { width: auto; min-width: 300px; max-width: 360px; }
@@ -93,6 +93,12 @@ body.panel-min #panel #play { width: 42px; height: 42px; } body.panel-min #panel
 body.panel-min #panel #play[aria-pressed="true"]::before { left: 15px; top: 13px; }
 body.panel-min #panel .clock .now { font-size: 17px; }
 body.panel-min #scan-btn { display: none; }
+@media (min-width: 721px) and (min-height: 501px) {
+  body.panel-min.prayer-open #panel { width: 360px; }
+  body.panel-min.prayer-open #panel .p-scroll { display: block !important; order: 4; flex: 1 1 100%; max-height: calc(100vh - 230px); }
+  body.panel-min.prayer-open #panel .p-scroll > :not(.prayer) { display: none !important; }
+  body.panel-min.prayer-open #panel .prayer { padding: 0 20px 22px; }
+}
 
 /* the ground */
 #scan-source { font-size: 13px; letter-spacing: 0; color: var(--dim); }
@@ -133,3 +139,4 @@ body:not(.entered) #title { opacity: 1; }
 @media (max-height: 500px) and (orientation: landscape) { #title { font-size: 11vh; top: 60px; } }
 body.detail.has-panel.panel-min .hud-detail { right: var(--r); }
 .hud-detail { background: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+body.detail.has-panel.panel-min.prayer-open .hud-detail { right: calc(var(--r) + 384px); }

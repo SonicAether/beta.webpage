@@ -1561,6 +1561,7 @@ function openShrine(idx, direct, fromPilgrimage) {
   prayerOf = s; renderPrayer();
   $(".prayer").hidden = !(s.prayer || []).length;
   reopen.textContent = (s.prayer || []).length ? "Prayer" : "About this recording";
+  if ($(".prayer").hidden) showPrayer(false);
   renderNotes(s);
   for (const [dt, dd] of [["#d-rig-label", "#d-rig"], ["#d-temp-label", "#d-temp"], ["#d-weather-label", "#d-weather"], ["#d-wind-label", "#d-wind"]])
     $(dt).hidden = $(dd).hidden = !$(dd).textContent || $(dd).textContent === "—";
@@ -1595,7 +1596,7 @@ scanBtn.addEventListener("click", () => (mode === "detail" ? leaveScan(false) : 
 scanLink.addEventListener("click", () => seeGround());
 
 // into the ground: it takes the whole screen and the panel folds to its name and the player;
-// "Prayer" in the folded panel opens it again
+// "Prayer" beneath it unfolds the prayer
 async function seeGround() {
   if (busy || mode !== "europe" || stopIdx < 0) return;
   setPanelMin(true);
@@ -1610,7 +1611,15 @@ actions.appendChild(scanBtn);
 panel.querySelector(".player").after(actions);
 const reopen = document.createElement("button");
 reopen.id = "reopen"; reopen.type = "button";
-reopen.addEventListener("click", () => { setPanelMin(false); panel.querySelector(".p-scroll").scrollTop = 0; });
+// under the folded player "Prayer" unfolds the prayer alone; a recording without one shows its details instead
+function showPrayer(on) {
+  document.body.classList.toggle("prayer-open", on);
+  reopen.setAttribute("aria-expanded", String(on));
+  if (on) panel.querySelector(".p-scroll").scrollTop = 0;
+}
+reopen.addEventListener("click", () => {
+  if ($(".prayer").hidden) setPanelMin(false); else showPrayer(!document.body.classList.contains("prayer-open"));
+});
 actions.append(reopen);
 const sheetClose = document.createElement("button");
 sheetClose.type = "button"; sheetClose.className = "sheet-close u"; sheetClose.textContent = "Close ×";
@@ -2165,6 +2174,7 @@ function stepCompass() {
 // the panel folds to its name and the player, and opens again
 function setPanelMin(on) {
   document.body.classList.toggle("panel-min", on);
+  showPrayer(false);
   $("#p-min").setAttribute("aria-expanded", String(!on));
   $("#p-min").setAttribute("aria-label", on ? "Show the details" : "Hide the details");
   sizeSpectro();
