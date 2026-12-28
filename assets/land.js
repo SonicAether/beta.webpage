@@ -4,7 +4,7 @@
    (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281736";
+import { ALBUMS, TRACKS, COMING } from "./land-data.js?v=202612281845";
 
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href, LIGHT = new URL("./home-light.jpg", import.meta.url).href;
@@ -92,6 +92,10 @@ function letter(t) {
   t.g = svg.appendChild(g);
 }
 const v3 = new THREE.Vector3();
+// what title and legend cover at the top and the foot of the window, in pixels: names fade out beneath them. On phones both step
+// aside as soon as the map is moved, and come back when the finger rests for a while or taps the land
+const clear = { top: 186, foot: 74 };
+const covered = () => { const roam = document.body.classList.contains("roam"); return innerWidth <= 760 ? { top: roam ? 96 : 186, foot: roam ? (cur ? 90 : 26) : cur ? document.body.classList.contains("album") ? 300 : 110 : 200 } : { top: 0, foot: 74 }; };
 function placeNames() {
   const w = innerWidth, h = innerHeight, scale = unit * WORLD / 1440, phone = w <= 760, moved = phone || camera.zoom > 1.02;
   for (const t of LETTERED) {
@@ -107,7 +111,7 @@ function placeNames() {
     t.glyphs.forEach((e, i) => {
       const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI).toFixed(2)})`); e.setAttribute("font-size", size.toFixed(2));
-      const free = moved ? Math.min(phone ? (y - 186) / 24 : (x - 92) / 36, (h - (phone ? (cur ? 110 : 200) : 74) - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
+      const free = moved ? Math.min(phone ? (y - clear.top) / 24 : (x - 92) / 36, (h - clear.foot - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
     });
     let d = ""; for (let k = 0; k <= 10; k++) { const q = at(from + run * k / 10); d += (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }
     t.hit.setAttribute("d", d); t.hit.setAttribute("stroke-width", Math.max(t === COMING ? 22 : 34, size * 1.5).toFixed(0));
@@ -159,11 +163,16 @@ function fit(first) {
   const deep = SEEN * Math.sin(elev); unit = Math.max(w / SEEN, h / deep);
   hw = w / unit / 2; hh = h / unit / 2; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh });
   if (first) { controls.target.set(a < .9 ? -WORLD * .06 : 0, 10, 0); camera.position.copy(controls.target).add(v3.set(0, Math.sin(elev), Math.cos(elev)).multiplyScalar(2000)); }
+  // phones may step back a little and see more of the land at once
+  controls.minZoom = w <= 760 ? .62 : 1; if (camera.zoom < controls.minZoom) camera.zoom = controls.minZoom;
   camera.updateProjectionMatrix(); renderer.setSize(w, h); renderer.getDrawingBufferSize(water.uRes.value); draw();
 }
-function hold() {                                            // the map can't be pushed off the table
-  const bx = Math.max(0, WORLD * .475 - hw / camera.zoom), bz = Math.max(0, WORLD * .475 - hh / camera.zoom / Math.sin(elev)), t = controls.target;
-  const x = THREE.MathUtils.clamp(t.x, -bx, bx), z = THREE.MathUtils.clamp(t.z, -bz, bz); camera.position.x += x - t.x; camera.position.z += z - t.z; t.x = x; t.z = z;
+function hold() {                                            // the map can't be pushed off the table, but its rim comes out from under title and legend
+  const phone = innerWidth <= 760, z = camera.zoom, px = 1 / (unit * z), near = phone ? 1 : Math.min(1, (z - 1) * 4), sin = Math.sin(elev), t = controls.target, R = WORLD * .475;
+  const pad = phone ? { l: 46, r: 46, t: 150, f: 130 } : { l: 110 * near, r: 40 * near, t: 60 * near, f: 90 * near };
+  const keep = (v, lo, hi) => (lo > hi ? THREE.MathUtils.clamp(v, hi, lo) : THREE.MathUtils.clamp(v, lo, hi));
+  const x = keep(t.x, -R + hw / z - pad.l * px, R - hw / z + pad.r * px), y = keep(t.z, -R + (hh / z - pad.t * px) / sin, R - (hh / z - pad.f * px) / sin);
+  camera.position.x += x - t.x; camera.position.z += y - t.z; t.x = x; t.z = y;
 }
 let due = 0, then = 0;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -171,8 +180,17 @@ function rise(now) {                                         // chosen, the isla
   const to = cur === COMING ? Math.max(.8, COMING.shows) : COMING.shows, u = water.uRise, dt = Math.min(.1, (now - then) / 1000); then = now;
   if (calm || Math.abs(to - u.value) < .004) { u.value = to; return false; } u.value += (to - u.value) * (1 - Math.exp(-dt * .9)); return true;
 }
-const draw = () => { due ||= requestAnimationFrame((now) => { due = 0; if (!H) return; const more = controls.update(), up = rise(now); hold(); camera.updateMatrixWorld(); renderer.render(scene, camera); placeNames(); if (more || up) draw(); }); };
+const draw = () => { due ||= requestAnimationFrame((now) => { due = 0; if (!H) return; const more = controls.update(), up = rise(now), to = covered(); hold();
+  let slide = false; for (const k of ["top", "foot"]) { const d = to[k] - clear[k]; if (Math.abs(d) < 1 || calm) clear[k] = to[k]; else { clear[k] += d * .14; slide = true; } }
+  camera.updateMatrixWorld(); renderer.render(scene, camera); placeNames(); if (more || up || slide) draw(); }); };
 controls.addEventListener("change", draw); controls.addEventListener("start", draw); controls.addEventListener("end", draw);
+{ // phones: while the map is moved it has the window to itself
+  let rest = 0; const roam = (on) => { clearTimeout(rest); if (document.body.classList.toggle("roam", on) !== undefined) draw(); };
+  const c = renderer.domElement, seen = new Map(); let from = null;
+  c.addEventListener("pointerdown", (e) => { seen.set(e.pointerId, 1); from = { x: e.clientX, y: e.clientY }; clearTimeout(rest); });
+  c.addEventListener("pointermove", (e) => { if (innerWidth <= 760 && from && seen.has(e.pointerId) && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { from = null; roam(true); } });
+  for (const n of ["pointerup", "pointercancel"]) c.addEventListener(n, (e) => { seen.delete(e.pointerId); if (from && document.body.classList.contains("roam")) roam(false); from = null; if (!seen.size && document.body.classList.contains("roam")) { clearTimeout(rest); rest = setTimeout(() => roam(false), 5000); } });
+}
 svg.addEventListener("wheel", (e) => { e.preventDefault(); renderer.domElement.dispatchEvent(new WheelEvent("wheel", e)); }, { passive: false });
 renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
 
