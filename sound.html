@@ -31,6 +31,8 @@
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 40px; margin-bottom: 18px; }
 .head .display { font-size: clamp(38px, 4.2vw, 60px); }
 .head .lede { font-size: 16px; font-weight: 400; line-height: 1.4; max-width: 46ch; text-align: right; }
+.head .lede a { text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+.head .lede a:hover { color: var(--ice); text-decoration-color: currentColor; }
 
 /* 1920 x 818 is the format of the films, so Vimeo has no bars to add */
 .screen { position: relative; aspect-ratio: 1920 / 818; background: #0c0f11; overflow: hidden; box-shadow: 0 24px 70px rgba(10, 14, 17, .32); }
@@ -84,7 +86,7 @@
     <div class="stage">
       <div class="head">
         <h1 class="display">Sound For Film</h1>
-        <p class="lede">Sound design, mix and location sound for architecture, landscape and documentary films, made with 9sekunden.</p>
+        <p class="lede">Sound design, mix and location sound for architecture, landscape and documentary films, made with <a href="https://www.9sekunden.com" target="_blank" rel="noopener noreferrer">9sekunden</a>.</p>
       </div>
       <div class="screen" id="screen"><button type="button" class="play" id="play"><span>Play</span></button></div>
       <ol class="credits" id="credits"></ol>
