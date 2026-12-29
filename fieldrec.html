@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@87.5,300;87.5,400;87.5,500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/shrines.css?v=202612291531">
-<link rel="stylesheet" href="assets/shrines-quiet.css?v=202612291531">
+<link rel="stylesheet" href="assets/shrines.css?v=202612291608">
+<link rel="stylesheet" href="assets/shrines-quiet.css?v=202612291608">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -55,7 +55,7 @@
   <a id="archive-link" href="fieldrec-archive.html">Archive</a>
   <button id="album-btn" class="work" type="button" hidden>Singing Air World Prayer</button>
   <button id="sources-btn" type="button" aria-expanded="false" aria-controls="sources">Sources</button>
-  <p id="sources" hidden>LIDAR <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a> · lakes and streams <a href="https://www.nve.no/kart/" target="_blank" rel="noopener noreferrer">NVE</a> · <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="https://dcenr.maps.arcgis.com/" target="_blank" rel="noopener noreferrer">GSI Ireland</a> · © GeoBasis-DE / <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener noreferrer">LGLN</a><br>survey <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener noreferrer">EMODnet Bathymetry</a> · <a href="https://www.pgc.umn.edu/data/arcticdem/" target="_blank" rel="noopener noreferrer">ArcticDEM</a><br>coast at Greenore Point rebuilt from <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener noreferrer">Copernicus DEM</a> and <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">Sentinel-2</a><br>relief <a href="https://github.com/jaanga/terrain" target="_blank" rel="noopener noreferrer">jaanga/terrain</a> · <a href="http://viewfinderpanoramas.org/dem3.html" target="_blank" rel="noopener noreferrer">viewfinderpanoramas</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a><br>globe <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a><br>outlines © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors<br>places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+  <p id="sources" hidden><a href="https://aporee.org/maps/work/user.php?u=4059" target="_blank" rel="noopener noreferrer">My recordings on aporee</a><br>LIDAR <a href="https://hoydedata.no/LaserInnsyn2/" target="_blank" rel="noopener noreferrer">Kartverket</a> · lakes and streams <a href="https://www.nve.no/kart/" target="_blank" rel="noopener noreferrer">NVE</a> · <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> · <a href="https://dcenr.maps.arcgis.com/" target="_blank" rel="noopener noreferrer">GSI Ireland</a> · © GeoBasis-DE / <a href="https://ni-lgln-opengeodata.hub.arcgis.com/" target="_blank" rel="noopener noreferrer">LGLN</a> · survey <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener noreferrer">EMODnet Bathymetry</a> · <a href="https://www.pgc.umn.edu/data/arcticdem/" target="_blank" rel="noopener noreferrer">ArcticDEM</a> · coast at Greenore Point rebuilt from <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener noreferrer">Copernicus DEM</a> and <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">Sentinel-2</a> · relief <a href="https://github.com/jaanga/terrain" target="_blank" rel="noopener noreferrer">jaanga/terrain</a> · <a href="http://viewfinderpanoramas.org/dem3.html" target="_blank" rel="noopener noreferrer">viewfinderpanoramas</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> · globe <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a> · outlines © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors · places <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> · weather <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
 </section>
 
 <section id="album" class="hud" hidden aria-label="Singing Air World Prayer">
@@ -180,7 +180,7 @@
 
 <script src="assets/signal-source.js?v=4"></script>
 <script src="assets/aether-radio.js?v=3"></script>
-<script src="assets/aether-transmission.js?v=202612291531"></script>
+<script src="assets/aether-transmission.js?v=202612291608"></script>
 <script>
 /* if the map can't start (no WebGL, the library not reached), say so and lead on instead of waiting forever */
 (() => {
@@ -191,6 +191,6 @@
   addEventListener("error", (e) => { if (!e.target || e.target === window || e.target.id === "map-js") fail(); }, true);
 })();
 </script>
-<script type="module" id="map-js" src="assets/shrines.js?v=202612291531"></script>
+<script type="module" id="map-js" src="assets/shrines.js?v=202612291608"></script>
 </body>
 </html>

@@ -55,7 +55,6 @@ body.detail #title, body.journey #title { opacity: 0; }
 .hud-index:not(.open) #archive-link { display: inline-block; }
 .hud-index:not(.open) #sources:not([hidden]) { display: block; }
 #sources { flex-basis: 100%; max-width: none; margin: 0; font-size: 13px; line-height: 1.6; letter-spacing: 0; color: var(--dim); }
-#sources br { display: none; }
 #sources a, #scan-source a { border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .3); text-underline-offset: 3px; }
 #index-list { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 22px; padding-bottom: 6px; }
 #index-list button { font-size: 17px !important; font-style: italic !important; }
