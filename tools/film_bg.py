@@ -15,7 +15,7 @@ W, H = 2560, 1440
 hexa = lambda c: np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], float)
 src, out = sys.argv[1:3]
 scale, x0, y0 = map(float, sys.argv[3:6]) if len(sys.argv) > 5 else (1, 0, 0)
-SEA, SHORE = map(hexa, sys.argv[6:8] if len(sys.argv) > 7 else ("c4cfd5", "dae2e5"))   # open water, water along the coast
+SEA, SHORE = map(hexa, sys.argv[6:8] if len(sys.argv) > 7 else ("a3b5ae", "c9d5cd"))   # open water, water along the coast
 
 rgb = np.asarray(Image.open(src).convert("RGB")).astype("f4")[:, :-64]             # without the viewer's button
 g = rgb.mean(-1)
