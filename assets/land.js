@@ -4,7 +4,7 @@
    closer, right button (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS } from "./land-data.js?v=202612291436";
+import { ALBUMS, TRACKS } from "./land-data.js?v=202612291517";
 
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href;
@@ -147,7 +147,7 @@ function placeNames() {
 
 /* ── the line at the foot ── */
 const line = $("#line"), esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const out = (o, kind) => `<span><a href="${o.bandcamp}" target="_blank" rel="noopener noreferrer">Bandcamp</a></span><span><a href="https://open.spotify.com/${kind}/${o.spotify}" target="_blank" rel="noopener noreferrer">Spotify</a></span>`;
+const out = (o, kind) => `<span><a href="${o.bandcamp}" target="_blank" rel="noopener noreferrer">Bandcamp</a></span>` + (o.spotify ? `<span><a href="https://open.spotify.com/${kind}/${o.spotify}" target="_blank" rel="noopener noreferrer">Spotify</a></span>` : "");
 const COVERS = new URL("./covers/", import.meta.url).href;
 let cur = null, audio = null;                                // cur: a track or an album
 const albums = Object.entries(ALBUMS).map(([id, a]) => {
@@ -160,17 +160,23 @@ function choose(t) {
   if (albums.includes(t)) {
     const l = TRACKS.filter((x) => x.album === t.id); l.forEach((x) => x.g.classList.add("on"));
     document.body.classList.add("album");
-    line.innerHTML = `${t.note ? `<span>${esc(t.note)}</span>` : ""}${out(t, "album")}`; return;
+    line.innerHTML = `${t.note ? `<span>${esc(t.note)}</span>` : ""}${l[0].audio ? `<button type="button">Play</button>` : ""}${out(t, "album")}`;
+    line.querySelector("button")?.addEventListener("click", () => choose(l[0])); return;
   }
   t.g.classList.add("on"); const links = out(t, "track"), from = ALBUMS[t.album].title;
   if (!t.audio) { line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">${t.dur}</span>${links}`; return; }
-  line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">0:00</span><button type="button">Pause</button>${links}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">`;
+  line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">0:00 / ${t.dur}</span><button type="button">Pause</button>${links}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">`;
   const now = line.querySelector(".t"), b = line.querySelector("button"), bar = $("#seek");
   audio ??= new Audio(); audio.src = t.audio;
   audio.onplay = audio.onpause = () => { b.textContent = audio.paused ? "Play" : "Pause"; }; b.onclick = () => (audio.paused ? audio.play() : audio.pause());
   audio.ontimeupdate = () => { now.textContent = `${clock(audio.currentTime)} / ${isFinite(audio.duration) ? clock(audio.duration) : t.dur}`; if (isFinite(audio.duration)) { const p = audio.currentTime / audio.duration; bar.value = p * 1000; bar.style.setProperty("--p", p * 100 + "%"); } };
   bar.oninput = () => { if (audio.duration) audio.currentTime = bar.value / 1000 * audio.duration; };
   audio.onended = () => { const l = TRACKS.filter((x) => x.album === t.album), nx = l[l.indexOf(t) + 1]; nx ? choose(nx) : drop(); };
+  if ("mediaSession" in navigator) {                         // title and cover on a phone's lock screen
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: "Aron Stadler", album: from, artwork: [{ src: COVERS + ALBUMS[t.album].cover, sizes: "720x720", type: "image/jpeg" }] });
+    const l = TRACKS.filter((x) => x.album === t.album && x.audio), i = l.indexOf(t), go = (n) => n ? () => choose(n) : null;
+    navigator.mediaSession.setActionHandler("previoustrack", go(l[i - 1])); navigator.mediaSession.setActionHandler("nexttrack", go(l[i + 1]));
+  }
   audio.play().catch(() => { b.textContent = "Play"; });
 }
 function drop() {
