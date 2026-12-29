@@ -23,28 +23,28 @@ export const SHRINES = [
   {
     id: "S-01",   // from the reels (Field Atlas); place approximate
     place: "St. Helens",   // its name on the map
-    name: "Sand beach, surf",
+    name: "Wind, dunes, ocean",
     region: "St. Helens Bay, Rosslare, County Wexford, IE",
     coords: "≈ 52.23° N, 6.32° W",
-    date: "—",
-    time: "19:21",
-    temp: "7 °C",
+    date: "2025-11-20",
+    time: "19:32",
+    temp: "13 °C",
     weather: "—",
     wind: "—",
     rig: "—",
-    src: "assets/audio/surf-st-helens.mp3",
+    src: "assets/audio/wind-dunes-st-helens.mp3",
     area: "Wexford",
-    geo: [52.2325, -6.3238],   // approximate, on the beach
+    geo: [52.2328, -6.3248],   // approximate, in the dunes above the beach
     // the real coast from Rosslare Harbour round Greenore Point to St. Helens, shared by S-01 to S-03. Not a scan:
     // rebuilt from open data (tools/coast_wexford.py), until a laser scan of this stretch can be had
     terrain: "wexford.png",
     relief: 0.36,
     walls: true,          // cliff faces drawn down to the sea
-    spot: [0.6425, 0.6750],
+    spot: [0.6295, 0.6680],
     near: 0.74,
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
-    synth: { wind: 0.4, water: 1.0, birds: 0.0, tone: 260 },
+    synth: { wind: 0.9, water: 0.6, birds: 0.0, tone: 260 },
     prayer: [],   // text to follow
   },
   {
@@ -92,9 +92,9 @@ export const SHRINES = [
     relief: 0.36,
     walls: true,          // cliff faces drawn down to the sea
     spot: [0.7440, 0.4797],   // where it was recorded, on the cliff
-    // the way, led by hand: from the beach (S-01) up and along the cliffs round the point, then past the harbour and north-west along
-    // the bay to the edge; it begins on the beach, the start of the whole way
-    way: ["S-01", [0.653, 0.604], [0.701, 0.555], "S-02", "S-03", [0.655, 0.412], [0.53, 0.355], [0.47, 0.265], [0.375, 0.265], [0.286, 0.268], [0.17, 0.288], [0.072, 0.276], [0.03, 0.246], [0, 0.224]],
+    // the way, led by hand: from the dunes (S-01) along the cliffs round the point, then past the harbour and north-west along
+    // the bay to the edge; it begins in the dunes, the start of the whole way
+    way: ["S-01", [0.637, 0.638], [0.651, 0.608], [0.701, 0.555], "S-02", "S-03", [0.655, 0.412], [0.53, 0.355], [0.47, 0.265], [0.375, 0.265], [0.286, 0.268], [0.17, 0.288], [0.072, 0.276], [0.03, 0.246], [0, 0.224]],
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
