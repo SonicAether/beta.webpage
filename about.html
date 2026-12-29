@@ -41,17 +41,19 @@ main { display: grid; align-content: center; gap: 36px; max-width: 660px; }
 /* background: one photograph, standing still behind the page; a shadow on the side of the text keeps it readable; it fades
    along an S-curve right across the page, so that no edge shows where the text ends */
 body { background: #0d110d; }
+.top, main { text-shadow: 0 0 14px rgba(8,11,12,.55), 0 0 3px rgba(8,11,12,.35); }
+.top nav a { color: #dce1e3; } .top nav a[aria-current] { color: #fff; }
 #place { position: fixed; inset: 0; z-index: 0; }
 #place img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 78%; }
 #place::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, rgba(8,11,12,0.780) 18.0%, rgba(8,11,12,0.778) 23.1%, rgba(8,11,12,0.767) 28.2%, rgba(8,11,12,0.742) 33.4%, rgba(8,11,12,0.699) 38.5%, rgba(8,11,12,0.640) 43.6%, rgba(8,11,12,0.565) 48.8%, rgba(8,11,12,0.480) 53.9%, rgba(8,11,12,0.390) 59.0%, rgba(8,11,12,0.300) 64.1%, rgba(8,11,12,0.215) 69.3%, rgba(8,11,12,0.140) 74.4%, rgba(8,11,12,0.081) 79.5%, rgba(8,11,12,0.038) 84.6%, rgba(8,11,12,0.013) 89.8%, rgba(8,11,12,0.002) 94.9%, rgba(8,11,12,0.000) 100.0%), linear-gradient(180deg, rgba(8,11,12,.42) 0%, rgba(8,11,12,0) 14%); }
+  background: linear-gradient(90deg, rgba(8,11,12,0.600) 20.0%, rgba(8,11,12,0.599) 24.8%, rgba(8,11,12,0.590) 29.5%, rgba(8,11,12,0.571) 34.2%, rgba(8,11,12,0.538) 39.0%, rgba(8,11,12,0.492) 43.8%, rgba(8,11,12,0.435) 48.5%, rgba(8,11,12,0.370) 53.2%, rgba(8,11,12,0.300) 58.0%, rgba(8,11,12,0.230) 62.7%, rgba(8,11,12,0.165) 67.5%, rgba(8,11,12,0.108) 72.2%, rgba(8,11,12,0.062) 77.0%, rgba(8,11,12,0.029) 81.8%, rgba(8,11,12,0.010) 86.5%, rgba(8,11,12,0.001) 91.3%, rgba(8,11,12,0.000) 96.0%), linear-gradient(180deg, rgba(8,11,12,.32) 0%, rgba(8,11,12,0) 14%); }
 body { --dim: #cdd3d5; --line: rgba(255,255,255,.2); --faint: rgba(255,255,255,.4); }
 /* on a phone the photograph opens the page and the text follows on the ground colour */
 @media (max-width: 960px) {
   body { --photo: min(158vw, 92svh); }
   #place { position: absolute; inset: 0 0 auto; height: var(--photo); }
   #place img { object-position: 50% 100%; }
-  #place::after { background: linear-gradient(180deg, rgba(8,11,12,.55) 0%, rgba(8,11,12,.3) 38%, rgba(13,17,13,0) 56%, rgba(13,17,13,0) 74%, #0d110d 100%); }
+  #place::after { background: linear-gradient(180deg, rgba(8,11,12,.44) 0%, rgba(8,11,12,.22) 38%, rgba(13,17,13,0) 56%, rgba(13,17,13,0) 74%, #0d110d 100%); }
   main { align-content: start; }
   main > div:first-child { min-height: calc(var(--photo) - 170px); align-content: start; }
 }
@@ -95,7 +97,7 @@ body { --dim: #cdd3d5; --line: rgba(255,255,255,.2); --faint: rgba(255,255,255,.
     </div>
   </main>
 
-  <footer class="foot"><div>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></div></footer>
+  <footer class="foot"><div>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a> · <span style="white-space:nowrap">Photograph: Moritz Mergheim</span></div></footer>
 </div>
 <script>
 document.getElementById("copy").addEventListener("click", async (e) => {
