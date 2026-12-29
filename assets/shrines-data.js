@@ -44,6 +44,7 @@ export const SHRINES = [
     near: 0.74,
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
+    photos: [{ src: "st-helens-dusk", w: 1800, h: 1350, alt: "A furry microphone windshield on a stand on the beach, a wave breaking behind the rocks in the last light", cap: "St. Helens, 20 November 2025" }],
     synth: { wind: 0.9, water: 0.6, birds: 0.0, tone: 260 },
     prayer: [],   // text to follow
   },
@@ -144,6 +145,7 @@ export const SHRINES = [
     view: 270,            // the scan is first seen looking west, the coast at the bottom
     spot: [0.835, 0.555],   // estimated position of the beach inside the scan
     source: "LIDAR [GSI Ireland]",
+    photos: [{ src: "arklow-bay", w: 1800, h: 1350, alt: "Old concrete silos by a calm bay under evening clouds, a gull above", cap: "22 August 2025" }],
     synth: { wind: 0.2, water: 1.0, birds: 0.05, tone: 240 },
     prayer: [
       "Gott, ohne dein Wort hat die Seele kein Ohr,<br>ohne dein Ohr hat die Seele kein Wort.",
@@ -210,6 +212,7 @@ export const SHRINES = [
     spot: [0.5974, 0.4523],
     km: 4,                // width of the scan; the round lake is the Lengener Meer, south of it the peat cuttings
     source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0 · [OpenStreetMap]",
+    photos: [{ src: "moor-night", w: 1800, h: 2400, alt: "Two furry microphones by a birch at night, lit by a torch", cap: "Spolsener Moor, 15 April 2026" }],
     synth: { wind: 0.3, water: 0.3, birds: 0.5, tone: 700 },
     prayer: [
       "Jesus, liebster Herr Jesus!<br>Ich bitt, dass du mich annimmst<br>zum Docht auf der Lampen,<br>zu der du das Öl gibst.",
@@ -292,6 +295,7 @@ export const SHRINES = [
     geo: [53.45, 8.07],   // approximate
     scan: false,          // its own scan is still to be made (tools/scan_open.py)
     source: "",
+    photos: [{ src: "sheep-microphones", w: 1800, h: 1350, alt: "Two furry microphones side by side in front of a meadow with grazing sheep", cap: "17 April 2025" }],
     synth: { wind: 0.4, water: 0.1, birds: 0.3, tone: 420 },
     prayer: [],   // text to follow
   },
@@ -351,6 +355,7 @@ export const SHRINES = [
     spot: [0.62, 0.72],
     km: 4.5,
     source: "LIDAR [Lantmäteriet] · placed by the outline of Holmevatten, [OpenStreetMap]",
+    photos: [{ src: "bohusleden-spruce", w: 1800, h: 2400, alt: "A microphone on a mossy slope under tall spruces", cap: "Bohusleden, 4 May 2026" }],
     synth: { wind: 0.8, water: 0.0, birds: 0.2, tone: 500 },
     prayer: [],   // text to follow
   },
@@ -376,6 +381,7 @@ export const SHRINES = [
     spot: [0.4966, 0.5383],   // the southern inlet by the shelter (vindskydd)
     km: 4.5,              // width of the scan, for the scale bar
     source: "LIDAR [Lantmäteriet] · placed by the outline of Holmevatten, [OpenStreetMap]",
+    photos: [{ src: "holmevatten-evening", w: 1800, h: 1350, alt: "A small fire by the lake at dusk, a microphone on the shore", cap: "Holmevatten, 7 May 2026" }],
     synth: { wind: 0.2, water: 0.8, birds: 0.3, tone: 260 },
     prayer: [],   // text to follow
   },
