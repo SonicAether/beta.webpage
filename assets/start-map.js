@@ -3,7 +3,7 @@
    assets/start/<step>/<x>-<y>.webp: grey = light on the relief, alpha = land. Step 0 has one metre to the pixel, each further
    step twice as much. The shading is that of the Swedish map service (light from the north-west at 45 degrees, heights doubled),
    on its own grid (SWEREF 99 TM). The tones are put on here, so they can be changed without drawing the land again.
-   The water is that of the Field Recordings map, and it comes closer with the land. */
+   The water is that of the Field Recordings map, comes closer with the land, and is moved by a radio station that plays. */
 (() => {
   const root = document.currentScript.dataset, BASE = root.tiles, V = root.v ? "?v=" + root.v : "";
   const $ = (s) => document.querySelector(s), body = document.body;
@@ -37,33 +37,37 @@
   };
   // the ground of the water: a little lighter along the shore (shore.png holds the distance to it, root-coded, 0 to 3200 m)
   const SEA = prog(`attribute vec4 a; varying vec2 v; void main() { v = a.xy * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(a.xy, 0.0, 1.0); }`, `
-    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal; uniform vec4 uRing; uniform float uTime, uCss;
+    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal;
     void main() {
       vec2 at = uView.xy + v * uView.zw; float e = texture2D(uShore, at / vec2(${W}.0, ${H}.0)).r;
       vec3 c = uSea + uShoal * exp(-e * e * 3200.0 / 44.0);
-      if (uRing.z > 0.001) {                                 // Aether Radio: rings on the water, going out from its island
-        float d = distance(at, uRing.xy) * uCss, k = fract(d / 58.0 - uTime * 0.16);
-        c += uRing.z * smoothstep(0.045, 0.0, abs(k - 0.5) * 1.0) * smoothstep(420.0, 30.0, d) * 0.16;
-      }
       gl_FragColor = vec4(c, 1.0);
     }`);
   // the water of the Field Recordings map (assets/shrines.js): sparse, cool returns, each going a short way along a slowly
   // bending current and glinting in its own time. They lie on the map and come closer with it: a layer of points is as wide
   // as uP screen pixels, and when it has spread too far the next, finer one has filled in between.
+  // While a radio station plays, the water around its island (uRing: where on the screen, how strong, how far) is moved by it:
+  // the returns drift outwards instead of along the current, and faint, uneven waves of light and density pass through them.
   const DOT = prog(`
-    attribute vec4 a; uniform vec2 uBox, uOff; uniform float uTime, uPx, uP, uBig, uShow; varying float vShade, vA;
+    attribute vec4 a; uniform vec2 uBox, uOff; uniform float uTime, uPx, uP, uBig, uShow; uniform vec4 uRing; varying float vShade, vA, vWave;
     void main() {
       float ph = fract(a.w * 7.31 + uTime * (0.028 + 0.03 * a.z)), ang = 2.4 + 0.7 * sin(6.2832 * (4.0 * a.x + 3.0 * a.y)) + 0.4 * sin(uTime * 0.05 + 6.2832 * 6.0 * a.y);
-      vec2 p = fract(a.xy - uOff) * uP - 30.0 + vec2(cos(ang), sin(ang)) * (ph - 0.5) * 26.0 * uBig;
+      vec2 p = fract(a.xy - uOff) * uP - 30.0, way = vec2(cos(ang), sin(ang)); vWave = 0.0;
+      if (uRing.z > 0.001) {
+        vec2 q = p - uRing.xy; float d = length(q) + 0.001, near = uRing.z * (1.0 - smoothstep(0.25, 1.0, d / uRing.w)); q /= d;
+        float k = 6.2832 * ((d + 9.0 * sin(q.x * 3.1 + uTime * 0.21) + 7.0 * sin(q.y * 4.3 - uTime * 0.17) + 10.0 * a.z) / 78.0 - uTime * 0.27);
+        way = mix(way, q * 1.5, near); p += q * sin(k) * 9.0 * near; vWave = near * pow(0.5 + 0.5 * cos(k), 2.0);
+      }
+      p += way * (ph - 0.5) * 26.0 * uBig;
       p.y -= (sin(a.x * 75.4 + uTime * 0.6) * 1.0 + sin(a.y * 50.3 - uTime * 0.45 + a.x * 18.8) * 1.2) * uBig;
       gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = 1.75 * uBig * uPx;
       vShade = a.z; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * step(0.04, fract(a.w + uTime * 0.013 * a.w)) * uShow;
     }`, `
-    uniform float uTime; uniform vec3 uCool, uIce; varying float vShade, vA;
+    uniform float uTime; uniform vec3 uCool, uIce; varying float vShade, vA, vWave;
     void main() {
       vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
       float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
-      gl_FragColor = vec4((uCool * (0.10 + 0.16 * vShade) + uIce * glint * 0.20) * vA, 1.0);
+      gl_FragColor = vec4((uCool * (0.10 + 0.16 * vShade) + uIce * (glint * 0.20 + vWave * 0.55 * vShade)) * vA, 1.0);
     }`);
   const LAND = prog(`attribute vec4 a; uniform vec4 uAt, uCut; varying vec2 v; void main() { vec2 q = a.xy * 0.5 + 0.5; v = uCut.xy + q * uCut.zw; vec2 p = uAt.xy + q * uAt.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`, `
     varying vec2 v; uniform sampler2D uTile; uniform vec3 uLand; uniform float uA, uDepth;
@@ -94,17 +98,19 @@
   const coarse = (k, x, y) => k === 0 && (x < FINE[0] || x >= FINE[1] || y < FINE[2] || y >= FINE[3]);        // no finest tile here: the next one is used
   let shore = null;
 
-  const ring = { x: 0, y: 0, z: 0, to: 0 }; let time = 40, last = 0;
+  const ring = { x: 0, y: 0, z: 0, at: null }; let time = 40, last = 0;
   function draw(now) {
-    time += Math.min(now - last, 100) / 1000; last = now; const s = view.s, x0 = view.x - w / 2 / s, y0 = view.y - h / 2 / s;
-    ring.z += (ring.to - ring.z) * 0.04;
+    const dt = Math.min(now - last, 100); time += dt / 1000; last = now; const s = view.s, x0 = view.x - w / 2 / s, y0 = view.y - h / 2 / s;
+    if (ring.at && ring.z < .02) [ring.x, ring.y] = ring.at;                                                              // the old station fades before the next one begins
+    ring.z += ((ring.at && ring.at[0] === ring.x ? 1 : 0) - ring.z) * (1 - Math.exp(-dt / (ring.at ? 700 : 1000)));
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
-    gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
     gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice);
+    gl.uniform4f(DOT.u.uRing, (ring.x - x0) * s, (ring.y - y0) * s, calm ? 0 : ring.z, Math.max(260, Math.min(560, 2700 * s)));
     const L = Math.max(w, h) + 60, o = Math.ceil(Math.log2(L / s / 1024)), t = Math.log2(1024 * 2 ** o * s / L);              // 0 ≤ t < 1: how far the finer layer has spread
     for (const [k, share, show] of [[o + 1, 1, 1 - t], [o, .25 * 4 ** t - .25 * (1 - t), 1]]) {
       const P = 1024 * 2 ** k, m = Math.floor(nDots * Math.min(1, share)); if (m < 1 || show < .01) continue; const f = (v) => ((v / P) % 1 + 1) % 1;
@@ -212,6 +218,6 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     hear(dt); if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("radio", (e) => { const p = places.find((q) => q.el === e.detail); ring.to = p ? 1 : 0; if (p) { if (ring.x !== p.site[0]) ring.z = 0; [ring.x, ring.y] = p.site; graze(false); } });
+  addEventListener("radio", (e) => { const p = places.find((q) => q.el === e.detail); ring.at = p ? p.site : null; if (p) graze(false); });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
