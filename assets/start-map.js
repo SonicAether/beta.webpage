@@ -174,7 +174,7 @@
   });
   const up = (e) => {
     if (!on.delete(e.pointerId)) return; pinch = null; if (on.size) return; body.classList.remove("drag");
-    const t = trail.filter((q) => e.timeStamp - q[0] < 90); if (t.length > 1 && !calm) { const d = Math.max(16, e.timeStamp - t[0][0]); speed = [t.reduce((n, q) => n + q[1], 0) / d, t.reduce((n, q) => n + q[2], 0) / d]; const v = Math.hypot(...speed) / 1.5; if (v > 1) speed = speed.map((n) => n / v); }
+    const t = trail.filter((q) => e.timeStamp - q[0] < 90); if (t.length > 1 && !calm) { const d = Math.max(16, e.timeStamp - t[0][0]); speed = [t.reduce((n, q) => n + q[1], 0) / d, t.reduce((n, q) => n + q[2], 0) / d]; const v = Math.hypot(...speed) * 580 / Math.min(w, h); if (v > 1) speed = speed.map((n) => n / v); }
   };
   addEventListener("pointerup", up); addEventListener("pointercancel", up);
   stage.addEventListener("click", (e) => { if (moved >= 4) { e.preventDefault(); e.stopPropagation(); } }, true);      // a drag that began on a name is no click on it
