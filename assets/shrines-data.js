@@ -53,11 +53,11 @@ export const SHRINES = [
     name: "Ruin, elder, storm",
     region: "Greenore Point, Rosslare, County Wexford, IE",
     coords: "52.2403° N, 6.3158° W · 16 m",
-    date: "2025-11-28",
-    time: "18:14",
-    temp: "10 °C",
-    weather: "overcast",
-    wind: "4 Bft SW, gusts 6",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
+    date: "2025-11-20",
+    time: "15:42",   // from the reel; sky as in the photograph
+    temp: "—",
+    weather: "clear",
+    wind: "—",
     rig: "—",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1795040792/SturmbenHolunderRuineGrenorePointSHORT_gmedck.mp3",
     area: "Wexford",
@@ -75,7 +75,6 @@ export const SHRINES = [
     notes: [
       "Less than a hundred metres from the singing fence stands a small ruin, rough stone and concrete blocks, without a roof. The only one still living there is an elder. It has grown up inside the walls and looks out over them towards the sea.",
       "On this day the storm came across the headland in long gusts. In the lee of the wall I could just about stand upright. Notice how each gust announces itself: first it is far out over the meadow, then it runs into the bare branches of the elder, which hiss almost like rain, and only then does it lean against the walls. Beneath it all lies the distant surf, so even that after a while you no longer notice it.",
-      "In northern Germany, people used to say that you should greet an elder before you come too close, because someone lives in it. So I said hello, felt rather silly, and set up the microphones. The next gust took my hat. I found it again later, inside the ruin, hanging neatly on a branch.",
     ],
     synth: { wind: 0.9, water: 0.3, birds: 0.0, tone: 300 },
     prayer: [],   // text to follow
@@ -87,12 +86,12 @@ export const SHRINES = [
     name: "Cliff coast, singing fence, distant surf",
     region: "Greenore Point, Rosslare, County Wexford, IE",
     coords: "52.2412° N, 6.3161° W · 12 m",
-    date: "2025-11-28",
-    time: "17:48",
-    temp: "10 °C",
-    weather: "overcast",
-    wind: "4 Bft SW",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
-    rig: "—",
+    date: "2025-11-20",
+    time: "~ 15:10",   // the photograph with the microphone in place; sky as in the photograph
+    temp: "—",
+    weather: "clear",
+    wind: "—",
+    rig: "Nevaton MC59 omni · baffled AB · Sennheiser MKH 8018 · Zoom F6",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834151/SingenderzaunGrenorePointIrlandSHORT_mdrrik.mp3",
     area: "Wexford",
     geo: [52.241157637124, -6.3161070557458],   // exactly as in the file's tags
@@ -105,12 +104,13 @@ export const SHRINES = [
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
-    photos: [{ src: "greenore-fence", w: 1800, h: 1350, alt: "A furry microphone windshield between two scrapped cars, a tall steel fence behind them", cap: "Greenore Point, 20 November 2025" }],
+    photos: [{ src: "greenore-fence", w: 1800, h: 1350, alt: "A furry microphone windshield between two wrecked cars, a tall steel fence behind them", cap: "Greenore Point, 20 November 2025" }],
     // draft text
     notes: [
       "I had actually come to Greenore Point for the surf. But before I could hear the sea, there was another sound: from somewhere up on the cliff came a choir, or perhaps a train that had lost its way between the harbour and the meadows.",
-      "It took me a while to find the singers. A galvanised steel fence stands there in the grass, and it doesn't seem to guard anything in particular. Every pale has its own pitch, and two of them are so close together that they slowly beat against each other. The stronger gusts bring in the high voices. When the wind lets go, the whole choir falls silent at once, and for a few seconds only the surf below the cliffs remains.",
-      "The wind was far too strong to leave the microphones out in the open. In front of the fence, however, two scrapped cars stood nose to nose, as if they had met there to listen, and between them was the only calm spot on the whole headland. While I was waiting in the grass, an elderly man came by with his dog, stopped, listened for a moment and said: “In good voice today.” Then he walked on. I still don't know whether he meant the fence or the dog.",
+      "It took me a while to find the singers: a metal fence that guards someone's private land along the stormy cliff coast. A few wrecked cars also block the way. There seems to be some debate regarding the public hiking path around this remote corner.",
+      "Every pale has its own pitch, and two of them are so close together that they slowly beat against each other. The stronger gusts bring in the high voices. When the wind lets go, the whole choir falls silent at once, and for a few seconds only the surf below the cliffs remains.",
+      "The wind was far too strong to leave the microphones out in the open. But two of the wrecked cars stood nose to nose in front of the fence, as if they had met there to listen, and between them was the only calm spot on the whole headland. While I was waiting in the grass, an elderly man came by with his dog, stopped, listened for a moment and said: “In good voice today.” Then he walked on. I still don't know whether he meant the fence or the dog.",
     ],
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
     prayer: [
