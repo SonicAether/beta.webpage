@@ -63,9 +63,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="town" data-page data-at="27085,13490" data-site="27015,13490" data-line="27215,12560 27175,12850 27140,13150 27130,13480 27185,13700 27270,13950 27355,14130 27420,14330"><a href="sound.html"><i></i><span>Sound For Film</span></a></div>
     <div class="town right" data-page data-at="25255,15690" data-site="25325,15690" data-line="25170,15640 25200,15800 25270,16010 25430,16165 25650,16205 25870,16150 26040,16010 26130,15860 26190,15700" data-below><a href="about.html"><i></i><span>About Contact</span></a></div>
   </nav>
-  <div class="town radio" data-at="26850,15868" data-site="26706,15868" data-line="26500,15930 26590,16060 26700,16180 26830,16150 26895,15970 26905,15700 26870,15480 26800,15330" data-below><button type="button" aria-pressed="false"><i></i><span>Aether Radio</span></button></div>
-  <div class="town radio" data-src="assets/audio/radio/aether-radio-ii.mp3" data-at="29626,8662" data-site="29626,8662" data-line="29690,8230 29830,8370 29895,8570 29860,8790 29750,8990 29590,9140 29390,9220"><button type="button" aria-pressed="false"><i></i><span>Aether Radio II</span></button></div>
-  <div class="town radio" data-src="assets/audio/radio/aether-radio-iii.mp3" data-at="23072,9380" data-site="23072,9380" data-line="23240,8940 23400,9090 23500,9290 23450,9510 23320,9700 23255,9900 23240,10120"><button type="button" aria-pressed="false"><i></i><span>Aether Radio III</span></button></div>
+  <div class="town radio" data-src="assets/audio/radio/aether-radio.mp3" data-at="26850,15868" data-site="26706,15868" data-line="26500,15930 26590,16060 26700,16180 26830,16150 26895,15970 26905,15700 26870,15480 26800,15330" data-below><button type="button" aria-pressed="false"><i></i><span>Aether Radio</span></button></div>
+  <div class="town radio" data-src="assets/audio/radio/aether-radio-ii.mp3" data-at="28684,11144" data-site="28684,11144" data-line="28790,10900 28905,11060 28930,11260 28880,11460 28770,11640 28620,11790 28440,11880"><button type="button" aria-pressed="false"><i></i><span>Aether Radio II</span></button></div>
   <button id="flock" type="button" aria-pressed="false" aria-label="Listen"></button>
 </main>
 <header id="top" class="top">
@@ -79,15 +78,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 </header>
 <footer id="low"><div><button type="button" id="further" aria-label="Further away">−</button><button type="button" id="closer" aria-label="Closer">+</button></div><span>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></span></footer>
 
-<script src="assets/aether-transmission.js?v=202612291608"></script>
 <script src="assets/start/tiles.js"></script>
 <script src="assets/start-map.js" data-tiles="assets/start/" data-v=""></script>
 <script>
-/* Aether Radio. The first station is made as it plays (assets/aether-transmission.js). The other two are drones from the music
-   of Aron Stadler: rounds of five minutes, each begun over the long fade at the end of the last one */
+/* Aether Radio: two stations, each a drone from the music of Aron Stadler. Rounds of five minutes, each begun over the long
+   fade at the end of the last one */
 (() => {
-  const ROUND = 300; let ctx = null, on = null;
-  const live = () => { const AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); ctx.resume(); const tx = window.createTransmission(ctx, ctx.destination); return { start: () => tx.start(), stop: () => tx.stop() }; };
+  const ROUND = 300; let on = null;
   const rounds = (src) => {
     const two = [new Audio(src), new Audio(src)]; let now = 0, level = 0, to = 0, timer = 0;
     const next = (e) => { if (to && e.target === two[now]) { now = 1 - now; two[now].currentTime = 0; two[now].play().catch(() => {}); } };
@@ -104,7 +101,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     say(false);
     b.addEventListener("click", () => {
       const mine = on && on.b === b; if (on) { on.tx.stop(); on.say(false); on = null; }
-      if (!mine) { on = { b, say, tx: place.dataset.src ? rounds(place.dataset.src) : live() }; on.tx.start(); say(true); }
+      if (!mine) { on = { b, say, tx: rounds(place.dataset.src) }; on.tx.start(); say(true); }
       dispatchEvent(new CustomEvent("radio", { detail: on ? place : null }));
     });
   }
