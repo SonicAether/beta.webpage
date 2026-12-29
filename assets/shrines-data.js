@@ -44,7 +44,6 @@ export const SHRINES = [
     near: 0.74,
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
-    photos: [{ src: "st-helens-dusk", w: 1800, h: 1350, alt: "A furry microphone windshield on a stand on the beach, a wave breaking behind the rocks in the last light", cap: "St. Helens, 20 November 2025" }],
     synth: { wind: 0.9, water: 0.6, birds: 0.0, tone: 260 },
     prayer: [],   // text to follow
   },
@@ -175,7 +174,7 @@ export const SHRINES = [
     spot: [0.6625, 0.53],
     km: 4,                // width of the scan, for the scale bar (tools/scan_open.py)
     source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0",
-    photos: [{ id: "v1748256938/IMG_3168_i8ipn3", w: 4032, h: 3024, alt: "Low sun falling onto a path through dark spruces", cap: "Hopelser Wald, November 2024" }],
+    photos: [{ src: "hopelser-wald-light", w: 1800, h: 2400, alt: "Low sun falling onto a path through dark spruces", cap: "Hopelser Wald, November 2024" }],
     notes: [
       "This recording was actually intended more as a test for my new Nevaton MC 59 microphones with a wide cardioid pattern. Ultimately, it turned out to be a small stroke of luck.",
       "Towards early evening, I headed to the eastern part of the Hopelser Forest in East Frisia, so that with a westerly wind, I would be at least somewhat shielded from the traffic noise from the neighboring town of Wiesmoor. The forest was teeming with life; many bird species were energetically heralding the spring. Notice the airy rustling of the spruce canopy during the occasional stronger gusts of wind.",
@@ -212,7 +211,6 @@ export const SHRINES = [
     spot: [0.5974, 0.4523],
     km: 4,                // width of the scan; the round lake is the Lengener Meer, south of it the peat cuttings
     source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0 · [OpenStreetMap]",
-    photos: [{ src: "moor-night", w: 1800, h: 2400, alt: "Two furry microphones by a birch at night, lit by a torch", cap: "Spolsener Moor, 15 April 2026" }],
     synth: { wind: 0.3, water: 0.3, birds: 0.5, tone: 700 },
     prayer: [
       "Jesus, liebster Herr Jesus!<br>Ich bitt, dass du mich annimmst<br>zum Docht auf der Lampen,<br>zu der du das Öl gibst.",
@@ -444,7 +442,7 @@ export const SHRINES = [
     spot: [0.6, 0.565],
     km: 5,                // width of the scan (tools/scan_open.py)
     source: "satellite survey [ArcticDEM], Polar Geospatial Center, CC BY 4.0 · [OpenStreetMap]",
-    photos: [{ id: "v1757933883/IMG_4023_q9szaf", w: 4032, h: 3024, alt: "Two microphones on a stand by the lake, a dark mountain and a red evening sky behind", cap: "Skedbrosjön and Skedbrofjället, 1 August 2025, 22:16" }],
+    photos: [{ src: "skedbrosjon-evening", w: 1800, h: 1350, alt: "Two microphones on a stand by the lake, a dark mountain and a red evening sky behind", cap: "Skedbrosjön and Skedbrofjället, 1 August 2025, 22:16" }],
     notes: [
       "The borderland around Femundsmarka National Park in Norway and the Rogen Nature Reserve in Sweden is one of the loneliest, and to me, most beautiful regions in all of Europe. Having already wandered twice through this vast wilderness (without microphones), I was finally able to capture the pristine soundscapes that had so deeply enchanted me. The feeling of absolute stillness in the fjäll, the whisper of gnarled pines in the wind, or the distant murmur of a cold stream.",
       "At the moment of this recording, it is around 10 p.m. The air is completely still at Skedbrosjön, where tiny waves gently lap against the stones of the shore. The sun is just sinking behind the ridge of Skedbrofjället, staining the sky a luminous red. From the far end of the lake drifts the presence of a stream, its inflow shaping the soundscape. With the slightest movements of air across the water, the timbre of its murmur shifts from time to time. Now and then, a fish leaps — perhaps an Arctic grayling, perhaps a pike?",
