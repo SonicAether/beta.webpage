@@ -32,6 +32,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* a place: a sign on the shore and its name in the water. --k lets the lettering grow a little on large screens */
 #stage { --k: clamp(.8, calc(.27 + 100vw / 2400px), 1.35); }
 .town a, .town button { color: var(--name); text-decoration: none; font: italic 400 calc(17px * var(--k, 1)) "Old Standard TT", serif; letter-spacing: .14em; } .tall .town :is(a, button) { font-size: 13.5px; letter-spacing: .05em; }
+@media (max-width: 1000px) { body:not(.tall) .town :is(a, button) { font-size: 13.5px; letter-spacing: .07em; } }
 .town span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }                                          /* for screen readers; the drawn name follows the shore */
 .town i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; } .town i::before { content: ""; position: absolute; left: 12px; top: 12px; width: 6px; height: 6px; box-sizing: border-box; border: 1.25px solid var(--name); border-radius: 50%; background: #0a0e11; box-shadow: 0 0 3px 1px var(--halo); }
 .radio i::before { background: var(--name); } .radio i::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--name); border-radius: 50%; }
