@@ -41,3 +41,5 @@ water = SEA + (SHORE - SEA) * (near * 1.9).clip(0, 1)[..., None]
 a = cv2.GaussianBlur(land, (0, 0), .8)[..., None]
 img = water * (1 - a) + relief * a + np.random.default_rng(3).normal(0, 1.1, (H, W, 1))
 Image.fromarray(img.clip(0, 255).astype("u1")).save(out, quality=82, optimize=True, progressive=True)
+# where the water is (white), for its movement in assets/film-water.js
+cv2.imwrite(out.rsplit(".", 1)[0] + "-mask.png", cv2.resize(255 - (cv2.dilate(land, np.ones((5, 5))) * 255).clip(0, 255).astype("u1"), (1280, 720), interpolation=cv2.INTER_AREA))

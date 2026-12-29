@@ -26,6 +26,7 @@
 :root { --void: #a3b5ae; --ink: #14181b; --dim: #2c3733; --line: rgba(18, 24, 28, .28); --faint: rgba(18, 24, 28, .4); --ice: #0b4a4a; color-scheme: light; }
 .bg img { opacity: 1; object-position: 100% 50%; }
 .bg::after { background: none; }
+.bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wrap { gap: 34px; }
 .stage { width: min(100%, clamp(520px, 54vw, 860px)); }
 .head { display: grid; gap: 14px; margin-bottom: 22px; }
@@ -144,9 +145,11 @@ function play(i) {
   v.src = `https://player.vimeo.com/video/${f.id}?${q}`; v.title = name(f);
   v.allow = "autoplay; fullscreen; picture-in-picture"; v.allowFullscreen = true;
   $("play").hidden = true; $("screen").append(v);
+  dispatchEvent(new Event("film"));                          // the water rests while a film is running
   $("screen").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 show(0);
 </script>
+<script src="assets/film-water.js?v=202612291600" defer></script>
 </body>
 </html>
