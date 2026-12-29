@@ -40,19 +40,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* the name of the site belongs to the page, not to the map */
 #word { position: fixed; z-index: 1; margin: 0; right: max(2.6vw, env(safe-area-inset-right, 0px)); bottom: calc(max(52px, 4vw) + env(safe-area-inset-bottom, 0px)); font-family: var(--f-text); font-weight: 300; font-variation-settings: "opsz" 72; font-size: min(8vw, 22vh); line-height: .84; letter-spacing: -.015em; color: var(--ink); pointer-events: none; }
 #word span { display: block; } .tall #word { right: auto; left: 20px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: min(23vw, 14vh); }
-/* draft: further titles */
-[data-title=side] #word { right: auto; left: 1.1vw; top: calc(50% - 21vw); bottom: auto; font-style: italic; font-size: min(7.2vw, 13vh); line-height: 1; letter-spacing: 0; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); top: 50%; translate: 0 -50%; } [data-title=side] #word span { display: inline; }
-[data-title=wide] #word { inset: 0; font-size: min(10.4vw, 24vh); } [data-title=wide] #word span { position: absolute; left: 2.2vw; top: 3vw; } [data-title=wide] #word span + span { left: auto; top: auto; right: 2.4vw; bottom: max(56px, 4.4vw); }
-[data-title=sheet] #word { font: 400 min(3.1vw, 7vh)/1 "Old Standard TT", serif; letter-spacing: .32em; text-transform: uppercase; right: 3.2vw; bottom: auto; top: 50%; translate: 0 -50%; text-align: center; width: 27vw; } [data-title=sheet] #word span { display: block; margin-right: -.32em; } [data-title=sheet] #word span + span { margin-top: .35em; }
-[data-title=sheet] #word::before, [data-title=sheet] #word::after { display: block; font: italic 400 max(13px, 1.02vw)/1.5 "Old Standard TT", serif; letter-spacing: .06em; text-transform: none; color: var(--dim); } [data-title=sheet] #word::before { content: ""; width: 9vw; height: 5px; margin: 0 auto 2.4vw; border: solid var(--dim); border-width: 1px 0; opacity: .7; box-sizing: border-box; } [data-title=sheet] #word::after { content: "Field recordings, music and sound for film"; margin-top: 2vw; }
-[data-title=lig] #word { font-family: "Old Standard TT", serif; font-style: italic; font-weight: 400; font-size: min(6.6vw, 16vh); letter-spacing: .02em; line-height: 1; } [data-title=lig] #word span { display: inline; } [data-title=lig] #word span + span { font-size: 0; } [data-title=lig] #word span + span::after { content: "Æther"; font-size: min(6.6vw, 16vh); }
-[data-title=quiet] #word { font-size: min(3.4vw, 8vh); letter-spacing: 0; line-height: 1; } [data-title=quiet] #word span { display: inline; }
-[data-title=side] .tall #word { writing-mode: horizontal-tb; transform: none; translate: none; top: auto; left: 20px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); font-size: 15vw; } [data-title=wide] .tall #word { inset: auto 20px calc(58px + env(safe-area-inset-bottom, 0px)) 20px; font-size: min(23vw, 14vh); } [data-title=wide] .tall #word span { position: static; } [data-title=wide] .tall #word span + span { text-align: right; }
-[data-title=sheet] .tall #word { left: 0; right: 0; width: auto; top: auto; translate: none; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); font-size: 9vw; } [data-title=lig] .tall #word { font-size: 13vw; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } [data-title=lig] .tall #word span + span::after { font-size: 13vw; } [data-title=quiet] .tall #word { font-size: 9.4vw; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
-.ready.away #stage > #word { opacity: 0; transition: opacity .5s; }
-/* once the towns are out of sight: the way back, and the menu as on the other pages */
+.ready.moved #stage > #word { opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }                                            /* it goes with the first movement of the map, and stays away */
+/* once the map has been moved: the way back, and the menu as on the other pages */
 #top { position: fixed; z-index: 2; inset: 0 0 auto 0; padding: calc(18px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) 0 max(22px, env(safe-area-inset-left, 0px)); opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; pointer-events: none; text-shadow: 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 7px var(--halo); }
-.away #top, .still #top { opacity: 1; visibility: visible; transition: opacity .5s; } #top a { pointer-events: auto; }
+.moved #top, .still #top { opacity: 1; visibility: visible; transition: opacity .5s; } #top a { pointer-events: auto; }
 .top nav a { color: var(--ink); }
 #low { position: fixed; z-index: 2; right: max(22px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 18px; font-family: var(--f-text); font-size: 13px; color: var(--ink); text-shadow: 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 7px var(--halo); }
 #low button { font-size: 24px; font-weight: 300; line-height: 1; width: 30px; height: 34px; } #low div { display: flex; gap: 2px; }
@@ -84,7 +75,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 <script src="assets/aether-transmission.js?v=202612291608"></script>
 <script src="assets/start/tiles.js"></script>
-<script src="assets/start-map.js" data-tiles="assets/start/" data-v="" data-tone="deep"></script>
+<script src="assets/start-map.js" data-tiles="assets/start/" data-v=""></script>
 <script>
 /* Aether Radio: the transmission itself is assets/aether-transmission.js */
 (() => {
