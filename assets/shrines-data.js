@@ -13,7 +13,7 @@
 // prayer: paragraphs of the prayer or poem (German; <br> for line breaks); prayerBy: its author, if any;
 // prayerEn: an English version, as close to the German as possible.
 // notes: optional field notes, paragraphs from the archive page (fieldrec-archive.html); photos: { id, w, h, alt, cap }
-// with the picture's id on Cloudinary (delivered small and without its metadata).
+// with the picture's id on Cloudinary (delivered small and without its metadata), or src: its name in assets/photos (900 and 1800 px wide).
 // way: optional, the way across a scan led by hand: [u, v] points and shrine ids, from edge to edge; between
 // them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
 // Order and numbers follow the pilgrim way, from the south-west (S-01, St. Helens) to the north-east
@@ -49,7 +49,7 @@ export const SHRINES = [
   },
   {
     id: "S-02",   // until 11/2026: S-11
-    place: "Watch House",   // its name on the map
+    place: "Ruin",   // its name on the map
     name: "Ruin, elder, storm",
     region: "Greenore Point, Rosslare, County Wexford, IE",
     coords: "52.2403° N, 6.3158° W · 16 m",
@@ -70,6 +70,13 @@ export const SHRINES = [
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
     km: 5,
     source: SRC_WX,
+    photos: [{ src: "greenore-ruin", w: 1800, h: 1350, alt: "A small roofless ruin on a meadow by the sea in low sun, an elder growing over its walls", cap: "Greenore Point, 20 November 2025" }],
+    // draft text
+    notes: [
+      "Less than a hundred metres from the singing fence stands a small ruin, rough stone and concrete blocks, without a roof. The only one still living there is an elder. It has grown up inside the walls and looks out over them towards the sea.",
+      "On this day the storm came across the headland in long gusts. In the lee of the wall I could just about stand upright. Notice how each gust announces itself: first it is far out over the meadow, then it runs into the bare branches of the elder, which hiss almost like rain, and only then does it lean against the walls. Beneath it all lies the distant surf, so even that after a while you no longer notice it.",
+      "In northern Germany, people used to say that you should greet an elder before you come too close, because someone lives in it. So I said hello, felt rather silly, and set up the microphones. The next gust took my hat. I found it again later, inside the ruin, hanging neatly on a branch.",
+    ],
     synth: { wind: 0.9, water: 0.3, birds: 0.0, tone: 300 },
     prayer: [],   // text to follow
   },
@@ -98,6 +105,13 @@ export const SHRINES = [
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,
+    photos: [{ src: "greenore-fence", w: 1800, h: 1350, alt: "A furry microphone windshield between two scrapped cars, a tall steel fence behind them", cap: "Greenore Point, 20 November 2025" }],
+    // draft text
+    notes: [
+      "I had actually come to Greenore Point for the surf. But before I could hear the sea, there was another sound: from somewhere up on the cliff came a choir, or perhaps a train that had lost its way between the harbour and the meadows.",
+      "It took me a while to find the singers. A galvanised steel fence stands there in the grass, and it doesn't seem to guard anything in particular. Every pale has its own pitch, and two of them are so close together that they slowly beat against each other. The stronger gusts bring in the high voices. When the wind lets go, the whole choir falls silent at once, and for a few seconds only the surf below the cliffs remains.",
+      "The wind was far too strong to leave the microphones out in the open. In front of the fence, however, two scrapped cars stood nose to nose, as if they had met there to listen, and between them was the only calm spot on the whole headland. While I was waiting in the grass, an elderly man came by with his dog, stopped, listened for a moment and said: “In good voice today.” Then he walked on. I still don't know whether he meant the fence or the dog.",
+    ],
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
     prayer: [
       "Müde<br>und einsam.<br>Müde,<br>bis der Verstand schmerzt.<br>Von den Klippen<br>rinnt Salzwasser.<br>Taub die Finger,<br>bebend die Knie.<br>Jetzt gilt es,<br>jetzt darfst du nicht loslassen.",

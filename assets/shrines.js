@@ -1807,7 +1807,7 @@ function openSheet(which) {
 actions.querySelectorAll(".p-tab").forEach((b) => b.addEventListener("click", () => openSheet(panel.classList.contains("sheet-" + b.dataset.sheet) ? null : b.dataset.sheet)));
 sheetClose.addEventListener("click", () => openSheet(null));
 // field notes and photographs, from the archive; a photograph opens large on a click
-const photoUrl = (p, w) => `https://res.cloudinary.com/dainslgf8/image/upload/f_auto,q_auto,c_limit,w_${w}/${p.id}.jpg`;
+const photoUrl = (p, w) => p.src ? `assets/photos/${p.src}-${w}.jpg` : `https://res.cloudinary.com/dainslgf8/image/upload/f_auto,q_auto,c_limit,w_${w}/${p.id}.jpg`;
 const photoFull = $("#photo-full");
 function renderNotes(s) {
   const has = !!((s.notes || []).length || (s.photos || []).length), pray = !!(s.prayer || []).length;
