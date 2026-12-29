@@ -1,7 +1,7 @@
 """Brighter background relief for Sound For Film, made from one of the dark scans.
 
 Usage: python3 tools/film_bg.py            -> assets/scans/film.jpg
-       python3 tools/film_bg.py pale OUT   -> the light version for dark lettering
+       python3 tools/film_bg.py mid OUT    -> a darker version for light lettering
 """
 import sys
 from pathlib import Path
@@ -11,9 +11,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets/scans/174b0097.jpg"
-TONES = {"mid": (52, 208, .9), "pale": (150, 246, .75)}   # darkest, brightest grey, gamma
+TONES = {"pale": (150, 246, .75), "mid": (52, 208, .9)}   # darkest, brightest grey, gamma
 
-tone = sys.argv[1] if len(sys.argv) > 1 else "mid"
+tone = sys.argv[1] if len(sys.argv) > 1 else "pale"
 out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "assets/scans/film.jpg"
 lo, hi, gamma = TONES[tone]
 
