@@ -13,8 +13,8 @@
     deep: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.012, 0.020, 0.027], shoal: 0.055, cool: [0.46, 0.53, 0.66], ice: [0.663, 0.859, 0.910] },
   };
   let tone = TONES[root.tone] || TONES.deep;
-  // the first view: the southern half of Mjältön whole, as large as the window allows; on a phone the island from the top down, with open sea below
-  const START = { x: 26881, y: 14465, w: 6961, h: 3814 }, TALL = { x: 26215, y: 11720, w: 3620, h: 4750 };
+  // the first view, which is also the furthest away one can go: Mjältön whole; on a phone its southern half, with open sea below
+  const START = { x: 27347, y: 13746, w: 10842, h: 5926 }, TALL = { x: 26215, y: 11720, w: 3620, h: 4750 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const cv = $("#map"), gl = cv.getContext("webgl", { alpha: false, antialias: false });
@@ -22,13 +22,13 @@
 
   /* ── what is seen: the middle of the view on the map, and how many screen pixels one map pixel takes ── */
   const view = { x: 0, y: 0, s: 1 }; let w = 0, h = 0, r = 1, tall = false, touched = false;
-  const least = () => Math.max(w / W, h / H), most = () => 1.25;
+  const least = () => Math.max(w / W, h / H, tall ? Math.min(w / TALL.w, (h - $("#word").offsetHeight - 80) / TALL.h) : Math.min(w / START.w, h / START.h)), most = () => 1.25;
   function hold() {
     view.s = Math.min(most(), Math.max(least(), view.s)); const a = w / 2 / view.s, b = h / 2 / view.s;
     view.x = Math.min(W - a, Math.max(a, view.x)); view.y = Math.min(H - b, Math.max(b, view.y));
   }
   function begin() {
-    if (tall) { view.s = Math.min(w / TALL.w, (h - $("#word").offsetHeight - 80) / TALL.h); view.x = TALL.x; view.y = TALL.y + h / 2 / view.s; } else { view.x = START.x; view.y = START.y; view.s = Math.min(w / START.w, h / START.h); } hold();
+    if (tall) { view.s = least(); view.x = TALL.x; view.y = TALL.y + h / 2 / view.s; } else { view.x = START.x; view.y = START.y; view.s = least(); } hold();
   }
 
   /* ── drawing ── */
@@ -36,17 +36,41 @@
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, "precision highp float;" + fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
     gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const q = gl.getActiveUniform(p, i).name; u[q] = gl.getUniformLocation(p, q); } return { p, u };
   };
-  const SEA = prog(`attribute vec4 a; varying vec2 v; void main() { v = a.xy * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(a.xy, 0.0, 1.0); }`, `
-    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal; uniform vec4 uRing; uniform float uTime, uCss;
+  // the ground of the water, and what may be drawn on it (draft: five kinds; d = metres from the shore, px = metres to a screen pixel)
+  const KINDS = {
+    points: "",
+    // as on engraved charts: lines that follow the shore, closer to each other the nearer they are to it, slowly running ashore
+    lines: `float a = 6.0, f = d + 16.0 * swirl(at / 210.0) * smoothstep(0.0, 160.0, d), u = log(1.0 + f / 90.0) * a + uTime * 0.045, k = a / (90.0 + d) * px;
+      float q = abs(fract(u) - 0.5) / k; c += uIce * (1.0 - smoothstep(0.35, 1.15, q)) * (1.0 - smoothstep(0.12, 0.30, k)) * (0.52 * exp(-d / 480.0) + 0.05) * (0.72 + 0.28 * swirl(at / 210.0 + uTime * 0.05));`,
+    // ruled sea: level lines that rise and fall with the swell and break off here and there
+    rules: `float l = log2(px * 9.0), g = floor(l), t = l - g; for (int i = 0; i < 2; i++) { float S = exp2(g + float(i)); vec2 p = at; p.y += S * 0.62 * swirl(vec2(at.x / (S * 9.0) + uTime * 0.05, at.y / (S * 7.0) - uTime * 0.03)) + S * 0.5 * exp(-d / 60.0);
+      float u = p.y / S, n = floor(u), q = abs(fract(u) - 0.5) * S / px, b = noise(vec2(at.x / (S * 5.0) + n * 7.3 - uTime * (0.05 + 0.05 * hash(vec2(n, 3.0))), n * 1.7)), m = noise(at / 420.0 + vec2(uTime * 0.03, 0.0));
+      c += uIce * (1.0 - smoothstep(0.3, 1.05, q)) * smoothstep(0.34, 0.62, b) * (0.07 + 0.42 * m * m) * (i == 0 ? 1.0 - t : t); }`,
+    // the swell as relief, in the light of the land
+    swell: `vec2 r = vec2(0.79 * at.x + 0.61 * at.y, 0.79 * at.y - 0.61 * at.x); r.x += 70.0 * swirl(at / 620.0); float n = 0.0, L = 210.0, m = 1.0, o = 1.0;
+      for (int i = 0; i < 5; i++) { vec2 q = r / vec2(L, L * 2.7) + vec2(o * uTime * 0.55 / sqrt(L), float(i) * 7.7), h = vec2(0.13, 0.05); n += (noise(q + h) - noise(q - h)) * smoothstep(3.0, 8.0, L / px) * m; L *= 0.57; m *= 0.86; o = 0.4 - o * 0.9; }
+      float g = 0.35 + 0.65 * noise(at / 900.0 + uTime * 0.012); c += uIce * (0.035 + 0.10 * max(0.0, n) + 0.50 * pow(max(0.0, n - 0.16), 1.6)) * g;`,
+    // sound going out from the places over the water; where two waves meet they add up or cancel
+    sound: `float f = 0.0; for (int i = 0; i < 5; i++) { float D = distance(at, uFrom[i]), u = D / 150.0 - uTime * 0.11 + float(i) * 0.37, q = abs(fract(u) - 0.5) * 150.0 / px;
+        f += ((1.0 - smoothstep(0.3, 1.1, q)) * 0.75 + 0.10 * exp(-q * q / 30.0)) * exp(-D / 1500.0) * (0.55 + 0.45 * noise(at / 260.0 + float(i) * 9.0 + uTime * 0.04)); }
+      c += uIce * (0.36 * min(f, 1.4) + 0.05 * f * f) * smoothstep(0.0, 30.0, d);`,
+  };
+  const SEAS = {}, sea = (kind) => SEAS[kind] = SEAS[kind] || prog(`attribute vec4 a; varying vec2 v; void main() { v = a.xy * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(a.xy, 0.0, 1.0); }`, `
+    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea, uIce; uniform float uShoal; uniform vec4 uRing; uniform vec2 uFrom[5]; uniform float uTime, uCss;
+    float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+    float swirl(vec2 p) { return noise(p) + 0.5 * noise(p * 2.03 + 17.0) - 0.75; }
     void main() {
-      vec2 at = uView.xy + v * uView.zw; float near = texture2D(uShore, at / vec2(${W}.0, ${H}.0)).r;
+      vec2 at = uView.xy + v * uView.zw; float e = texture2D(uShore, at / vec2(${W}.0, ${H}.0)).r, d = e * e * 3200.0, near = exp(-d / 88.0), px = 1.0 / uCss;
       vec3 c = uSea + uShoal * near * near;
+      ${KINDS[kind]}
       if (uRing.z > 0.001) {                                 // Aether Radio: rings on the water, going out from its island
         float d = distance(at, uRing.xy) * uCss, k = fract(d / 58.0 - uTime * 0.16);
         c += uRing.z * smoothstep(0.045, 0.0, abs(k - 0.5) * 1.0) * smoothstep(420.0, 30.0, d) * 0.16;
       }
-      gl_FragColor = vec4(c, 1.0);
+      gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - 0.5) / 200.0, 1.0);
     }`);
+  const water = () => (KINDS[document.documentElement.dataset.water] === undefined ? "points" : document.documentElement.dataset.water);
   // the water of the Field Recordings map (assets/shrines.js): sparse, cool returns, each going a short way along a slowly
   // bending current and glinting in its own time. They lie on the map and come closer with it: a layer of points is as wide
   // as uP screen pixels, and when it has spread too far the next, finer one has filled in between.
@@ -100,15 +124,18 @@
     ring.z += (ring.to - ring.z) * 0.04;
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
-    gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const kind = water(), SEA = sea(kind); gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
+    gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.uniform3fv(SEA.u.uIce, tone.ice); if (SEA.u["uFrom[0]"]) gl.uniform2fv(SEA.u["uFrom[0]"], places.flatMap((p) => p.site));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
-    gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice);
-    const L = Math.max(w, h) + 60, o = Math.ceil(Math.log2(L / s / 1024)), t = Math.log2(1024 * 2 ** o * s / L);              // 0 ≤ t < 1: how far the finer layer has spread
-    for (const [k, share, show] of [[o + 1, 1, 1 - t], [o, .25 * 4 ** t - .25 * (1 - t), 1]]) {
-      const P = 1024 * 2 ** k, m = Math.floor(nDots * Math.min(1, share)); if (m < 1 || show < .01) continue; const f = (v) => ((v / P) % 1 + 1) % 1;
-      gl.uniform1f(DOT.u.uP, P * s); gl.uniform1f(DOT.u.uBig, Math.sqrt(P * s / 2 / L)); gl.uniform1f(DOT.u.uShow, show); gl.uniform2f(DOT.u.uOff, f(x0 - 30 / s), f(y0 - 30 / s)); gl.drawArrays(gl.POINTS, 0, m);
+    if (kind === "points") {
+      gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice);
+      const L = Math.max(w, h) + 60, o = Math.ceil(Math.log2(L / s / 1024)), t = Math.log2(1024 * 2 ** o * s / L);              // 0 ≤ t < 1: how far the finer layer has spread
+      for (const [k, share, show] of [[o + 1, 1, 1 - t], [o, .25 * 4 ** t - .25 * (1 - t), 1]]) {
+        const P = 1024 * 2 ** k, m = Math.floor(nDots * Math.min(1, share)); if (m < 1 || show < .01) continue; const f = (v) => ((v / P) % 1 + 1) % 1;
+        gl.uniform1f(DOT.u.uP, P * s); gl.uniform1f(DOT.u.uBig, Math.sqrt(P * s / 2 / L)); gl.uniform1f(DOT.u.uShow, show); gl.uniform2f(DOT.u.uOff, f(x0 - 30 / s), f(y0 - 30 / s)); gl.drawArrays(gl.POINTS, 0, m);
+      }
     }
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
     gl.useProgram(LAND.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
@@ -138,7 +165,7 @@
   });
   let away = false, drawn = 0;
   function names(x0, y0, s) {
-    let out = s < first * .55 ? 1 : 0; const again = s !== drawn; drawn = s;
+    let out = 0; const again = s !== drawn; drawn = s;
     for (const p of places) {
       const f = ([x, y]) => [((x - p.at[0]) * s).toFixed(1), ((y - p.at[1]) * s).toFixed(1)], c = (p.site[0] - x0) * s, d = (p.site[1] - y0) * s;
       p.el.style.transform = `translate(${((p.at[0] - x0) * s).toFixed(1)}px, ${((p.at[1] - y0) * s).toFixed(1)}px)`;
@@ -199,6 +226,7 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     if (due || (!calm && now - last > 32)) draw(now);
   }
+  addEventListener("water", () => { due = true; });
   addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
