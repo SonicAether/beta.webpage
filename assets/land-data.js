@@ -1,6 +1,6 @@
 // The tracks of Aron Stadler (aronstadler.html), lettered into the land like the names on a map.
 // line: the course of the name, [u, v] points from the north-west corner (0..1); several lines: another one on each visit.
-// kind: water (italic) · land (upright)
+// kind: where the name lies, on water or land
 // audio: address of a sound file. With it a click on the name plays the track and then the album from there on, in the
 //        order of this list; without it the line at the foot of the page leads to Bandcamp and Spotify.
 // spotify: left out where a track is not there.

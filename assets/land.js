@@ -98,7 +98,7 @@ function build(heights, scan) {
 
 /* ── the names ── */
 const NS = "http://www.w3.org/2000/svg", svg = $("#names"), pen = document.createElement("canvas").getContext("2d");
-const STYLE = { water: "italic 400", land: "400" };
+const FACE = '"Old Standard TT", Newsreader, Georgia, serif';  // the lettering of the start page's map
 const curve = (p, n) => {                                    // a smooth line through a few points
   const at = (i) => p[Math.max(0, Math.min(p.length - 1, i))], out = [];
   for (let k = 0; k <= n; k++) { const s = k / n * (p.length - 1), i = Math.min(p.length - 2, Math.floor(s)), t = s - i, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
@@ -130,10 +130,10 @@ function placeNames() {
     if (p[0][0] > p[p.length - 1][0] + 40) p = p.reverse();    // turned round: still to be read from the left
     const len = [0]; for (let i = 1; i < p.length; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
     // all of one size, small, and only a little larger from close by
-    const size = (phone ? 15 : Math.min(18, 13 + w / 720)) * Math.pow(Math.max(1, camera.zoom), .3), total = len[len.length - 1];
-    pen.font = `${STYLE[t.kind]} ${size}px Newsreader, Georgia, serif`;
+    const size = (phone ? 14.5 : Math.min(18, 15 + w / 720)) * Math.pow(Math.max(1, camera.zoom), .3), total = len[len.length - 1];
+    pen.font = `italic 400 ${size}px ${FACE}`;
     const adv = t.text.map((_, i) => pen.measureText(t.text.slice(0, i + 1).join("")).width), nat = adv[adv.length - 1], wide = t.text.reduce((o, ch) => { o.push((o[o.length - 1] ?? 0) + (ch === " " ? 1.6 : 1)); return o; }, []), n = wide[wide.length - 1];   // a word space grows with the spacing
-    const gap = size * .045, run = nat + gap * (n - 1), from = (total - run) / 2;
+    const gap = size * (phone ? .05 : .14), run = nat + gap * (n - 1), from = (total - run) / 2;
     const at = (s) => { let i = 1; while (i < len.length - 1 && len[i] < s) i++; const k = (s - len[i - 1]) / (len[i] - len[i - 1] || 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
     t.glyphs.forEach((e, i) => {
       const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
@@ -227,7 +227,7 @@ svg.addEventListener("wheel", (e) => { e.preventDefault(); renderer.domElement.d
 renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
 
 const picture = (url) => { const i = new Image(); i.decoding = "async"; i.crossOrigin = "anonymous"; i.src = url; return i.decode().then(() => i); };
-const face = document.fonts ? Promise.all(["italic 400", "400"].map((s) => document.fonts.load(`${s} 24px Newsreader`))).catch(() => {}) : null;
+const face = document.fonts ? document.fonts.load('italic 400 24px "Old Standard TT"').catch(() => {}) : null;
 Promise.all([picture(TERRAIN + "land-h.png"), picture(TERRAIN + (small ? "land-s.webp" : "land.webp")), face]).then(([heights, scan]) => {
   build(heights, scan); TRACKS.forEach(letter); fit(true); addEventListener("resize", () => fit(false));
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
