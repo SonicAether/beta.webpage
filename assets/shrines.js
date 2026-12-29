@@ -1201,7 +1201,7 @@ function place(el, p, far) {
   el.classList.toggle("off", !vis);
   el.classList.toggle("far", far);
   // a name that would run off the edge changes to the other side of its cross
-  const own = el.querySelector(":scope > .shrine-btn > .shrine-label"), list = own ? null : el.querySelector(":scope > .cluster-list");
+  const own = el.querySelector(el === detMark ? ":scope > .shrine-label" : ":scope > .shrine-btn > .shrine-label"), list = own ? null : el.querySelector(":scope > .cluster-list");
   if (vis && (own || list)) {
     const wide = (el._w ??= (own || list).offsetWidth), px = ((tmp.x + 1) / 2) * w;
     if (own) el.classList.toggle("left", !!el._left || px + 26 + wide > w); else el.classList.toggle("right", px - 20 - wide < 0);
@@ -1524,7 +1524,7 @@ function placeInScan(idx) {
     const b = spotIn(j);
     detGlyph.push(...shrineGlyph(b, det.heightAt, true));   // the others on this ground: a quieter light
     const el = document.createElement("div");
-    el.className = "shrine sib off";
+    el.className = "shrine sib off" + (o.labelLow ? " low" : "");
     el.innerHTML = `<button type="button" class="shrine-btn" aria-label="${o.place}: ${o.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${o.place}</span></button>`;
     el.querySelector("button").addEventListener("click", () => openShrine(j));
     shrineLayer.appendChild(el);
@@ -1532,6 +1532,7 @@ function placeInScan(idx) {
   });
   detGroup.add(...detGlyph);
   detUniforms.uFocus.value.copy(detBase);
+  detMark.classList.toggle("low", !!SHRINES[idx].labelLow);
   fillDetailFoot(idx);
 }
 // where the camera rests in a scan: the same steep view, looking toward `heading`
@@ -2744,6 +2745,8 @@ const SOURCES = {
   "viewfinderpanoramas": "http://viewfinderpanoramas.org/dem3.html",
   "LGLN": "https://ni-lgln-opengeodata.hub.arcgis.com/",
   "ArcticDEM": "https://www.pgc.umn.edu/data/arcticdem/",
+  "Copernicus DEM": "https://registry.opendata.aws/copernicus-dem/",
+  "Sentinel-2": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
   "OpenStreetMap": "https://www.openstreetmap.org/copyright",
 };
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

@@ -189,3 +189,7 @@ body.album #album { opacity: 1; pointer-events: auto; transition: opacity 1.6s e
   #alb-text { grid-row: 1; grid-column: 2 / -1; font-size: 14px; } #alb-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #alb-line { grid-row: 2; } #alb-play { grid-row: 1; } #alb-time { grid-row: 3; grid-column: 1 / 3; font-size: 14px; } #alb-leave { grid-row: 3; font-size: 18px; } }
 @media (max-width: 720px) { body.album #title { font-size: 8.4vw; top: 124px; } body.alb-on #title { opacity: .45; } .alb-place span { font-size: 18px; } #alb-line button.turn { margin-left: 12px; } }
 @media (max-height: 500px) and (orientation: landscape) { #alb-cover { display: none; } body.album #title { opacity: 0; } #alb-name { display: none; } }
+/* two crosses close together in a scan: the southern name a line lower, and neither broken into two lines */
+.shrine.low .shrine-label { translate: 0 1.15em; }
+.shrine.active.left { flex-direction: row-reverse; }
+body .shrine.sib .shrine-label, body .shrine.active .shrine-label { white-space: nowrap; width: auto; }

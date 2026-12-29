@@ -4,6 +4,7 @@
 // geo: [latitude, longitude] of the recording; places the shrine on the overview of Europe.
 // near: how close the camera starts, 1 = as usual.
 // view: compass heading (degrees) the camera looks toward when the scan opens (default 0 = north).
+// labelLow: in the scan, its name stands a line lower (two crosses close together).
 // spot: [u, v] position of the recording inside its scan, from the north-west corner (default: the centre).
 // The ground around each shrine is assets/terrain/<id in lower case>.png (e.g. s-01.png), built from a LIDAR scan;
 // source: where the scan comes from; a name in [brackets] becomes a link (SOURCES in shrines.js);
@@ -17,6 +18,7 @@
 // them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
 // Order and numbers follow the pilgrim way, from the south-west (S-01, St. Helens) to the north-east
 // (S-14, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
+const SRC_WX = "reconstruction, not a scan: heights [Copernicus DEM], fields and shore [Sentinel-2], outlines © [OpenStreetMap]";
 export const SHRINES = [
   {
     id: "S-01",   // from the reels (Field Atlas); place approximate
@@ -32,9 +34,16 @@ export const SHRINES = [
     rig: "—",
     src: "assets/audio/surf-st-helens.mp3",
     area: "Wexford",
-    geo: [52.2300, -6.3220],   // approximate, on the beach
-    scan: false,          // waits for the scan of the real coast, from Rosslare Harbour to here
-    source: "",
+    geo: [52.2325, -6.3238],   // approximate, on the beach
+    // the real coast from Rosslare Harbour round Greenore Point to St. Helens, shared by S-01 to S-03. Not a scan:
+    // rebuilt from open data (tools/coast_wexford.py), until a laser scan of this stretch can be had
+    terrain: "wexford.png",
+    relief: 0.36,
+    walls: true,          // cliff faces drawn down to the sea
+    spot: [0.6425, 0.6750],
+    near: 0.74,
+    km: 5,                // width of the scan, for the scale bar
+    source: SRC_WX,
     synth: { wind: 0.4, water: 1.0, birds: 0.0, tone: 260 },
     prayer: [],   // text to follow
   },
@@ -53,20 +62,20 @@ export const SHRINES = [
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1795040792/SturmbenHolunderRuineGrenorePointSHORT_gmedck.mp3",
     area: "Wexford",
     geo: [52.240347883026, -6.3157573342323],   // exactly as in the file's tags (Greenore Watch House)
-    // shares the scan of S-01 (the coast at Tramore): across the bay from S-01, about 100 m inland
-    terrain: "s-01.png",
-    relief: 0.3,
+    terrain: "wexford.png",
+    relief: 0.36,
     walls: true,
-    spot: [0.3436, 0.6538],
+    labelLow: true,       // S-03 stands 90 m further north
+    spot: [0.7492, 0.4976],
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
-    km: 7.7,
-    source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
+    km: 5,
+    source: SRC_WX,
     synth: { wind: 0.9, water: 0.3, birds: 0.0, tone: 300 },
     prayer: [],   // text to follow
   },
   {
     id: "S-03",   // until 11/2026: S-09
-    terrain: "s-01.png",   // the file keeps its first number
+    terrain: "wexford.png",
     place: "Greenore Point",   // its name on the map
     name: "Cliff coast, singing fence, distant surf",
     region: "Greenore Point, Rosslare, County Wexford, IE",
@@ -80,16 +89,14 @@ export const SHRINES = [
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834151/SingenderzaunGrenorePointIrlandSHORT_mdrrik.mp3",
     area: "Wexford",
     geo: [52.241157637124, -6.3161070557458],   // exactly as in the file's tags
-    // the scan shows the coast at Tramore, County Waterford, in its own outline, the sea filled in along the shore
-    relief: 0.3,
+    relief: 0.36,
     walls: true,          // cliff faces drawn down to the sea
-    spot: [0.6871, 0.7433],   // on the cliffs of the eastern headland, above the sea
-    // the way across this scan, led by hand over land: from the western edge to S-02, up the western cliffs, round the
-    // town and the head of the bay, south over the headland to S-03 and along the coast to the eastern edge
-    way: [[0.125, 0.722], "S-02", [0.40, 0.50], [0.50, 0.345], [0.6337, 0.34], [0.7506, 0.4642], "S-03", [0.895, 0.648]],
+    spot: [0.7440, 0.4797],   // where it was recorded, on the cliff
+    // the way, led by hand: from the beach (S-01) along the cliffs round the point, then to the harbour
+    way: ["S-01", [0.70, 0.565], "S-02", "S-03", [0.655, 0.412], [0.53, 0.355], [0.485, 0.262]],
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
-    km: 7.7,              // width of the scan, for the scale bar
-    source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
+    km: 5,                // width of the scan, for the scale bar
+    source: SRC_WX,
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
     prayer: [
       "Müde<br>und einsam.<br>Müde,<br>bis der Verstand schmerzt.<br>Von den Klippen<br>rinnt Salzwasser.<br>Taub die Finger,<br>bebend die Knie.<br>Jetzt gilt es,<br>jetzt darfst du nicht loslassen.",
