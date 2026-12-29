@@ -88,7 +88,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 (() => {
   let on = null;
   const rounds = (src, long = 300) => {
-    const two = [new Audio(src), new Audio(src)]; loud = two.map(loudness); let now = 0, level = 0, to = 0, timer = 0;
+    const two = [new Audio(src), new Audio(src)], loud = two.map(loudness); let now = 0, level = 0, to = 0, timer = 0;
     const next = (e) => { if (to && e.target === two[now]) { now = 1 - now; two[now].currentTime = 0; two[now].play().catch(() => {}); } };
     for (const a of two) { a.addEventListener("timeupdate", (e) => { if (a.currentTime >= long) next(e); }); a.addEventListener("ended", next); }
     const go = (v, ms) => {                                  // squared, so that the end of a fade is as gentle as its beginning
