@@ -20,12 +20,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=202612281535">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
 <style>
 /* About: one column of prose, a data block for practice and equipment, contact last. */
 main { display: grid; align-content: center; gap: 36px; max-width: 660px; }
@@ -44,20 +38,27 @@ main { display: grid; align-content: center; gap: 36px; max-width: 660px; }
 .insta:hover { color: var(--ice); border-color: var(--ice); }
 #copy { color: var(--dim); font-family: var(--f-text); font-size: 15px; border: 1px solid var(--line); padding: 5px 13px; }
 #copy:hover { color: var(--ink); border-color: var(--dim); }
-.pic { margin: 0 0 .6em; } .pic img { display: block; width: 100%; height: auto; border-radius: 6px; }
-/* background: the height model as slow, solid ground (assets/relief-bg.js) */
-body { background: #07040f; }
-#relief-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; opacity: 0; transition: opacity 2.4s ease; background: #07040f; }
-#relief-bg.on { opacity: 1; }
-.veilr { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(90deg, rgba(5,4,12,.9) 0%, rgba(5,4,12,.74) 46%, rgba(5,4,12,.15) 74%, rgba(5,4,12,0) 100%), linear-gradient(180deg, rgba(5,4,12,.55) 0%, rgba(5,4,12,0) 16%, rgba(5,4,12,0) 80%, rgba(5,4,12,.7) 100%); }
-@media (max-width: 720px) { .veilr { background: rgba(5,4,12,.72); } }
+/* background: one photograph, standing still behind the page; a soft shadow on the side of the text keeps it readable */
+body { background: #0d110d; }
+#place { position: fixed; inset: 0; z-index: 0; }
+#place img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 78%; }
+#place::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(8,11,12,.73) 0%, rgba(8,11,12,.69) 40%, rgba(8,11,12,.28) 57%, rgba(8,11,12,0) 72%), linear-gradient(180deg, rgba(8,11,12,.42) 0%, rgba(8,11,12,0) 14%); }
+body { --dim: #cdd3d5; --line: rgba(255,255,255,.2); --faint: rgba(255,255,255,.4); }
+/* on a phone the photograph opens the page and the text follows on the ground colour */
+@media (max-width: 960px) {
+  body { --photo: min(158vw, 92svh); }
+  #place { position: absolute; inset: 0 0 auto; height: var(--photo); }
+  #place img { object-position: 50% 100%; }
+  #place::after { background: linear-gradient(180deg, rgba(8,11,12,.55) 0%, rgba(8,11,12,.3) 38%, rgba(13,17,13,0) 56%, rgba(13,17,13,0) 74%, #0d110d 100%); }
+  main { align-content: start; }
+  main > div:first-child { min-height: calc(var(--photo) - 170px); align-content: start; }
+}
 @media (max-width: 720px) { .facts { grid-template-columns: 1fr; gap: 2px 0; } .facts dd { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
-<canvas id="relief-bg" aria-hidden="true"></canvas>
-<div class="veilr" aria-hidden="true"></div>
+<div id="place"><picture><source media="(max-width: 960px)" srcset="assets/photos/about-hills-tall.jpg"><img src="assets/photos/about-hills-2048.jpg" srcset="assets/photos/about-hills-1280.jpg 1280w, assets/photos/about-hills-2048.jpg 2048w" sizes="max(100vw, 134vh)" alt="Seen from behind: listening with headphones and a microphone on a green slope, the coast and the sea far below" decoding="async"></picture></div>
 <div class="wrap">
   <header class="top">
     <div class="brand"><a href="index.html">SONIC AETHER</a></div>
@@ -76,7 +77,6 @@ body { background: #07040f; }
       <h1 class="display">Daniel Aron de&nbsp;Jong</h1>
     </div>
     <div class="prose">
-      <figure class="pic"><img src="assets/photos/about-night-900.jpg" srcset="assets/photos/about-night-900.jpg 900w, assets/photos/about-night-1800.jpg 1800w" sizes="(max-width: 720px) 92vw, 580px" width="1800" height="1350" alt="A dark figure standing by the water at night, the bank lit by a lamp" decoding="async"></figure>
       <p>My name is Daniel. I live in the north-west of Germany, not far from the Stapeler Moor, where I keep going back to record.</p>
       <p>Twice I wandered through the wilderness around Femundsmarka and Rogen, on the border between Norway and Sweden, without a microphone. On the third journey I brought one. One evening at Skedbrosjön the air was completely still and tiny waves lapped against the stones. I let the recorder run and slipped into a deep meditation. Much of what I do comes back to evenings like that.</p>
       <p>I studied geosciences in Innsbruck and music design in Trossingen, which may explain why this site is full of landscapes. Along the way I helped develop the Mirra 14 studio monitor at Abacus Electronics. Today I make sound for films with 9sekunden, give deep listening concerts and release music as Aron Stadler.</p>
@@ -104,6 +104,5 @@ document.getElementById("copy").addEventListener("click", async (e) => {
   setTimeout(() => (b.textContent = "Copy"), 1800);
 });
 </script>
-<script type="module" src="assets/relief-bg.js?v=2"></script>
 </body>
 </html>
