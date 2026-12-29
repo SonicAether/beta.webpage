@@ -1,9 +1,10 @@
 """Background of Sound For Film: a coast from one of the laser scans (screenshots of the map viewer), bright and quiet.
 
 The land keeps its relief in pale greys. The viewer leaves the sea an even grey (or light blue where it has no data);
-here it becomes a pale blue-grey, a little lighter along the shore.
+here it gets its own colour, a little lighter along the shore.
 
-Usage: python3 tools/film_bg.py SCREENSHOT OUT [scale x y]     scale and place the scan on the 2560 x 1440 picture
+Usage: python3 tools/film_bg.py SCREENSHOT OUT [scale x y [open-water shore]]
+scale x y: size and place of the scan on the 2560 x 1440 picture; the two colours as rrggbb
 """
 import sys
 import cv2
@@ -11,9 +12,10 @@ import numpy as np
 from PIL import Image
 
 W, H = 2560, 1440
-SEA, SHORE = np.array([196, 207, 213.]), np.array([218, 226, 229.])   # open water, water along the coast
+hexa = lambda c: np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], float)
 src, out = sys.argv[1:3]
 scale, x0, y0 = map(float, sys.argv[3:6]) if len(sys.argv) > 5 else (1, 0, 0)
+SEA, SHORE = map(hexa, sys.argv[6:8] if len(sys.argv) > 7 else ("c4cfd5", "dae2e5"))   # open water, water along the coast
 
 rgb = np.asarray(Image.open(src).convert("RGB")).astype("f4")[:, :-64]             # without the viewer's button
 g = rgb.mean(-1)
