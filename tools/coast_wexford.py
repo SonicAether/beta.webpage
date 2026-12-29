@@ -86,8 +86,14 @@ dry=((g3-n8)/(g3+n8+1)<-.02).mean(0); dry=G(dry,1.2)>.22
 near=N.distance_transform_edt(~land)*res<110; seaN=np.indices(land.shape); harbour=(seaN[0]<395)&(seaN[1]>345)&(seaN[1]<700)
 tide=dry&near&~land&~harbour; lab,n=N.label(tide|land); tide&=(lab==lab[700,300])|(N.sum_labels(tide,lab,range(n+1))[lab]>25)
 bright=np.median(np.load("B04.npy"),0); rock=tide&(G(bright,1.5)<np.percentile(bright[beach],25)*.8)
+rock=N.binary_opening(rock,iterations=4)                              # a thin dark fringe is wet sand, not rock
 print("tide",tide.mean(),"rock",rock.mean())
 land|=tide; beach|=tide
+# the sand meets the water in one soft line, not in the steps of the pictures; only rocks keep their ragged outline
+cliffs=land&~beach; far=lambda m:N.distance_transform_edt(~m)
+sandy=(far(beach&~N.binary_dilation(rock,iterations=4))<16)&(far(rock)>7)
+line_=G(land.astype(np.float32),7)>.5; land=np.where(sandy,line_|cliffs,land); land=np.where(far(rock)<=7,G(land.astype(np.float32),1.3)>.5,land)|cliffs
+beach=land&~cliffs
 wood=mask(sel(land_,"forest","scrub")); port=mask(sel(use,"industrial","commercial"))
 b=mask([g for o,g in bld]); water=(mask([g for o,g in wat if o["class"] in("water","pond","lake","reservoir")])>.5)&land
 stream=mask(sel(wat,"stream","canal"),4)
@@ -139,8 +145,9 @@ H=np.where(water,G(H,3)-1.2,H)
 seaD=dsea
 if beach.any():
     top=N.distance_transform_edt(~(land&~beach))*res; f=seaD/(seaD+top+1e-6)
-    sh=.35+2.6*f**1.2+.10*n1(4)+.05*n1(1.2)+.12*np.sin(top/9)*np.exp(-top/60)
-    rk=np.clip(G(rock.astype(float),1.5)*1.4,0,1); sh=sh*(1-.5*rk)+rk*(.5+.75*np.abs(n1(1.3))+.5*np.abs(n1(3)))
+    f=G(np.where(land&~beach,1,f),2.5)                                                       # 0 at the water, 1 at the foot of the cliff
+    sh=2.5*f**1.35+np.clip(seaD/45,0,1)*(.07*n1(4)+.03*n1(1.2))                              # flat out into the sea
+    rk=np.clip(G(rock.astype(float),1.5)*1.4,0,1); sh=sh*(1-.5*rk)+rk*(.5+.75*np.abs(n1(1.3))+.5*np.abs(n1(3)))*np.clip(seaD/25,0,1)
     H=np.where(beach,sh,H)
 cl=land&~beach
 wob=12+7*np.clip(n1(5),-1.2,2)+4*n1(2)                              # how far the cliff steps back
@@ -149,13 +156,16 @@ foot=np.where(N.distance_transform_edt(~beach)*res<30,2.6,.8)
 c=np.clip(edge,0,1)**.8; H=np.where(cl,(foot+.7*np.abs(n1(1.5)))*(1-c)+H*c,H)
 H=np.where(cl&(low|pier),np.maximum(np.minimum(H,6.5),3.2+.1*n1(1)),H)
 H+=np.where(land&~cl&~beach,0,0)
-H=np.where(beach,G(H,.7),H)
-H=np.where(land,np.maximum(H,.25),0)
+H=np.where(beach&~rock,G(H,1.2),H)
+H=np.where(land,np.maximum(H,np.where(beach,.01,.25)),0)
+# the last metres of sand thin out into the surf, along a line that wavers a little
+swash=beach&~N.binary_dilation(rock,iterations=3); d_=dsea+5*n1(9); out=swash&(rng.random(H.shape)>np.clip((d_-2)/32,.0,1)**.9)
 LIGHT=3.2
 gy,gx=np.gradient(H*LIGHT,res); c5=np.sqrt(.5); hs=np.clip((gx*.5+gy*.5+c5)/np.sqrt(gx**2+gy**2+1),0,1)
 Sd=hs-c5; m=land&~water; rms=np.sqrt((np.clip(Sd,-.35,.35)[m]**2).mean()); gain=np.clip(.15/rms,.8,3.5); shade=np.clip(.52+.95*Sd*gain,.03,1)
 hi=np.percentile(H[land],99.98); h12=np.clip(np.round(np.clip(H/hi,0,1)*4095),1,4095).astype(np.uint32); h12[~land]=0
-Rr=(np.clip(np.round(shade*125),2,127)*2).astype(np.uint8); Rr[water]=1; Rr[~land]=0
+wet=np.where(beach,.72+.28*np.clip(dsea/60,0,1),1); shade=np.where(beach&~N.binary_dilation(rock,iterations=2),np.clip(shade,.42,.54),shade)*wet                          # sand still wet from the sea
+Rr=(np.clip(np.round(shade*125),2,127)*2).astype(np.uint8); Rr[water]=1; Rr[~land|out]=0; h12[out]=0
 Image.fromarray(np.dstack([Rr,(h12>>4).astype(np.uint8),((h12&15)<<4).astype(np.uint8)]),"RGB").save(os.path.join(ROOT,"assets/terrain/wexford.png"),optimize=True)
 print("rms",rms,"gain",gain,"hi",hi,"relief1",hi/5000*240/16,"land",land.mean())
 for n,(la,lo) in dict(fence=(52.241157637124,-6.3161070557458),house=(52.240347883026,-6.3157573342323)).items(): print(n,[round(q/K/PX,4) for q in px([(lo,la)])[0]])

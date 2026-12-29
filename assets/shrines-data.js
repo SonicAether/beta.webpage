@@ -92,8 +92,9 @@ export const SHRINES = [
     relief: 0.36,
     walls: true,          // cliff faces drawn down to the sea
     spot: [0.7440, 0.4797],   // where it was recorded, on the cliff
-    // the way, led by hand: from the beach (S-01) along the cliffs round the point, then to the harbour
-    way: ["S-01", [0.70, 0.565], "S-02", "S-03", [0.655, 0.412], [0.53, 0.355], [0.485, 0.262]],
+    // the way, led by hand: from the beach (S-01) up and along the cliffs round the point, then past the harbour and north-west along
+    // the bay to the edge; it begins on the beach, the start of the whole way
+    way: ["S-01", [0.653, 0.604], [0.701, 0.555], "S-02", "S-03", [0.655, 0.412], [0.53, 0.355], [0.47, 0.265], [0.375, 0.265], [0.286, 0.268], [0.17, 0.288], [0.072, 0.276], [0.03, 0.246], [0, 0.224]],
     near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
     km: 5,                // width of the scan, for the scale bar
     source: SRC_WX,

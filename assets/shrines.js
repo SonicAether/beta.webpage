@@ -421,6 +421,7 @@ function makeCloud(img, opt) {
       for (const q of [k - 1, k + 1, k - NX, k + NX]) if (W[q]) lo = Math.min(lo, H[q]);
       if (lo === Infinity) continue;
       const top = H[k] * opt.relief, bot = lo * opt.relief - 0.4;
+      if (top - bot < 0.6) continue;   // a beach runs out flat into the water
       const m = Math.floor((top - bot) / step);
       const x = (i / (NX - 1) - 0.5) * W_, z = (j / (NZ - 1) - 0.5) * D_;
       for (let t = 1; t <= m; t++) {
