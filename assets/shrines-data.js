@@ -1,5 +1,6 @@
 // Shrine catalogue. One entry per recording.
-// area: recordings with the same area share one marker on the overview.
+// area: recordings with the same area share one marker on the overview; from four on it carries only the
+// name of the area, and the places appear below it as one comes closer.
 // geo: [latitude, longitude] of the recording; places the shrine on the overview of Europe.
 // near: how close the camera starts, 1 = as usual.
 // view: compass heading (degrees) the camera looks toward when the scan opens (default 0 = north).
@@ -15,7 +16,7 @@
 // way: optional, the way across a scan led by hand: [u, v] points and shrine ids, from edge to edge; between
 // them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
 // Order and numbers follow the pilgrim way, from the south-west (S-01, Greenore Point) to the north-east
-// (S-10, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
+// (S-13, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
 export const SHRINES = [
   {
     id: "S-01",   // until 11/2026: S-09
@@ -111,7 +112,7 @@ export const SHRINES = [
   },
   {
     id: "S-04",   // until 11/2026: S-05
-    place: "Hopelser Wald",   // its name on the map
+    place: "Hopelser Wald", side: "left",   // its name on the map
     name: "Hopelser Wald",
     region: "East Frisia, Lower Saxony, DE",
     coords: "≈ 53.41° N, 7.81° E",
@@ -121,8 +122,8 @@ export const SHRINES = [
     weather: "sunny",
     wind: "3–4 Bft W",
     rig: "Nevaton MC59 wide cardioid · NOS 35 cm · 90°",
-    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1748211069/250329_002_Hopelser_Wald_lmbkap.mp3",
-    area: "Ostfriesland",
+    src: "assets/audio/hopelser-wald.mp3",   // 4:25–9:15 of the long recording: https://res.cloudinary.com/dainslgf8/video/upload/v1748211069/250329_002_Hopelser_Wald_lmbkap.mp3
+    area: "East Frisia",
     geo: [53.410, 7.807],   // estimated: the eastern part of the forest, as the field notes say
     relief: 0.24,
     spot: [0.6625, 0.53],
@@ -131,7 +132,7 @@ export const SHRINES = [
     photos: [{ id: "v1748256938/IMG_3168_i8ipn3", w: 4032, h: 3024, alt: "Low sun falling onto a path through dark spruces", cap: "Hopelser Wald, November 2024" }],
     notes: [
       "This recording was actually intended more as a test for my new Nevaton MC 59 microphones with a wide cardioid pattern. Ultimately, it turned out to be a small stroke of luck.",
-      "Towards early evening, I headed to the eastern part of the Hopelser Forest in East Frisia, so that with a westerly wind, I would be at least somewhat shielded from the traffic noise from the neighboring town of Wiesmoor. The forest was teeming with life; many bird species were energetically heralding the spring. You can even hear the harsh call of a fox at the beginning. Notice the airy rustling of the spruce canopy during the occasional stronger gusts of wind.",
+      "Towards early evening, I headed to the eastern part of the Hopelser Forest in East Frisia, so that with a westerly wind, I would be at least somewhat shielded from the traffic noise from the neighboring town of Wiesmoor. The forest was teeming with life; many bird species were energetically heralding the spring. Notice the airy rustling of the spruce canopy during the occasional stronger gusts of wind.",
       "At 6 PM sharp, another sound drifted through the trees: the church bells from Wiesmoor. They echoed for a long time, like a lingering chord, as the wind slowly subsided and the birds began their evening song. This combination created a meditative musicality that perhaps even the birds themselves seemed to enjoy. The bells must have rung for at least 10 minutes. The beat frequencies came in waves with the soft wind gusts, while the traffic noise almost completely disappeared. Wonderful!",
     ],
     synth: { wind: 0.7, water: 0.0, birds: 0.5, tone: 1200, bells: 0.6 },
@@ -147,7 +148,7 @@ export const SHRINES = [
   },
   {
     id: "S-05",   // until 11/2026: S-02
-    place: "Spolsener Moor",   // its name on the map
+    place: "Spolsener Moor", side: "left",   // its name on the map
     name: "Purring moor, pine, birch",
     region: "Spolsener Moor, Uplengen, Lower Saxony, DE",
     coords: "53.3713° N, 7.8738° E · 12 m",
@@ -157,8 +158,8 @@ export const SHRINES = [
     weather: "mainly clear",
     wind: "3 Bft S",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
     rig: "—",
-    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834154/260412005SpolsenerMooramSumpfMoorknisterncutEq24bit_slmnah.mp3",
-    area: "Ostfriesland",
+    src: "assets/audio/purring-moor-spolsener-moor.mp3",   // 3:36–7:50 of the long recording: https://res.cloudinary.com/dainslgf8/video/upload/v1794834154/260412005SpolsenerMooramSumpfMoorknisterncutEq24bit_slmnah.mp3
+    area: "East Frisia",
     geo: [53.37127037, 7.87380695],   // exactly as in the file's tags
     relief: 0.16,
     spot: [0.5974, 0.4523],
@@ -176,7 +177,33 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-06",   // until 11/2026: S-03
+    id: "S-06",   // from the reels (Field Atlas), December 2026; place approximate
+    place: "Spolsener Moor, cranes",   // its name on the map
+    site: "Spolsener Moor",   // so close to that shrine that both share one cross, also from close by
+    name: "Forest edge, moor, cranes",
+    region: "Spolsener Moor, Uplengen, Lower Saxony, DE",
+    coords: "≈ 53.38° N, 7.87° E",
+    date: "2026-04-12",
+    time: "20:53",
+    temp: "7 °C",
+    weather: "—",
+    wind: "—",
+    rig: "—",
+    src: "assets/audio/cranes-spolsener-moor.mp3",
+    area: "East Frisia",
+    geo: [53.3754, 7.8707],   // approximate
+    // shares the scan of the purring moor
+    terrain: "s-05.png",
+    relief: 0.16,
+    spot: [0.545, 0.335],
+    km: 4,
+    source: "LIDAR © GeoBasis-DE / [LGLN] (2021), CC BY 4.0 · [OpenStreetMap]",
+    synth: { wind: 0.2, water: 0.1, birds: 0.6, tone: 600 },
+    prayer: [],   // text to follow
+  },
+  {
+    id: "S-07",   // until 12/2026: S-06
+    terrain: "s-06.png",   // the file keeps its first number
     place: "Bohlenbergerfeld",   // its name on the map
     name: "The night of the Billy Witch",
     region: "Bohlenbergerfeld, Lower Saxony, DE",
@@ -187,8 +214,8 @@ export const SHRINES = [
     weather: "clear",
     wind: "calm",
     rig: "Nevaton MC59 omni · baffled AB 35 cm · 90°",
-    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1748357450/250518_001_Maik%C3%A4fer_Abend_Reh_am_Teich_bearbeitet_wrnred.mp3",
-    area: "Ostfriesland",
+    src: "assets/audio/billy-witch-bohlenbergerfeld.mp3",   // 0:40–4:50 of the long recording: https://res.cloudinary.com/dainslgf8/video/upload/v1748357450/250518_001_Maik%C3%A4fer_Abend_Reh_am_Teich_bearbeitet_wrnred.mp3
+    area: "East Frisia",
     geo: [53.4126, 7.9091],   // the village; on purpose not the exact place
     relief: 0.28,
     spot: [0.5, 0.5],
@@ -204,7 +231,28 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-07",   // until 11/2026: S-10
+    id: "S-08",   // from the reels (Field Atlas), December 2026; place approximate
+    place: "Petershörn",   // its name on the map
+    name: "Dike, grazing sheep",
+    region: "Petershörn, Jadebusen, Lower Saxony, DE",
+    coords: "≈ 53.45° N, 8.07° E",
+    date: "—",
+    time: "16:45",
+    temp: "8 °C",
+    weather: "—",
+    wind: "—",
+    rig: "—",
+    src: "assets/audio/sheep-petershoern.mp3",
+    area: "East Frisia",
+    geo: [53.45, 8.07],   // approximate
+    scan: false,          // its own scan is still to be made (tools/scan_open.py)
+    source: "",
+    synth: { wind: 0.4, water: 0.1, birds: 0.3, tone: 420 },
+    prayer: [],   // text to follow
+  },
+  {
+    id: "S-09",   // until 12/2026: S-07
+    terrain: "s-07.png",   // the file keeps its first number
     place: "Vareler Schleuse",   // its name on the map
     name: "Incoming flood tide",
     region: "Vareler Schleuse, Jadebusen, Lower Saxony, DE",
@@ -216,7 +264,7 @@ export const SHRINES = [
     wind: "2 Bft SW",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
     rig: "—",
     src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834152/260724003VarelerSchleuseUferbschungWellenschmatzenFlutFellAPE40EQedit_dntubs.mp3",
-    area: "Jadebusen",
+    area: "East Frisia",
     geo: [53.410385342996, 8.1961923837662],   // exactly as in the file's tags
     // dike, polder, salt marsh and upper Watt from the laser scan of the state survey, the outer Watt with its
     // Priele from the 1 m survey of the Jade (EMODnet Bathymetry); the tide stands just above sea level (tools/scan_open.py)
@@ -224,7 +272,7 @@ export const SHRINES = [
     spot: [0.2927, 0.5488],   // on the bank at the sluice, where the Jade and the harbour channel meet
     km: 4.6,              // width of the scan, for the scale bar
     // in along the harbour to the sluice, out to the shrine, and away south on the crown of the dike
-    way: [[0.01, 0.545], [0.09, 0.545], [0.165, 0.548], "S-07", [0.185, 0.575], [0.201, 0.6], [0.208, 0.63], [0.214, 0.66], [0.221, 0.69], [0.229, 0.72], [0.242, 0.75], [0.256, 0.78], [0.271, 0.81], [0.292, 0.84], [0.314, 0.87], [0.336, 0.9], [0.358, 0.93], [0.382, 0.96], [0.406, 0.99]],
+    way: [[0.01, 0.545], [0.09, 0.545], [0.165, 0.548], "S-09", [0.185, 0.575], [0.201, 0.6], [0.208, 0.63], [0.214, 0.66], [0.221, 0.69], [0.229, 0.72], [0.242, 0.75], [0.256, 0.78], [0.271, 0.81], [0.292, 0.84], [0.314, 0.87], [0.336, 0.9], [0.358, 0.93], [0.382, 0.96], [0.406, 0.99]],
     source: "LIDAR © GeoBasis-DE / [LGLN] (2020), CC BY 4.0 · Watt survey [EMODnet Bathymetry], CC BY 4.0",
     synth: { wind: 0.4, water: 0.8, birds: 0.4, tone: 380 },
     prayer: [
@@ -237,7 +285,33 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-08",
+    id: "S-10",   // from the reels (Field Atlas), December 2026; place approximate
+    place: "Bohusleden",   // its name on the map
+    name: "Nordic spruce forest, rustling",
+    region: "Bohusleden, Bohuslän, SE",
+    coords: "≈ 57.99° N, 11.99° E",
+    date: "—",
+    time: "11:31",
+    temp: "11 °C",
+    weather: "—",
+    wind: "—",
+    rig: "—",
+    src: "assets/audio/spruce-forest-bohusleden.mp3",
+    area: "Bohuslän",
+    geo: [57.9926, 11.9897],   // approximate
+    // shares the scan of Holmevatten
+    terrain: "s-08.png",
+    relief: 0.9,
+    water: "still",
+    spot: [0.62, 0.72],
+    km: 4.5,
+    source: "LIDAR [Lantmäteriet] · placed by the outline of Holmevatten, [OpenStreetMap]",
+    synth: { wind: 0.8, water: 0.0, birds: 0.2, tone: 500 },
+    prayer: [],   // text to follow
+  },
+  {
+    id: "S-11",   // until 12/2026: S-08
+    terrain: "s-08.png",   // the file keeps its first number
     place: "Holmevatten",   // its name on the map
     name: "Lonely lake, gurgling water",
     region: "Holmevatten, Bohusleden, Stenungsund, SE",
@@ -261,7 +335,8 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-09",   // until 11/2026: S-07
+    id: "S-12",   // until 12/2026: S-09
+    terrain: "s-09.png",   // the file keeps its first number
     place: "Engerdal", side: "left",   // its name on the map
     name: "Northern forest, creek, soft rain",
     region: "Engerdal, Innlandet, NO",
@@ -283,7 +358,7 @@ export const SHRINES = [
     spot: [0.3502, 0.6442],   // the recorded coordinates
     km: 8.4,              // width of the scan, for the scale bar
     // up along the eastern foot of the fell, to the stream, then north-east between the lakes
-    way: [[0.500, 0.994], [0.506, 0.959], [0.511, 0.914], [0.509, 0.878], [0.504, 0.843], [0.496, 0.810], [0.486, 0.779], [0.471, 0.749], [0.454, 0.721], [0.432, 0.697], [0.407, 0.675], [0.373, 0.659], "S-09", [0.365, 0.625], [0.393, 0.604], [0.419, 0.580], [0.446, 0.554], [0.473, 0.524], [0.496, 0.493], [0.515, 0.461], [0.527, 0.429], [0.530, 0.396], [0.527, 0.364], [0.521, 0.335], [0.516, 0.307], [0.516, 0.279], [0.520, 0.250], [0.529, 0.221], [0.543, 0.193], [0.561, 0.165], [0.582, 0.139], [0.605, 0.115], [0.629, 0.096], [0.654, 0.089], [0.679, 0.087], [0.718, 0.095], [0.757, 0.099], [0.800, 0.087], [0.839, 0.057], [0.856, 0.030], [0.868, 0.007]],
+    way: [[0.500, 0.994], [0.506, 0.959], [0.511, 0.914], [0.509, 0.878], [0.504, 0.843], [0.496, 0.810], [0.486, 0.779], [0.471, 0.749], [0.454, 0.721], [0.432, 0.697], [0.407, 0.675], [0.373, 0.659], "S-12", [0.365, 0.625], [0.393, 0.604], [0.419, 0.580], [0.446, 0.554], [0.473, 0.524], [0.496, 0.493], [0.515, 0.461], [0.527, 0.429], [0.530, 0.396], [0.527, 0.364], [0.521, 0.335], [0.516, 0.307], [0.516, 0.279], [0.520, 0.250], [0.529, 0.221], [0.543, 0.193], [0.561, 0.165], [0.582, 0.139], [0.605, 0.115], [0.629, 0.096], [0.654, 0.089], [0.679, 0.087], [0.718, 0.095], [0.757, 0.099], [0.800, 0.087], [0.839, 0.057], [0.856, 0.030], [0.868, 0.007]],
     source: "LIDAR © [Kartverket], CC BY 4.0 · lakes and streams [NVE]",
     synth: { wind: 0.3, water: 0.8, birds: 0.2, tone: 320 },
     prayer: [
@@ -297,7 +372,8 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-10",   // until 11/2026: S-01
+    id: "S-13",   // until 12/2026: S-10
+    terrain: "s-10.png",   // the file keeps its first number
     place: "Skedbrosjön",   // its name on the map
     name: "Skedbrosjön",
     region: "Rogen Nature Reserve, Härjedalen, SE",
@@ -308,7 +384,7 @@ export const SHRINES = [
     weather: "clear",
     wind: "calm",
     rig: "Nevaton MC59 omni · AB 55 cm · 90°",
-    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1757937528/250801_002_Skedbrosj%C3%B6n_edit_o9juns.mp3",
+    src: "assets/audio/skedbrosjoen.mp3",   // 2:45–7:30 of the long recording: https://res.cloudinary.com/dainslgf8/video/upload/v1757937528/250801_002_Skedbrosj%C3%B6n_edit_o9juns.mp3
     area: "Härjedalen",
     geo: [62.3887, 12.2900],   // the south-eastern shore: in the photograph Skedbrofjället stands across the water, north-west
     relief: 1.3,

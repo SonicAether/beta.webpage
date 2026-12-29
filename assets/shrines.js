@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612282219";
+import { SHRINES } from "./shrines-data.js?v=202612290042";
 import { ALBUM } from "./album-data.js?v=202612281924";
 
 /* ───────────── constants ───────────── */
@@ -942,9 +942,10 @@ function showHeard() {
   const lit = (i) => heard.has(SHRINES[i].id);
   shrineObjs.forEach((o, i) => { o.li.classList.toggle("heard", lit(i)); o.li.title = lit(i) ? "heard" : ""; });
   for (const m of markers) {
-    const inside = m.own.length ? m.own.map((o) => o.i) : shrineObjs.map((o, i) => i).filter((i) => shrineObjs[i].el === m.el);
+    const inside = m.own.length ? m.own.flatMap((o) => o.here) : shrineObjs.map((o, i) => i).filter((i) => shrineObjs[i].el === m.el);
     m.el.classList.toggle("lit", inside.length > 0 && inside.every(lit));
-    m.own.forEach((o, k) => { o.el.classList.toggle("lit", lit(o.i)); const li = m.el.querySelectorAll(".cluster-list li")[k]; if (li) li.classList.toggle("lit", lit(o.i)); });
+    m.own.forEach((o) => { o.el.classList.toggle("lit", o.here.every(lit)); });
+    m.el.querySelectorAll(".cluster-list li").forEach((li) => li.classList.toggle("lit", lit(+li.dataset.i)));
   }
 }
 function stepHeard(dt) {
@@ -993,15 +994,23 @@ function buildShrines() {
       el.querySelector("button").addEventListener("click", () => openShrine(members[0]));
       el.addEventListener("pointerenter", () => hoverShrine(members[0], true));
       el.addEventListener("pointerleave", () => hoverShrine(members[0], false));
+    } else if (members.length >= 4) {
+      // many: from afar only the name of the area; as one comes closer its places appear below it (see placeLabels)
+      el.classList.add("many");
+      el._left = true; el.classList.add("always");
+      el.innerHTML = `<button type="button" class="shrine-btn area-btn" aria-label="${area}: ${members.length} shrines, move closer"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${area}</span></button><ul class="cluster-list" aria-label="${area}"></ul>`;
+      el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? seeGround() : zoomToArea(base)));
     } else {
+      el.classList.add("cluster", "open");
       // several recordings close together: from afar one marker listing them all; close by,
       // each stands at its own place (see placeLabels)
-      el.classList.add("cluster", "open");
       el.innerHTML = `<button type="button" class="shrine-btn area-btn" aria-label="${area}: ${members.length} shrines, move closer"><span class="shrine-mark" aria-hidden="true"></span></button><ul class="cluster-list" aria-label="${area}"></ul>`;
       el.querySelector(".area-btn").addEventListener("click", () => (members.includes(stopIdx) && mode === "europe" && !busy ? seeGround() : zoomToArea(base)));
+    }
+    if (members.length > 1) {
       const ul = el.querySelector("ul");
       members.forEach((i) => {
-        const s = SHRINES[i], item = document.createElement("li");
+        const s = SHRINES[i], item = document.createElement("li"); item.dataset.i = i;
         item.innerHTML = `<button type="button" aria-label="${s.place}: ${s.name}, open shrine"><span>${s.place}</span></button>`;
         item.querySelector("button").addEventListener("click", () => openShrine(i));
         item.addEventListener("pointerenter", () => hoverShrine(i, true));
@@ -1011,17 +1020,23 @@ function buildShrines() {
     }
     shrineLayer.appendChild(el);
     const own = [];
-    if (members.length > 1) for (const i of members) {
-      const s = SHRINES[i], b = bases[i], t = b.clone().setY(b.y + STEM), e = document.createElement("div");
+    // recordings of one site share a cross even from close by, their names one below the other
+    const sites = new Map();
+    if (members.length > 1) for (const i of members) { const k = SHRINES[i].site || SHRINES[i].place; sites.set(k, [...(sites.get(k) || []), i]); }
+    for (const here of sites.values()) {
+      const i = here[0], b = bases[i], t = b.clone().setY(b.y + STEM), e = document.createElement("div");
       e.className = "shrine solo off";
-      e.innerHTML = `<button type="button" class="shrine-btn" aria-label="${s.place}: ${s.name}, open shrine"><span class="shrine-mark" aria-hidden="true"></span><span class="shrine-label">${s.place}</span></button>`;
-      e.querySelector("button").addEventListener("click", () => openShrine(i));
-      e.addEventListener("pointerenter", () => hoverShrine(i, true));
-      e.addEventListener("pointerleave", () => hoverShrine(i, false));
+      if ((e._left = SHRINES[i].side === "left")) e.classList.add("always");
+      e.innerHTML = here.map((k, n) => `<button type="button" class="shrine-btn${n ? " beside" : ""}" style="--n:${n}" aria-label="${SHRINES[k].place}: ${SHRINES[k].name}, open shrine">${n ? "" : '<span class="shrine-mark" aria-hidden="true"></span>'}<span class="shrine-label">${SHRINES[k].place}</span></button>`).join("");
+      e.querySelectorAll("button").forEach((btn, n) => {
+        btn.addEventListener("click", () => openShrine(here[n]));
+        btn.addEventListener("pointerenter", () => hoverShrine(here[n], true));
+        btn.addEventListener("pointerleave", () => hoverShrine(here[n], false));
+      });
       shrineLayer.appendChild(e);
       const st = new THREE.Line(new THREE.BufferGeometry().setFromPoints([b, t]), lineMat), rg = ringLine(b.x, b.z, 3.2, eu.heightAt);
       st.visible = rg.visible = false; euGroup.add(st, rg);
-      own.push({ el: e, top: t, i, geo: [st, rg] });
+      own.push({ el: e, top: t, i, here, geo: [st, rg] });
     }
     markers.push({ el, top, own, geo: [stem, ring] });
     members.forEach((i) => { shrineObjs[i].el = el; shrineObjs[i].base = base; shrineObjs[i].inArea = members.length > 1; });
@@ -1055,9 +1070,9 @@ function hoverShrine(idx, on) {
   for (const m of markers) {
     if (m.el === o.el) {
       m.el.classList.toggle("hover", on);
-      m.el.querySelectorAll(".cluster-list li").forEach((li, k) => li.classList.toggle("hover", on && m.own[k] && m.own[k].i === idx));
+      m.el.querySelectorAll(".cluster-list li").forEach((li) => li.classList.toggle("hover", on && +li.dataset.i === idx));
     }
-    for (const x of m.own) if (x.i === idx) x.el.classList.toggle("hover", on);
+    for (const x of m.own) if (x.here.length === 1 && x.i === idx) x.el.classList.toggle("hover", on);
   }
 }
 /* ───────────── the pilgrim way ─────────────
@@ -1100,7 +1115,7 @@ const wayMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(mix(uFlame, vec3(1.0), core * 0.35), min(a, 1.0));
     }`,
 });
-fetch(TERRAIN + "../route.json").then((r) => r.json()).then((j) => { WAY.legs = j.legs; WAY.km = j.km; if (eu) buildWay(); }).catch(() => {});
+fetch(TERRAIN + "../route.json?v=2").then((r) => r.json()).then((j) => { WAY.legs = j.legs; WAY.km = j.km; if (eu) buildWay(); }).catch(() => {});   // v=2: thirteen shrines; raise it whenever the way changes
 function buildWay() {
   if (!WAY.legs.length || WAY.mesh) return;
   WAY.at = [0];
@@ -1131,8 +1146,8 @@ function markActive(idx) {
   markWay(idx);
   for (const m of markers) {
     m.el.classList.toggle("active", idx >= 0 && shrineObjs[idx].el === m.el);
-    for (const o of m.own) o.el.classList.toggle("active", o.i === idx);
-    m.el.querySelectorAll(".cluster-list li").forEach((li, k) => li.classList.toggle("active", m.own[k] && m.own[k].i === idx));
+    for (const o of m.own) o.el.classList.toggle("active", o.here.includes(idx));
+    m.el.querySelectorAll(".cluster-list li").forEach((li) => li.classList.toggle("active", +li.dataset.i === idx));
   }
   shrineObjs.forEach((x, i) => x.li.classList.toggle("active", i === idx));
 }
@@ -1209,8 +1224,12 @@ function placeLabels() {
   for (const m of markers) {
     const split = m.own.length > 0 && apart(m.own) > SPLIT_PX;
     if (split) m.el.classList.add("off"); else place(m.el, m.top, false);
-    for (const o of m.own) { if (split) place(o.el, o.top, false); else o.el.classList.add("off"); o.geo.forEach((g) => (g.visible = split)); }
-    m.geo.forEach((g) => (g.visible = !split));
+    // an area of many shrines: at a stop only the place one stands at, else the area, with its places once near
+    const at = m.el.classList.contains("many") && !split && stopIdx >= 0 ? m.own.find((o) => o.here.includes(stopIdx)) : null;
+    if (at) m.el.classList.add("off");
+    m.el.classList.toggle("near", !at && camera.position.distanceTo(controls.target) < 240);
+    for (const o of m.own) { const on = split || o === at; if (on) place(o.el, o.top, false); else o.el.classList.add("off"); o.geo.forEach((g) => (g.visible = on)); }
+    m.geo.forEach((g) => (g.visible = !split && !at));
   }
   if (radio.on && radio.top) place(radioMark, radio.top, false); else radioMark.classList.add("off");
   for (const l of WX.labels) { place(l.el, l.p, false); if (!WX.on || aslant(l.p) || tmp.y > 1 - 230 / stage.clientHeight || (phone() && tmp.y < -1 + 300 / stage.clientHeight)) l.el.classList.add("off"); }   // none crowded along the horizon or under the menu
