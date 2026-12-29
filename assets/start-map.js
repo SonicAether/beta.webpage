@@ -10,28 +10,13 @@
   const W = 32768, H = 24576, T = 1024, STEPS = 6, U = 1;           // the map in metres, which are the pixels of step 0
   // the light of the relief t becomes land * t ^ depth; flat ground has t = 0.708
   const tone = { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.012, 0.020, 0.027], shoal: 0.055, cool: [0.46, 0.53, 0.66], ice: [0.663, 0.859, 0.910] };
-  // the colours of the points (draft); ground, shore and land stay as they are. a and b lie in streaks on the water, c is the flash
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const FIELD = `
-    float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
-    // where light lies on the water: long level streaks, bent a little, slowly passing
-    vec2 light(vec2 at, float t) {
-      vec2 p = at + vec2(0.0, 260.0 * (noise(at / 1700.0 + t * 0.010) - 0.5)); float a = 0.62 * noise(p / vec2(2600.0, 520.0) + vec2(t * 0.012, 0.0)) + 0.26 * noise(p / vec2(900.0, 170.0) + vec2(-t * 0.02, 9.0)) + 0.12 * noise(p / vec2(380.0, 62.0) + vec2(t * 0.04, 21.0));
-      float b = 0.66 * noise(p / vec2(3100.0, 700.0) + vec2(40.0 - t * 0.010, 3.0)) + 0.34 * noise(p / vec2(800.0, 130.0) + vec2(t * 0.022, 60.0)); return vec2(smoothstep(0.40, 0.74, a), smoothstep(0.50, 0.80, b));
-    }
-    // the columns of light of the former title picture: how much light, how far down
-    vec3 shaft(vec2 at, float t, float soft) {
-      float u = at.x / 1010.0, n = floor(u), y = (at.y - 10650.0) / 5900.0 + 0.07 * (hash(vec2(n + 3.0, 5.0)) - 0.5), low = smoothstep(0.36, 0.60, y), fray = (noise(vec2(at.x / 900.0, at.y / 24.0 + t * 0.10)) - 0.5) * 0.17 * low + (noise(vec2(n, at.y / 150.0 + t * 0.06)) - 0.5) * 0.10 * low;
-      float q = abs(fract(u + fray) - 0.5) * 2.0, w = 0.70 + 0.10 * smoothstep(-0.1, 0.3, y) - 0.62 * smoothstep(0.52, 1.02, y);
-      return vec3(smoothstep(w + soft + 0.10 * low, w - soft - 0.10 * low, q) * (1.0 - smoothstep(0.62, 1.0, y)), y, low);
-    }`;
+  // the colours of the points (draft): every point has one of six, by chance; how they lie, drift and glint does not change
   const DYES = {
-    cover: { a: "#4a5cff", b: "#ff5cb8", c: "#ffe0f1", kind: 1 }, shafts: { a: "#5a48ff", b: "#5a48ff", c: "#fff0f7", kind: 2 }, bio: { a: "#12e6d2", b: "#2a8cff", c: "#d8fffa", kind: 1 },
-    aurora: { a: "#35f09a", b: "#9a68ff", c: "#e6ffee", kind: 1 }, ultra: { a: "#2f62ff", b: "#25c4ff", c: "#eaf1ff", kind: 1 }, plain: { a: "#000000", b: "#000000", c: "#000000", kind: 0 },
+    cover: "ffd3e6 ff6fbe d94fc4 9a6bff 5566ff 35a8ff", bio: "c9fff4 4dffe0 1fd8d0 2fb4ff 4a7dff 7affb8", aurora: "d9ffd0 6dffa0 2ee6b0 35b8ff 8f7bff d978ff",
+    spectrum: "ff5f8f ffab52 f4ef6a 5cf29a 45b8ff a878ff", warm: "ffe9c4 ffc25e ff8a4d ff5f7e ff86c8 b98aff", plain: "",
   };
-  for (const k in DYES) for (const n of "abc") DYES[k][n] = hex(DYES[k][n]);
-  let dye = DYES[document.documentElement.dataset.tone] || DYES.plain;
+  const paint = () => { const k = DYES[document.documentElement.dataset.tone] || ""; return k && new Float32Array(k.split(" ").flatMap((h) => [0, 2, 4].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.35))); };
+  let dye = paint();
   // the first view, which is also the furthest away one can go: Mjältön whole; on a phone its southern half, with open sea below
   const START = { x: 27347, y: 13746, w: 10842, h: 5926 }, TALL = { x: 26215, y: 11720, w: 3620, h: 4750 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -71,27 +56,19 @@
   // bending current and glinting in its own time. They lie on the map and come closer with it: a layer of points is as wide
   // as uP screen pixels, and when it has spread too far the next, finer one has filled in between.
   const DOT = prog(`
-    attribute vec4 a; uniform vec2 uBox, uOff; uniform vec3 uFrom, uA, uB; uniform float uTime, uPx, uP, uBig, uShow, uKind; varying float vShade, vA, vS; varying vec3 vK;
-    ${FIELD}
+    attribute vec4 a; uniform vec2 uBox, uOff; uniform float uTime, uPx, uP, uBig, uShow; uniform vec3 uDye[6]; varying float vShade, vA; varying vec3 vDye;
     void main() {
       float ph = fract(a.w * 7.31 + uTime * (0.028 + 0.03 * a.z)), ang = 2.4 + 0.7 * sin(6.2832 * (4.0 * a.x + 3.0 * a.y)) + 0.4 * sin(uTime * 0.05 + 6.2832 * 6.0 * a.y);
       vec2 p = fract(a.xy - uOff) * uP - 30.0 + vec2(cos(ang), sin(ang)) * (ph - 0.5) * 26.0 * uBig;
       p.y -= (sin(a.x * 75.4 + uTime * 0.6) * 1.0 + sin(a.y * 50.3 - uTime * 0.45 + a.x * 18.8) * 1.2) * uBig;
-      gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); vS = uKind > 0.0 ? step(0.93, fract(a.w * 91.7)) : 0.0;      // some flash up, with a halo
-      vec2 g = uFrom.xy + p / uFrom.z; float lie = 1.0, any = fract(a.z * 17.3); vK = uA;
-      if (uKind > 1.5) {                                     // the columns of light of the former title picture, in points only
-        vec3 q = shaft(g, uTime, 0.06); float y = q.y + 0.05 * (any - 0.5); lie = 0.10 + 1.15 * q.x;
-        vK = mix(vec3(1.0, 0.80, 0.90), vec3(1.0, 0.33, 0.68), smoothstep(0.02, 0.28, y)); vK = mix(vK, vec3(0.62, 0.36, 0.95), smoothstep(0.30, 0.48, y)); vK = mix(vK, vec3(0.08, 0.62, 1.0), smoothstep(0.45, 0.54, y)); vK = mix(vK, uA, smoothstep(0.62, 0.72, y)); vK = mix(uA, vK, smoothstep(0.1, 0.5, q.x));
-      } else if (uKind > 0.5) { vec2 l = light(g, uTime); lie = 0.42 + 0.85 * max(l.x, l.y); vK = mix(uA, uB, smoothstep(0.35, 0.65, 0.12 + 0.75 * l.y + 0.35 * (any - 0.5))); }
-      gl_PointSize = mix(1.75 * uBig, 9.0, vS) * uPx;
-      vShade = a.z; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * step(0.04, fract(a.w + uTime * 0.013 * a.w)) * uShow * lie;
+      gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = 1.75 * uBig * uPx;
+      vShade = a.z; vDye = uDye[int(floor(fract(a.w * 53.7 + a.z * 11.3) * 5.999))]; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * step(0.04, fract(a.w + uTime * 0.013 * a.w)) * uShow;
     }`, `
-    uniform float uTime, uKind; uniform vec3 uCool, uIce, uC; varying float vShade, vA, vS; varying vec3 vK;
+    uniform float uTime, uDyed; uniform vec3 uCool, uIce; varying float vShade, vA; varying vec3 vDye;
     void main() {
-      vec2 c = gl_PointCoord - 0.5; float q = dot(c, c); if (q > 0.25) discard;
+      vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
       float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
-      if (vS > 0.5) { float f = pow(0.5 + 0.5 * sin(uTime * (0.6 + 1.1 * fract(vShade * 7.7)) + vShade * 97.0), 10.0); gl_FragColor = vec4((uC * smoothstep(0.020, 0.002, q) + vK * 0.75 * exp(-q * 30.0) * (1.0 - q * 4.0)) * f * vA, 1.0); return; }
-      if (uKind > 0.0) gl_FragColor = vec4((vK * (0.34 + 0.42 * vShade) + mix(vK, uC, 0.5) * glint * 0.6) * vA, 1.0);
+      if (uDyed > 0.0) gl_FragColor = vec4(vDye * (0.20 + 0.32 * vShade + glint * 0.55) * vA, 1.0);
       else gl_FragColor = vec4((uCool * (0.10 + 0.16 * vShade) + uIce * glint * 0.20) * vA, 1.0);
     }`);
   const LAND = prog(`attribute vec4 a; uniform vec4 uAt, uCut; varying vec2 v; void main() { vec2 q = a.xy * 0.5 + 0.5; v = uCut.xy + q * uCut.zw; vec2 p = uAt.xy + q * uAt.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`, `
@@ -133,7 +110,7 @@
     gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
     gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice); gl.uniform3fv(DOT.u.uA, dye.a); gl.uniform3fv(DOT.u.uB, dye.b); gl.uniform3fv(DOT.u.uC, dye.c); gl.uniform1f(DOT.u.uKind, dye.kind); gl.uniform3f(DOT.u.uFrom, x0, y0, s);
+    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice); gl.uniform1f(DOT.u.uDyed, dye ? 1 : 0); if (dye) gl.uniform3fv(gl.getUniformLocation(DOT.p, "uDye"), dye);
     const L = Math.max(w, h) + 60, o = Math.ceil(Math.log2(L / s / 1024)), t = Math.log2(1024 * 2 ** o * s / L);              // 0 ≤ t < 1: how far the finer layer has spread
     for (const [k, share, show] of [[o + 1, 1, 1 - t], [o, .25 * 4 ** t - .25 * (1 - t), 1]]) {
       const P = 1024 * 2 ** k, m = Math.floor(nDots * Math.min(1, share)); if (m < 1 || show < .01) continue; const f = (v) => ((v / P) % 1 + 1) % 1;
@@ -227,7 +204,7 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("tone", () => { dye = DYES[document.documentElement.dataset.tone] || dye; due = true; });
+  addEventListener("tone", () => { dye = paint(); due = true; });
   addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
