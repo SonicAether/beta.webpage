@@ -12,8 +12,8 @@
   const tone = { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.012, 0.020, 0.027], shoal: 0.055, cool: [0.46, 0.53, 0.66], ice: [0.663, 0.859, 0.910] };
   // the first view, which is also the furthest away one can go: Mjältön whole; on a phone its southern half, with open sea below
   const START = { x: 27347, y: 13746, w: 10842, h: 5926 }, TALL = { x: 26215, y: 11720, w: 3620, h: 4750 };
-  // two things to find: an islet by itself in the south, and a place in the open sea
-  const FLOCK = { x: 25607, y: 19125 }, LIGHT = { x: 30750, y: 21700 };
+  // something to find: an islet by itself in the south
+  const FLOCK = { x: 25607, y: 19125 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const cv = $("#map"), gl = cv.getContext("webgl", { alpha: false, antialias: false });
@@ -37,23 +37,11 @@
   };
   // the ground of the water: a little lighter along the shore (shore.png holds the distance to it, root-coded, 0 to 3200 m)
   const SEA = prog(`attribute vec4 a; varying vec2 v; void main() { v = a.xy * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(a.xy, 0.0, 1.0); }`, `
-    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal; uniform vec4 uRing; uniform float uTime, uCss, uLit;
-    float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
-    // hidden in the open sea: the former title picture, its columns of light lying on the water
-    vec3 columns(vec2 at) {
-      float u = (at.x - ${LIGHT.x}.0) / 560.0 + 0.5, n = floor(u), y = (at.y - ${LIGHT.y}.0) / 3300.0 + 0.5 + 0.06 * (hash(vec2(n + 9.0, 5.0)) - 0.5), low = smoothstep(0.36, 0.60, y);
-      float fray = (noise(vec2(at.x / 500.0, at.y / 17.0 + uTime * 0.12)) - 0.5) * 0.20 * low + (noise(vec2(n + 7.0, at.y / 90.0 + uTime * 0.07)) - 0.5) * 0.10 * low, q = abs(fract(u + fray) - 0.5) * 2.0, w = 0.70 + 0.10 * smoothstep(-0.1, 0.3, y) - 0.62 * smoothstep(0.52, 1.02, y), soft = 0.05 + 0.10 * low;
-      vec3 k = mix(vec3(0.97, 0.83, 0.90), vec3(0.88, 0.40, 0.70), smoothstep(0.06, 0.32, y)); k = mix(k, vec3(0.46, 0.36, 0.76), smoothstep(0.32, 0.50, y)); k = mix(k, vec3(0.12, 0.56, 0.97), smoothstep(0.47, 0.56, y) * (1.0 - smoothstep(0.59, 0.66, y))); k = mix(k, vec3(0.20, 0.16, 0.68), smoothstep(0.61, 0.72, y));
-      float wide = 1.0 - smoothstep(2.35, 3.05, abs(n)), rip = 1.0 + 0.5 * (noise(at / vec2(300.0, 40.0) + vec2(-uTime * 0.05, uTime * 0.10)) - 0.5);
-      vec2 o = (at - vec2(${LIGHT.x}.0, ${LIGHT.y}.0)) / vec2(1250.0, 1150.0);
-      return k * smoothstep(w + soft, w - soft, q) * wide * rip * 0.86 * smoothstep(0.0, 0.24, y) * (1.0 - smoothstep(0.66, 1.0, y)) + vec3(0.085, 0.03, 0.18) * exp(-dot(o, o));
-    }
+    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal; uniform vec4 uRing; uniform float uTime, uCss;
     void main() {
       vec2 at = uView.xy + v * uView.zw; float e = texture2D(uShore, at / vec2(${W}.0, ${H}.0)).r;
       vec3 c = uSea + uShoal * exp(-e * e * 3200.0 / 44.0);
-      if (uLit > 0.004) c += uLit * columns(at);
-      if (uRing.z > 0.001) {                                 // where something sounds (Aether Radio, the sheep): rings on the water, going out from its island
+      if (uRing.z > 0.001) {                                 // Aether Radio: rings on the water, going out from its island
         float d = distance(at, uRing.xy) * uCss, k = fract(d / 58.0 - uTime * 0.16);
         c += uRing.z * smoothstep(0.045, 0.0, abs(k - 0.5) * 1.0) * smoothstep(420.0, 30.0, d) * 0.16;
       }
@@ -106,14 +94,14 @@
   const coarse = (k, x, y) => k === 0 && (x < FINE[0] || x >= FINE[1] || y < FINE[2] || y >= FINE[3]);        // no finest tile here: the next one is used
   let shore = null;
 
-  const ring = { x: 0, y: 0, z: 0, to: 0 }, lit = { z: 0, to: 0, since: 0 }; let time = 40, last = 0;
+  const ring = { x: 0, y: 0, z: 0, to: 0 }; let time = 40, last = 0;
   function draw(now) {
     time += Math.min(now - last, 100) / 1000; last = now; const s = view.s, x0 = view.x - w / 2 / s, y0 = view.y - h / 2 / s;
-    ring.z += (ring.to - ring.z) * 0.04; lit.z += (lit.to - lit.z) * (lit.to ? 0.022 : 0.06);
+    ring.z += (ring.to - ring.z) * 0.04;
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
-    gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.uniform1f(SEA.u.uLit, lit.z); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
     gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice);
@@ -152,10 +140,9 @@
 
   /* ── found: sheep, on the islet in the south. Its sign has no name and shows only from close by; the nearer, the louder ── */
   const flock = $("#flock"), radio = $("#radio"); let sheep = null;
-  const from = (x, y) => { ring.x = x; ring.y = y; ring.to = 1; };
   const graze = (yes) => {
     if (yes && !sheep) { sheep = new Audio("assets/audio/sheep-petershoern.mp3"); sheep.loop = true; } if (!sheep) return;
-    if (yes) { if (radio.firstElementChild.getAttribute("aria-pressed") === "true") radio.firstElementChild.click(); sheep.volume = 0; sheep.play().catch(() => graze(false)); from(FLOCK.x, FLOCK.y); } else { ring.to = 0; }
+    if (yes) { if (radio.firstElementChild.getAttribute("aria-pressed") === "true") radio.firstElementChild.click(); sheep.volume = 0; sheep.play().catch(() => graze(false)); }
     flock.setAttribute("aria-pressed", String(yes)); flock.setAttribute("aria-label", yes ? "Stop listening" : "Listen");
   };
   flock.addEventListener("click", () => graze(flock.getAttribute("aria-pressed") !== "true"));
@@ -163,11 +150,6 @@
     if (!sheep || sheep.paused) return; const on = flock.getAttribute("aria-pressed") === "true", d = Math.hypot((view.x - FLOCK.x) / w, (view.y - FLOCK.y) / h) * view.s;
     const to = on ? Math.max(0, Math.min(1, 1.5 - d * 1.5)) * Math.min(1, .35 + .65 * view.s / .6) : 0; sheep.volume = Math.max(0, Math.min(1, sheep.volume + (to - sheep.volume) * (1 - Math.exp(-dt / 500))));
     if (sheep.volume < .004 && (!on || d > 1.1)) { sheep.pause(); if (on) graze(false); }
-  }
-  /* ── found: the light in the open sea. It comes up when the map has been at rest there for a moment ── */
-  function dawn(now) {
-    const here = Math.abs(view.x - LIGHT.x) < w / 2 / view.s + 300 && Math.abs(view.y - LIGHT.y) < h / 2 / view.s + 300, at = view.x + view.y * 7 + view.s * 1e5;
-    if (at !== lit.at) { lit.at = at; lit.since = now; } if (!here) lit.to = 0; else if (now - lit.since > 900) lit.to = 1; if (calm && Math.abs(lit.to - lit.z) > .01) due = true;
   }
   function names(x0, y0, s) {
     const again = s !== drawn; drawn = s;
@@ -179,6 +161,7 @@
         const l = p.el.dataset.below === undefined ? p.line : p.line.map((e, i) => { const a = p.line[Math.max(0, i - 1)], b = p.line[Math.min(p.line.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) * s / 12; return [e[0] - (b[1] - a[1]) / n, e[1] + (b[0] - a[0]) / n]; }), q = (i) => l[Math.max(0, Math.min(l.length - 1, i))];
         p.path.setAttribute("d", "M" + f(l[0]) + l.slice(1).map((e, i) => { const a = q(i - 1), b = q(i), c = q(i + 2); return "C" + f([b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6]) + " " + f([e[0] - (c[0] - b[0]) / 6, e[1] - (c[1] - b[1]) / 6]) + " " + f(e); }).join(""));
       }
+      if (p.el === radio) { ring.x = p.site[0]; ring.y = p.site[1]; }
     }
     flock.style.transform = `translate(${((FLOCK.x - x0) * s).toFixed(1)}px, ${((FLOCK.y - y0) * s).toFixed(1)}px)`; flock.classList.toggle("near", s > least() * 1.7);
   }
@@ -228,8 +211,8 @@
     requestAnimationFrame(run); size(); const dt = Math.min(50, now - (run.t || now)); run.t = now;
     if (speed) { const f = Math.exp(-dt / 260); shift(speed[0] * dt, speed[1] * dt); speed[0] *= f; speed[1] *= f; if (Math.hypot(...speed) < .01) speed = null; }
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
-    hear(dt); dawn(now); if (due || (!calm && now - last > 32)) draw(now);
+    hear(dt); if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("radio", (e) => { if (e.detail) { if (flock.getAttribute("aria-pressed") === "true") graze(false); from(...radio.dataset.site.split(",").map(Number)); } else if (flock.getAttribute("aria-pressed") !== "true") ring.to = 0; });
+  addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; if (e.detail) graze(false); });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
