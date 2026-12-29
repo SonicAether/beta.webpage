@@ -1,14 +1,21 @@
 /* The start page: a stretch of the High Coast (Höga Kusten, Sweden) around the island of Mjältön, to be shifted and brought closer.
    The land is drawn beforehand from the height model of Lantmäteriet (1 m, CC0; tools/start_map.py) as tiles in six steps,
    assets/start/<step>/<x>-<y>.webp: grey = light on the relief, alpha = land. Step 0 has one metre to the pixel, each further
-   step twice as much. The colours are put on here, so they can be changed without drawing the land again.
+   step twice as much. The shading is that of the Swedish map service (light from the north-west at 45 degrees, heights doubled),
+   on its own grid (SWEREF 99 TM). The tones are put on here, so they can be changed without drawing the land again.
    The water moves as on Sound For Film (assets/film-water.js). */
 (() => {
   const root = document.currentScript.dataset, BASE = root.tiles, V = root.v ? "?v=" + root.v : "";
   const $ = (s) => document.querySelector(s), body = document.body;
-  const W = 32768, H = 24576, T = 1024, STEPS = 6, U = 16.384;      // the map in pixels of step 0; places are given in units of 16.384 of them
-  const COL = { sea: [0.560, 0.640, 0.684], shoal: [0.745, 0.803, 0.827], dark: [0.150, 0.165, 0.180], mid: [0.800, 0.812, 0.818], light: [0.985, 0.985, 0.980], glint: [0.96, 0.985, 0.995], deep: [0.25, 0.34, 0.40] };
-  const START = { wide: { x: 1045, y: 742, across: 1060 }, tall: { x: 1082, y: 760, across: 0 } };
+  const W = 32768, H = 24576, T = 1024, STEPS = 6, U = 1;           // the map in metres, which are the pixels of step 0
+  // the light of the relief t becomes land * t ^ depth; flat ground has t = 0.708
+  const TONES = {
+    scan: { land: [0.90, 0.91, 0.92], depth: 2.5, sea: [0.372, 0.378, 0.384], shoal: 0.0, glint: [0.86, 0.89, 0.90], deep: [0.14, 0.15, 0.16] },
+    night: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.050, 0.078, 0.096], shoal: 0.10, glint: [0.62, 0.80, 0.86], deep: [0.0, 0.0, 0.0] },
+    fjord: { land: [0.88, 0.89, 0.89], depth: 2.4, sea: [0.110, 0.196, 0.226], shoal: 0.10, glint: [0.72, 0.88, 0.90], deep: [0.03, 0.06, 0.07] },
+  };
+  let tone = TONES[root.tone] || TONES.night;
+  const START = { x: 17727.6, y: 11092.6, w: 13229.6, h: 7441.7 };   // the first view: this stretch whole, as large as the window allows
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const cv = $("#map"), gl = cv.getContext("webgl", { alpha: false, antialias: false });
@@ -21,7 +28,7 @@
     view.s = Math.min(most(), Math.max(least(), view.s)); const a = w / 2 / view.s, b = h / 2 / view.s;
     view.x = Math.min(W - a, Math.max(a, view.x)); view.y = Math.min(H - b, Math.max(b, view.y));
   }
-  function begin() { const p = tall ? START.tall : START.wide; view.x = p.x * U; view.y = p.y * U; view.s = p.across ? Math.max(w / (p.across * U), h / (700 * U)) : 0; hold(); }
+  function begin() { view.x = START.x; view.y = START.y; view.s = Math.min(w / START.w, h / START.h); hold(); }
 
   /* ── drawing ── */
   const prog = (vs, fs) => {
@@ -29,13 +36,13 @@
     gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const q = gl.getActiveUniform(p, i).name; u[q] = gl.getUniformLocation(p, q); } return { p, u };
   };
   const SEA = prog(`attribute vec4 a; varying vec2 v; void main() { v = a.xy * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(a.xy, 0.0, 1.0); }`, `
-    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea, uShoal; uniform vec4 uRing; uniform float uTime, uCss;
+    varying vec2 v; uniform vec4 uView; uniform sampler2D uShore; uniform vec3 uSea; uniform float uShoal; uniform vec4 uRing; uniform float uTime, uCss;
     void main() {
       vec2 at = uView.xy + v * uView.zw; float near = texture2D(uShore, at / vec2(${W}.0, ${H}.0)).r;
-      vec3 c = mix(uSea, uShoal, near * near);
+      vec3 c = uSea + uShoal * near * near;
       if (uRing.z > 0.001) {                                 // Aether Radio: rings on the water, going out from its island
         float d = distance(at, uRing.xy) * uCss, k = fract(d / 58.0 - uTime * 0.16);
-        c += uRing.z * smoothstep(0.045, 0.0, abs(k - 0.5) * 1.0) * smoothstep(420.0, 30.0, d) * 0.22;
+        c += uRing.z * smoothstep(0.045, 0.0, abs(k - 0.5) * 1.0) * smoothstep(420.0, 30.0, d) * 0.16;
       }
       gl_FragColor = vec4(c, 1.0);
     }`);
@@ -53,14 +60,13 @@
     void main() {
       vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
       float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0), crest = smoothstep(-0.25, 0.9, vLift);
-      float d = (0.02 + 0.09 * vShade) * (1.0 - 0.6 * crest), l = glint * (0.10 + 0.55 * crest), al = min(1.0, d + l) * vA;
+      float d = (0.03 + 0.14 * vShade) * (1.0 - 0.6 * crest), l = glint * (0.08 + 0.42 * crest), al = min(1.0, d + l) * vA;
       gl_FragColor = vec4((uDeep * d + uGlint * l) / max(d + l, 0.001), al);
     }`);
   const LAND = prog(`attribute vec4 a; uniform vec4 uAt, uCut; varying vec2 v; void main() { vec2 q = a.xy * 0.5 + 0.5; v = uCut.xy + q * uCut.zw; vec2 p = uAt.xy + q * uAt.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`, `
-    varying vec2 v; uniform sampler2D uTile; uniform vec3 uDark, uMid, uLight; uniform float uA;
+    varying vec2 v; uniform sampler2D uTile; uniform vec3 uLand; uniform float uA, uDepth;
     void main() {
-      vec4 t = texture2D(uTile, v); float s = t.r, f = 0.669;
-      vec3 c = s < f ? mix(uDark, uMid, pow(s / f, 0.85)) : mix(uMid, uLight, (s - f) / (1.0 - f)); gl_FragColor = vec4(c, t.a * uA);
+      vec4 t = texture2D(uTile, v); gl_FragColor = vec4(uLand * pow(t.r, uDepth), t.a * uA);
     }`);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 0, 1, -1, 0, 0, -1, 1, 0, 0, 1, 1, 0, 0]), gl.STATIC_DRAW);
   const dots = gl.createBuffer(); let nDots = 0; gl.enableVertexAttribArray(0);
@@ -71,7 +77,7 @@
   };
 
   /* ── the tiles: fetched when they come into view; until then the coarser one stands in ── */
-  const HAVE = window.START_TILES.map((l) => new Set(l.split(" "))), tiles = new Map(), KEEP = Math.min(innerWidth, innerHeight) < 600 ? 40 : 90;
+  const HAVE = window.START_TILES.map((l) => new Set(l.split(" "))), FINE = window.START_FINE, tiles = new Map(), KEEP = Math.min(innerWidth, innerHeight) < 600 ? 40 : 90;
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = no; i.src = src; });
   let waiting = 0, due = true;
   function tile(k, x, y) {
@@ -83,6 +89,7 @@
     return t;
   }
   function tidy() { for (const [id, t] of tiles) { if (tiles.size <= KEEP) break; if (id[0] === "5" || (!t.tex && !t.dead)) continue; if (t.tex) gl.deleteTexture(t.tex); tiles.delete(id); } }
+  const coarse = (k, x, y) => k === 0 && (x < FINE[0] || x >= FINE[1] || y < FINE[2] || y >= FINE[3]);        // no finest tile here: the next one is used
   let shore = null;
 
   const ring = { x: 0, y: 0, z: 0, to: 0 }; let time = 40, last = 0, off = [0, 0];
@@ -91,23 +98,23 @@
     ring.z += (ring.to - ring.z) * 0.04;
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, COL.sea); gl.uniform3fv(SEA.u.uShoal, COL.shoal);
+    gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
     gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
     gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform2f(DOT.u.uOff, off[0], off[1]); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uGlint, COL.glint); gl.uniform3fv(DOT.u.uDeep, COL.deep); gl.drawArrays(gl.POINTS, 0, nDots);
+    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform2f(DOT.u.uOff, off[0], off[1]); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uGlint, tone.glint); gl.uniform3fv(DOT.u.uDeep, tone.deep); gl.drawArrays(gl.POINTS, 0, nDots);
     gl.useProgram(LAND.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.uniform3fv(LAND.u.uDark, COL.dark); gl.uniform3fv(LAND.u.uMid, COL.mid); gl.uniform3fv(LAND.u.uLight, COL.light);
+    gl.uniform3fv(LAND.u.uLand, tone.land); gl.uniform1f(LAND.u.uDepth, tone.depth);
     const k = Math.min(STEPS - 1, Math.max(0, Math.floor(-Math.log2(s * r) + .35))), size = T * 2 ** k; let fading = false;
     const put = (t, k2, x, y, a) => {                         // tile t of step k2, as far as it covers place x, y of step k
       const d = 2 ** (k2 - k), c = 1 / d; gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform4f(LAND.u.uCut, (x / d) % 1, (y / d) % 1, c, c);
       gl.uniform4f(LAND.u.uAt, (x * size - x0) * s / w, (y * size - y0) * s / h, size * s / w, size * s / h); gl.uniform1f(LAND.u.uA, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     const X = [Math.max(0, Math.floor(x0 / size)), Math.floor((x0 + w / s - .01) / size)], Y = [Math.max(0, Math.floor(y0 / size)), Math.floor((y0 + h / s - .01) / size)], want = [];
-    for (let y = Y[0]; y <= Y[1]; y++) for (let x = X[0]; x <= X[1]; x++) if (HAVE[k].has(x + "-" + y)) want.push([x, y, Math.hypot(x + .5 - view.x / size, y + .5 - view.y / size)]);
+    for (let y = Y[0]; y <= Y[1]; y++) for (let x = X[0]; x <= X[1]; x++) if (coarse(k, x, y) ? HAVE[1].has((x >> 1) + "-" + (y >> 1)) : HAVE[k].has(x + "-" + y)) want.push([x, y, Math.hypot(x + .5 - view.x / size, y + .5 - view.y / size)]);
     want.sort((a, b) => a[2] - b[2]);
     for (const [x, y] of want) {
-      const t = tile(k, x, y), a = t && t.tex ? Math.min(1, (now - t.born) / 260) : 0;
+      const c = coarse(k, x, y), t = c ? (tile(1, x >> 1, y >> 1), null) : tile(k, x, y), a = t && t.tex ? Math.min(1, (now - t.born) / 260) : 0;
       if (a < 1) { for (let j = k + 1; j < STEPS; j++) { const o = tiles.get(j + "/" + (x >> (j - k)) + "-" + (y >> (j - k))); if (o && o.tex) { put(o, j, x, y, 1); break; } } if (a) fading = true; }
       if (a) put(t, k, x, y, a);
     }
@@ -171,6 +178,7 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     if (due || (!calm && now - last > 32)) draw(now);
   }
+  addEventListener("tone", (e) => { tone = TONES[e.detail] || tone; due = true; });
   addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
