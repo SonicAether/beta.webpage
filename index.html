@@ -81,28 +81,30 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <footer id="low"><div><button type="button" id="further" aria-label="Further away">−</button><button type="button" id="closer" aria-label="Closer">+</button></div><span>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></span></footer>
 
 <script src="assets/start/tiles.js?v=202612292200"></script>
-<script src="assets/start-map.js?v=202612292240" data-tiles="assets/start/"></script>
+<script src="assets/start-map.js?v=202612292245" data-tiles="assets/start/"></script>
 <script>
 /* Aether Radio: four stations, each a drone from the music of Aron Stadler. Rounds of five minutes (or data-round seconds),
    each begun over the long fade at the end of the last one */
 (() => {
   let on = null;
   const rounds = (src, long = 300) => {
-    const two = [new Audio(src), new Audio(src)]; let now = 0, level = 0, to = 0, timer = 0;
+    const two = [new Audio(src), new Audio(src)]; loud = two.map(loudness); let now = 0, level = 0, to = 0, timer = 0;
     const next = (e) => { if (to && e.target === two[now]) { now = 1 - now; two[now].currentTime = 0; two[now].play().catch(() => {}); } };
     for (const a of two) { a.addEventListener("timeupdate", (e) => { if (a.currentTime >= long) next(e); }); a.addEventListener("ended", next); }
-    const fade = () => { level += Math.max(-.02, Math.min(.05, to - level)); for (const a of two) a.volume = level; if (Math.abs(to - level) < .001) { clearInterval(timer); if (!to) for (const a of two) a.pause(); } };
-    const go = (v) => { to = v; clearInterval(timer); timer = setInterval(fade, 50); };
+    const go = (v, ms) => {                                  // squared, so that the end of a fade is as gentle as its beginning
+      const from = level, t0 = performance.now(); to = v; clearInterval(timer);
+      timer = setInterval(() => { const t = Math.min(1, (performance.now() - t0) / ms); level = from + (to - from) * t; for (const l of loud) l(level * level); if (t === 1) { clearInterval(timer); if (!to) for (const a of two) a.pause(); } }, 40);
+    };
     return {
-      start() { two[1].muted = true; two[1].play().then(() => { two[1].pause(); two[1].currentTime = 0; two[1].muted = false; }, () => {}); two[0].volume = 0; two[0].play().catch(() => {}); go(1); },          // the second is started once now, so that a phone lets it play later
-      stop() { go(0); },
+      start() { two[1].muted = true; two[1].play().then(() => { two[1].pause(); two[1].currentTime = 0; two[1].muted = false; }, () => {}); loud[0](0); two[0].play().catch(() => {}); go(1, 1500); },          // the second is started once now, so that a phone lets it play later
+      stop(ms) { go(0, ms); },
     };
   };
   for (const place of document.querySelectorAll(".radio")) {
     const b = place.querySelector("button"), name = place.querySelector("span").textContent, say = (yes) => { b.setAttribute("aria-pressed", String(yes)); b.setAttribute("aria-label", name + (yes ? ", end transmission" : ", start transmission")); };
     say(false);
     b.addEventListener("click", () => {
-      const mine = on && on.b === b; if (on) { on.tx.stop(); on.say(false); on = null; }
+      const mine = on && on.b === b; if (on) { on.tx.stop(mine ? 8000 : 5000); on.say(false); on = null; }
       if (!mine) { on = { b, say, tx: rounds(place.dataset.src, +place.dataset.round || undefined) }; on.tx.start(); say(true); }
       dispatchEvent(new CustomEvent("radio", { detail: on ? place : null }));
     });

@@ -4,6 +4,14 @@
    step twice as much. The shading is that of the Swedish map service (light from the north-west at 45 degrees, heights doubled),
    on its own grid (SWEREF 99 TM). The tones are put on here, so they can be changed without drawing the land again.
    The water is that of the Field Recordings map, comes closer with the land, and is moved by a radio station that plays. */
+// Sets how loud an audio element plays, 0 to 1. An iPhone leaves the volume of a page's audio alone; there it goes through a gain.
+function loudness(a) {
+  a.volume = .5; const own = a.volume === .5; if (own) { a.volume = 0; return (v) => { a.volume = v; }; }
+  try {
+    const c = loudness.ctx ??= new (window.AudioContext || window.webkitAudioContext)(), g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g).connect(c.destination); c.resume();
+    return (v) => { if (c.state !== "running") c.resume(); g.gain.setTargetAtTime(v, c.currentTime, .03); };
+  } catch { return () => {}; }
+}
 (() => {
   const root = document.currentScript.dataset, BASE = root.tiles, V = root.v ? "?v=" + root.v : "";
   const $ = (s) => document.querySelector(s), body = document.body;
@@ -144,17 +152,17 @@
   let drawn = 0;
 
   /* ── found: sheep, on the islet in the south. Its sign has no name and shows only from close by; the nearer, the louder ── */
-  const flock = $("#flock"); let sheep = null;
+  const flock = $("#flock"); let sheep = null, near = 0, bleat = null;
   const graze = (yes) => {
-    if (yes && !sheep) { sheep = new Audio("assets/audio/sheep-petershoern.mp3"); sheep.loop = true; } if (!sheep) return;
-    if (yes) { const on = $(".radio [aria-pressed=true]"); if (on) on.click(); sheep.volume = 0; sheep.play().catch(() => graze(false)); }
+    if (yes && !sheep) { sheep = new Audio("assets/audio/sheep-petershoern.mp3"); sheep.loop = true; bleat = loudness(sheep); } if (!sheep) return;
+    if (yes) { const on = $(".radio [aria-pressed=true]"); if (on) on.click(); bleat(near = 0); sheep.play().catch(() => graze(false)); }
     flock.setAttribute("aria-pressed", String(yes)); flock.setAttribute("aria-label", yes ? "Stop listening" : "Listen");
   };
   flock.addEventListener("click", () => graze(flock.getAttribute("aria-pressed") !== "true"));
   function hear(dt) {
     if (!sheep || sheep.paused) return; const on = flock.getAttribute("aria-pressed") === "true", d = Math.hypot((view.x - FLOCK.x) / w, (view.y - FLOCK.y) / h) * view.s;
-    const to = on ? Math.max(0, Math.min(1, 1.5 - d * 1.5)) * Math.min(1, .35 + .65 * view.s / .6) : 0; sheep.volume = Math.max(0, Math.min(1, sheep.volume + (to - sheep.volume) * (1 - Math.exp(-dt / 500))));
-    if (sheep.volume < .004 && (!on || d > 1.1)) { sheep.pause(); if (on) graze(false); }
+    const to = on ? Math.max(0, Math.min(1, 1.5 - d * 1.5)) * Math.min(1, .35 + .65 * view.s / .6) : 0; bleat(near = Math.max(0, Math.min(1, near + (to - near) * (1 - Math.exp(-dt / (on ? 500 : 1500))))));
+    if (near < .004 && (!on || d > 1.1)) { sheep.pause(); if (on) graze(false); }
   }
   function names(x0, y0, s) {
     const again = s !== drawn; drawn = s;
