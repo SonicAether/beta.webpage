@@ -145,3 +145,17 @@ cv2.imwrite(T+'land.webp',s,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(T+'land-
 h=cv2.resize(z,(1024,1024),interpolation=cv2.INTER_AREA); H=np.clip(h/112.5*65535,0,65535).astype(np.uint32); w=(cv2.resize(W.astype(np.uint8)*255,(1024,1024),interpolation=cv2.INTER_AREA)>127)
 cv2.imwrite(T+'land-h.png',np.dstack([w*255,H&255,H>>8]).astype(np.uint8))   # R high, G low, B water
 for f in ('land.webp','land-s.webp','land-h.png'): print(f,os.path.getsize(T+f))
+
+# ── the open sea to the south: the island cut by the lower right corner is taken out, and towards the lower edge the sea
+#    level rises, so that the land ends in coasts that follow its own contours ──
+from scipy import ndimage as nd
+S=cv2.imread(T+'land.webp',0).astype(np.float32); hp=cv2.imread(T+'land-h.png'); wa=hp[...,0]>127; h=(hp[...,2].astype(np.float32)*256+hp[...,1])/65535*68; N=S.shape[0]
+l,_=nd.label(~wa); cut=np.isin(l,[i for i in np.unique(l[-6:,600:]) if i]); rng=np.random.default_rng(4)
+noise=sum(cv2.resize(rng.normal(size=(k,k)).astype(np.float32),(1024,1024),interpolation=cv2.INTER_CUBIC)*a for k,a in ((9,1.5),(27,1.1),(80,.6),(220,.25)))
+v=np.linspace(0,1,1024,dtype=np.float32)[:,None]; level=np.clip((v-.875+.012*noise)/.085,0,1.4)**1.5*8; keep=(~wa)&~cut&(h>level)
+l,n=nd.label(keep); big=nd.sum(keep,l,range(n+1))>14; old,_=nd.label(~wa); keep&=big[l]|(level<=0)
+near=cv2.resize(keep.astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC); lost=cv2.resize(((~wa)&~keep).astype(np.uint8),(N,N),interpolation=cv2.INTER_NEAREST)>0
+near=np.where(cv2.dilate(lost.astype(np.uint8),np.ones((9,9)))>0,np.clip((near-.35)/.3,0,1),1); S*=near
+h=np.where(keep,np.maximum(0,h-np.maximum(level,0)*.8),np.where(wa,h,0)); H=np.clip(h/68*65535,0,65535).astype(np.uint32)
+cv2.imwrite(T+'land.webp',S.round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(T+'land-s.webp',cv2.resize(S,(1792,1792),interpolation=cv2.INTER_AREA).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,84])
+cv2.imwrite(T+'land-h.png',np.dstack([(~keep)*255,H&255,H>>8]).astype(np.uint8))

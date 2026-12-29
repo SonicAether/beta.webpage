@@ -1,6 +1,6 @@
 /* Aron Stadler: a map, and the names on it. The serif is for the artist and the tracks, the mono face for all else. */
 :root {
-  --void: #08070c; --ink: #f1edf2; --dim: #a49dad; --accent: #e88fc6;
+  --void: #070a0d; --ink: #f1edf2; --dim: #a49dad; --accent: #e88fc6;
   --f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --f-text: "Newsreader", "Iowan Old Style", Georgia, serif;
   --l: max(22px, env(safe-area-inset-left, 0px)); --r: max(22px, env(safe-area-inset-right, 0px));
@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ready #land, .ready #names { opacity: 1; }
 .shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8,7,12,.86) 0, rgba(8,7,12,.6) 90px, rgba(8,7,12,0) 240px), linear-gradient(0deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.6) 50px, rgba(8,7,12,0) 150px); }
 
-footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 230px; background: linear-gradient(0deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.72) 70px, rgba(8,7,12,0)); opacity: 0; transition: opacity .9s; }
+footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(0deg, rgba(8,7,12,.8) 0, rgba(8,7,12,.5) 80px, rgba(8,7,12,0)); opacity: 0; transition: opacity .9s; }
 .chosen footer::before { opacity: 1; }
 
 #names { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
@@ -45,20 +45,22 @@ h1 { position: fixed; left: calc(var(--l) - 2px); top: calc(58px + env(safe-area
 
 /* the legend */
 footer { font-stretch: 87.5%; }
-footer { position: fixed; left: var(--l); right: var(--r); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px 40px; pointer-events: none; }
+footer { position: fixed; left: var(--l); right: var(--r); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 12px 32px; pointer-events: none; }
 footer a, footer button, footer input { pointer-events: auto; }
-#line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .06em; color: var(--dim); }
+#line { grid-area: 1 / 2; padding-bottom: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .06em; color: var(--dim); }
 #line b { font-family: var(--f-text); letter-spacing: 0; font-weight: 300; font-style: italic; font-size: 24px; color: var(--ink); }
 #line a, #line button { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
 #line a:hover, #line button:hover { color: var(--accent); }
-#line img { --c: clamp(110px, 100vh - 300px, 240px); flex: 0 0 var(--c); display: block; width: var(--c); height: var(--c); margin: 0 calc(100% - var(--c)) 8px 0; animation: cover .9s ease; }   /* as large as the title above it leaves room for */
-@keyframes cover { from { opacity: 0; } }
-.album footer::before { height: 420px; }
 #line .t { font-variant-numeric: tabular-nums; }
+#albums { grid-area: 1 / 1; } .rest { grid-area: 1 / 3; }
 #albums, .rest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .06em; color: var(--dim); }
-#albums button { padding: 6px 0; color: var(--ink); letter-spacing: inherit; }
-#albums button:hover, #albums button[aria-pressed="true"] { color: var(--accent); }
-#albums small { margin-left: 8px; font-size: inherit; color: var(--dim); }
+#albums { flex-wrap: nowrap; gap: 6px; }
+#albums button { width: 146px; padding: 0 0 6px; color: var(--ink); letter-spacing: 0; line-height: 1.5; text-align: left; transition: opacity .6s; }
+#albums img { display: block; width: clamp(84px, 14.3vh, 128px); outline: 1px solid rgba(241, 237, 242, .09); height: auto; margin-bottom: 9px; background: #000; }
+#albums span { white-space: nowrap; }
+#albums small { display: block; font-size: inherit; color: var(--dim); }
+#albums button:hover span, #albums button[aria-pressed="true"] span { color: var(--accent); }
+.album #albums button[aria-pressed="false"]:not(:hover) { opacity: .45; }
 .rest { justify-content: flex-end; }
 .rest a, summary { padding: 6px 0; text-decoration: none; cursor: pointer; pointer-events: auto; }
 .rest a:hover, summary:hover, details[open] summary { color: var(--ink); }
@@ -74,17 +76,15 @@ summary { display: block; list-style: none; } summary::-webkit-details-marker { 
 
 @media (max-width: 760px) {
   h1, #albums, .rest, .shade { transition: opacity .5s ease; }
-  .roam h1, .roam .rest, .roam:not(.chosen) #albums { opacity: 0; } .roam .rest *, .roam:not(.chosen) #albums * { pointer-events: none; } .roam .shade { opacity: .45; }
-  .roam.album #line img { opacity: 0; transition: opacity .5s; }
-  footer { grid-template-columns: 1fr; gap: 0; }
+  .roam h1, .roam .rest, .roam #albums { opacity: 0; } .roam .rest *, .roam #albums * { pointer-events: none; } .roam .shade { opacity: .45; }
+  footer { grid-template-columns: 1fr; gap: 0; } #line, #albums, .rest { grid-area: auto; }
   nav ul { gap: 4px 12px; max-width: 58vw; }
   h1 { top: 118px; font-size: 40px; }
   .shade { background: linear-gradient(180deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.72) 110px, rgba(8,7,12,0) 220px), linear-gradient(0deg, rgba(8,7,12,.94) 0, rgba(8,7,12,.7) 70px, rgba(8,7,12,0) 170px); }
-  #line { margin-bottom: 10px; } #line img { --c: clamp(120px, 26vh, 220px); }
-  .chosen:not(.album) #albums, .chosen .rest { display: none; }
-  footer::before { height: 150px; }
-  footer { font-stretch: 80%; } #line { font-size: 10.5px; letter-spacing: 0; } #albums { gap: 0 20px; font-size: 10.5px; letter-spacing: 0; } #albums button { padding: 11px 0; }
-  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary { padding: 11px 0; } .more { left: -8px; right: auto; bottom: calc(100% + 76px); } .more p { line-height: 34px; } .more a { padding: 0; }
+  #line { margin-bottom: 8px; }
+  footer::before { height: 330px; }
+  footer { font-stretch: 80%; } #line { font-size: 10.5px; letter-spacing: 0; } #albums { gap: 10px; font-size: 10.5px; letter-spacing: 0; } #albums button { width: 132px; padding: 0 0 4px; } #albums img { width: 88px; margin-bottom: 7px; }
+  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary { padding: 11px 0; } .more { background: rgba(8, 7, 12, .98); left: -8px; right: auto; bottom: calc(100% + 6px); } .more p { line-height: 34px; } .more a { padding: 0; }
   #line a, #line button { padding: 6px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,6 +1,7 @@
 /* Aron Stadler: a land joined from real laser scans (tools/land.py), and on it the names of the tracks, small, as on a map.
-   Water gives a laser nothing back: it is dark, with a few glints drifting on it. Only they move by themselves; the land is
-   drawn once and again when it is moved: drag to shift, scroll to come closer, right button (or two fingers) to turn. */
+   The water is that of the detail maps in the Field Recordings (assets/shrines.js): sparse, cool returns drifting on a slow
+   current. Only they move by themselves; the land is drawn once and again when it is moved: drag to shift, scroll to come
+   closer, right button (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ALBUMS, TRACKS } from "./land-data.js?v=202612291355";
@@ -8,15 +9,16 @@ import { ALBUMS, TRACKS } from "./land-data.js?v=202612291355";
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href;
 const WORLD = 900, RELIEF = 68;                              // the highest ground; about 1.2 times as steep as in the scans
+const SOUTH = 960;                                           // the open sea goes on beyond the land, down to here
 const small = Math.min(innerWidth, innerHeight) < 600;
 
 /* ── the land, seen as on a relief map: from the south, without perspective ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x08070c);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(new THREE.Color().setRGB(.0275, .0392, .0510, THREE.LinearSRGBColorSpace), 1);   // the sea, as the shaders write it
 $("#land").appendChild(renderer.domElement);
 const ground = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
 const controls = new OrbitControls(camera, renderer.domElement);
-Object.assign(controls, { enableDamping: true, dampingFactor: .09, screenSpacePanning: false, zoomToCursor: true, minZoom: 1, maxZoom: 4, zoomSpeed: .7, rotateSpeed: .35, minPolarAngle: .35, maxPolarAngle: 1.05,
+Object.assign(controls, { enableDamping: true, dampingFactor: .09, screenSpacePanning: false, zoomToCursor: true, minZoom: 1, maxZoom: 4, zoomSpeed: .7, rotateSpeed: .35, minPolarAngle: .35, maxPolarAngle: 1.12,
   mouseButtons: { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }, touches: { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } });
 
 let H = null, NX = 0, unit = 1;                              // unit: screen pixels per unit of the land at zoom 1
@@ -25,9 +27,9 @@ function heightAt(x, z) {
   const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * NX + i;
   return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + NX] * (1 - a) + H[k + NX + 1] * a) * b;
 }
-// the land is kept as a picture (alpha: where water is seen), and over it the glints are drawn anew each time
+// the land is kept as a picture (alpha: where water is seen), and over it the points of the water are drawn anew each time
 const sheet = new THREE.WebGLRenderTarget(1, 1, { samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-const U = { uSheet: { value: sheet.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uPx: { value: renderer.getPixelRatio() }, uWide: { value: 1 } };
+const U = { uSheet: { value: sheet.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uPx: { value: renderer.getPixelRatio() }, uNear: { value: 1 } };
 const texture = (img, flip) => { const t = new THREE.Texture(img); t.colorSpace = THREE.NoColorSpace; t.flipY = flip; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; };
 function build(heights, scan) {
   NX = heights.width; const cv = document.createElement("canvas"); cv.width = cv.height = NX;
@@ -49,9 +51,9 @@ function build(heights, scan) {
         vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if (n.y < 0.0) n = -n;
         float fill = max(0.0, dot(n, normalize(vec3(0.55, 0.42, 0.62))));
         vec3 col = mix(vec3(0.028, 0.026, 0.038), vec3(0.68, 0.665, 0.685), pow(s, 1.8)) + vec3(0.045, 0.043, 0.060) * fill * (1.0 - s);
-        col = mix(vec3(0.016, 0.016, 0.030), col, land);
-        vec2 e = min(vUv, 1.0 - vUv); float rim = smoothstep(0.004, 0.075, e.x) * smoothstep(0.004, 0.075, e.y);
-        gl_FragColor = vec4(mix(vec3(0.0314, 0.0275, 0.0471), col, rim), (1.0 - land) * rim);
+        vec3 sea = vec3(0.0275, 0.0392, 0.0510); col = mix(sea, col, land);
+        float rim = smoothstep(0.004, 0.075, min(vUv.x, 1.0 - vUv.x)) * smoothstep(0.004, 0.075, vUv.y);   // to the south there is only sea
+        gl_FragColor = vec4(mix(sea, col, rim), (1.0 - land * smoothstep(0.0, 0.3, rim)) * smoothstep(0.01, 0.10, vUv.y));
       }`,
   }));
   land.material.blending = THREE.NoBlending; land.frustumCulled = false; ground.add(land);
@@ -59,22 +61,39 @@ function build(heights, scan) {
     vertexShader: `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: `uniform sampler2D uSheet; uniform vec2 uRes; void main() { gl_FragColor = vec4(texture2D(uSheet, gl_FragCoord.xy / uRes).rgb, 1.0); }` }));
   quad.frustumCulled = false; quad.renderOrder = -1; scene.add(quad);
-  // the glints: each drifts a little way, brightens and goes out
-  const w = [], rr = []; let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let j = 8; j < NX - 8; j++) for (let i = 8; i < NX - 8; i++) { if (px[(j * NX + i) * 4 + 2] < 128 || rnd() > .075) continue; w.push(((i + rnd()) / NX - .5) * WORLD, H[j * NX + i] + .12, ((j + rnd()) / NX - .5) * WORLD); rr.push(rnd()); }
-  const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(w, 3)); wg.setAttribute("aR", new THREE.Float32BufferAttribute(rr, 1));
-  const glints = new THREE.Points(wg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+  // the water: a slow swell, no laser returns, so only a sparse shimmer. K: how much smaller things are drawn here than there
+  const K = 2.7, w = [], ws = [], wr = []; let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), SIDE = small ? 520 : 720;
+  const wet = (x, z) => { const i = Math.floor((x / WORLD + .5) * NX), j = Math.floor((z / WORLD + .5) * NX); return i < 0 || j < 0 || i >= NX || j >= NX ? -1 : px[(j * NX + i) * 4 + 2] > 127 ? H[j * NX + i] : -1; };
+  const each = small ? 2.8 : 2.25;                            // one point on a square of this side
+  for (let z = -WORLD * .42; z < SOUTH; z += each) for (let x = -SIDE; x < SIDE; x += each) {
+    const a = x + rnd() * each, b = z + rnd() * each, in_ = Math.abs(a) < WORLD / 2 && b < WORLD / 2, y = in_ ? wet(a, b) : 0;
+    if (y < 0) continue;
+    if (!in_ && rnd() > THREE.MathUtils.smoothstep(SIDE - Math.abs(a), 0, SIDE - WORLD / 2) * THREE.MathUtils.smoothstep(SOUTH - b, 0, 260) * (b < WORLD / 2 ? THREE.MathUtils.smoothstep(b, 60, 420) : 1)) continue;
+    w.push(a, y, b); ws.push(rnd()); wr.push(rnd());
+  }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(w, 3)); wg.setAttribute("aShade", new THREE.Float32BufferAttribute(ws, 1)); wg.setAttribute("aRand", new THREE.Float32BufferAttribute(wr, 1));
+  const sea = new THREE.Points(wg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */ `
-      attribute float aR; uniform float uTime, uPx, uWide; varying float vA;
+      attribute float aShade, aRand; uniform float uTime, uPx, uNear; varying float vShade, vA;
       void main() {
-        vec3 p = position; float ph = fract(aR * 7.31 + uTime * 0.02); p.xz += vec2(0.8, 0.35) * (ph - 0.5) * 4.0;
-        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_PointSize = 1.35 * uPx * sqrt(max(1.0, projectionMatrix[0][0] * uWide));
-        float swell = 0.5 + 0.5 * sin(p.x * 0.045 + p.z * 0.11 - uTime * 0.16 + 1.6 * sin(p.x * 0.017 - uTime * 0.05));   // they gather in slow, wide swells
-        vA = (0.25 + 0.75 * swell) * (0.07 + 0.42 * pow(0.5 + 0.5 * sin(uTime * (0.3 + aR) + aR * 60.0), 4.0)) * smoothstep(0.0, 0.2, ph) * smoothstep(1.0, 0.8, ph);
+        vec3 p = position; vec2 q = p.xz / ${K.toFixed(1)};
+        // each returns a short way along a slowly bending current, fading in at its start and out at its end
+        float ph = fract(aRand * 7.31 + uTime * (0.028 + 0.03 * aShade)), ang = 2.4 + 0.7 * sin(q.x * 0.031 + q.y * 0.023) + 0.4 * sin(uTime * 0.05 + q.y * 0.05);
+        q += vec2(cos(ang), sin(ang)) * (ph - 0.5) * 6.0;
+        p.xz = q * ${K.toFixed(1)}; p.y += (sin(q.x * 0.11 + uTime * 0.6) * 0.18 + sin(q.y * 0.07 - uTime * 0.45 + q.x * 0.03) * 0.22) * ${K.toFixed(1)};
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_PointSize = ${small ? "2.1" : "1.9"} * uPx * uNear;
+        vShade = aShade; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * step(0.04, fract(aRand + uTime * 0.013 * aRand));
       }`,
-    fragmentShader: `uniform sampler2D uSheet; uniform vec2 uRes; varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vec3(0.80, 0.80, 0.95) * vA * texture2D(uSheet, gl_FragCoord.xy / uRes).a, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uSheet; uniform vec2 uRes; uniform float uTime; varying float vShade, vA;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
+        float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
+        vec3 col = vec3(0.50, 0.55, 0.66) * (0.10 + 0.16 * vShade) + vec3(0.663, 0.859, 0.910) * glint * 0.16;
+        gl_FragColor = vec4(col, vA * texture2D(uSheet, gl_FragCoord.xy / uRes).a);
+      }`,
   }));
-  glints.frustumCulled = false; scene.add(glints);
+  sea.frustumCulled = false; scene.add(sea);
 }
 
 /* ── the names ── */
@@ -103,7 +122,7 @@ const v3 = new THREE.Vector3();
 // what title and legend cover at the top and the foot of the window, in pixels: names fade out beneath them. On phones both step
 // aside as soon as the map is moved, and come back when the finger rests for a while or taps the land
 const clear = { top: 186, foot: 74 };
-const covered = () => { const roam = document.body.classList.contains("roam"); return innerWidth <= 760 ? { top: roam ? 96 : 186, foot: roam ? (cur ? 90 : 26) : cur ? document.body.classList.contains("album") ? 300 : 110 : 150 } : { top: 0, foot: 74 }; };
+const covered = () => { const roam = document.body.classList.contains("roam"); return innerWidth <= 760 ? { top: roam ? 96 : 176, foot: roam ? (cur ? 90 : 26) : cur ? 250 : 205 } : { top: 0, foot: 60 }; };
 function placeNames() {
   const w = innerWidth, h = innerHeight, phone = w <= 760, moved = phone || camera.zoom > 1.02;
   for (const t of TRACKS) {
@@ -119,7 +138,7 @@ function placeNames() {
     t.glyphs.forEach((e, i) => {
       const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI).toFixed(2)})`); e.setAttribute("font-size", size.toFixed(2));
-      const free = moved ? Math.min(phone ? (y - clear.top) / 24 : (y - 100) / 24, (h - clear.foot - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
+      const free = moved ? Math.min(phone ? (y - clear.top) / 24 : (y - 40) / 24, (h - clear.foot - y) / 30) : 1; e.style.opacity = Math.max(0, Math.min(1, free)).toFixed(2);   // title and legend stay clear e.setAttribute("dy", ".32em");
     });
     let d = ""; for (let k = 0; k <= 10; k++) { const q = at(from + run * k / 10); d += (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }
     t.hit.setAttribute("d", d); t.hit.setAttribute("stroke-width", "34");
@@ -132,7 +151,7 @@ const out = (o, kind) => `<span><a href="${o.bandcamp}" target="_blank" rel="noo
 const COVERS = new URL("./covers/", import.meta.url).href;
 let cur = null, audio = null;                                // cur: a track or an album
 const albums = Object.entries(ALBUMS).map(([id, a]) => {
-  const b = document.createElement("button"); b.type = "button"; b.innerHTML = `${esc(a.title)}<small>${a.year}</small>`; b.setAttribute("aria-pressed", "false");
+  const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img src="${COVERS + a.cover}" width="720" height="720" alt=""><span>${esc(a.title)}</span> <small>${a.year}</small>`; b.setAttribute("aria-pressed", "false");
   b.addEventListener("click", () => choose(a)); a.g = b; a.id = id; $("#albums").appendChild(b); return a;
 });
 function choose(t) {
@@ -140,9 +159,8 @@ function choose(t) {
   drop(); cur = t; document.body.classList.add("chosen"); line.hidden = false; t.g.setAttribute("aria-pressed", "true");
   if (albums.includes(t)) {
     const l = TRACKS.filter((x) => x.album === t.id); l.forEach((x) => x.g.classList.add("on"));
-    // the legend below already names it: here its cover
     document.body.classList.add("album");
-    line.innerHTML = `<img src="${COVERS + t.cover}" width="720" height="720" alt="Cover of ${esc(t.title)}">${t.note ? `<span>${esc(t.note)}</span>` : ""}${out(t, "album")}`; return;
+    line.innerHTML = `${t.note ? `<span>${esc(t.note)}</span>` : ""}${out(t, "album")}`; return;
   }
   t.g.classList.add("on"); const links = out(t, "track"), from = ALBUMS[t.album].title;
   if (!t.audio) { line.innerHTML = `<b>${esc(t.title)}</b><span>${from}</span><span class="t">${t.dur}</span>${links}`; return; }
@@ -164,27 +182,29 @@ const more = $("details"); addEventListener("pointerdown", (e) => { if (more.ope
 { let x = 0, y = 0; const c = renderer.domElement; c.addEventListener("pointerdown", (e) => { x = e.clientX; y = e.clientY; }); c.addEventListener("click", (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) < 5 && !audio?.src) drop(); }); }
 
 /* ── drawing: the land only when something has moved, the glints all the time ── */
-let hw = 1, hh = 1, elev = .7;
+const ELEV = .521, NORTH = -WORLD / 2;                       // seen from 30 degrees above the horizon: a skyline to the north, the open sea in front
+let hw = 1, hh = 1, top = 0;
 function fit(first) {
-  const w = innerWidth, h = innerHeight, a = w / h, SEEN = .93 * WORLD;    // the land fills the window; its rim stays outside
-  elev = Math.asin(THREE.MathUtils.clamp(.97 / a, .56, .86));
-  const deep = SEEN * Math.sin(elev); unit = Math.max(w / SEEN, h / deep);
-  hw = w / unit / 2; U.uWide.value = hw; hh = h / unit / 2; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh });
-  if (first) { controls.target.set(a < .9 ? -WORLD * .06 : 0, 10, 0); camera.position.copy(controls.target).add(v3.set(0, Math.sin(elev), Math.cos(elev)).multiplyScalar(2000)); }
+  const w = innerWidth, h = innerHeight, phone = w <= 760, sin = Math.sin(ELEV);
+  unit = phone || w / h < .9 ? Math.max(w / (.97 * WORLD), h * .60 / (WORLD * sin)) : w / (.97 * WORLD);
+  // where the north edge of the land comes to lie: below the title, but the southernmost name stays in sight
+  top = phone ? 205 : Math.max(-.12 * h, Math.min(.115 * h, h - 80 - .87 * WORLD * sin * unit));
+  hw = w / unit / 2; hh = h / unit / 2; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh });
+  if (first) { controls.target.set(phone ? -WORLD * .08 : 0, 0, NORTH + (h / 2 - top) / unit / sin); camera.position.copy(controls.target).add(v3.set(0, sin, Math.cos(ELEV)).multiplyScalar(2000)); }
   // phones may step back a little and see more of the land at once
-  controls.minZoom = w <= 760 ? .62 : 1; if (camera.zoom < controls.minZoom) camera.zoom = controls.minZoom;
+  controls.minZoom = phone ? .62 : 1; if (camera.zoom < controls.minZoom) camera.zoom = controls.minZoom;
   camera.updateProjectionMatrix(); renderer.setSize(w, h); renderer.getDrawingBufferSize(U.uRes.value); sheet.setSize(U.uRes.value.x, U.uRes.value.y); draw();
 }
 function hold() {                                            // the map can't be pushed off the table, but its rim comes out from under title and legend
-  const phone = innerWidth <= 760, z = camera.zoom, px = 1 / (unit * z), near = phone ? 1 : Math.min(1, (z - 1) * 4), sin = Math.sin(elev), t = controls.target, R = WORLD * .475;
-  const pad = phone ? { l: 46, r: 46, t: 150, f: 130 } : { l: 110 * near, r: 40 * near, t: 60 * near, f: 90 * near };
+  const phone = innerWidth <= 760, z = camera.zoom, px = 1 / (unit * z), near = phone ? 1 : Math.min(1, (z - 1) * 4), sin = Math.sin(ELEV), t = controls.target, R = WORLD * .485;
+  const l = phone ? 46 : 60 * near, first = NORTH + (innerHeight / 2 - top) / unit / sin;
   const keep = (v, lo, hi) => (lo > hi ? THREE.MathUtils.clamp(v, hi, lo) : THREE.MathUtils.clamp(v, lo, hi));
-  const x = keep(t.x, -R + hw / z - pad.l * px, R - hw / z + pad.r * px), y = keep(t.z, -R + (hh / z - pad.t * px) / sin, R - (hh / z - pad.f * px) / sin);
+  const x = keep(t.x, -R + hw / z - l * px, R - hw / z + l * px), y = THREE.MathUtils.clamp(t.z, NORTH + (hh / z - Math.max(top, 170) * px) / sin, Math.max(first, WORLD * .62 - (hh / z - 60 * px) / sin));
   camera.position.x += x - t.x; camera.position.z += y - t.z; t.x = x; t.z = y;
 }
 let due = 0, last = 0;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const show = (now) => { U.uTime.value = calm ? 20 : now / 1000; last = now; renderer.setRenderTarget(null); renderer.render(scene, camera); };
+const show = (now) => { U.uTime.value = calm ? 20 : now / 1000; U.uNear.value = Math.pow(Math.max(1, camera.zoom), .7); last = now; renderer.setRenderTarget(null); renderer.render(scene, camera); };
 const draw = () => { due ||= requestAnimationFrame((now) => { due = 0; if (!H) return; const more = controls.update(), to = covered(); hold();
   let slide = false; for (const k of ["top", "foot"]) { const d = to[k] - clear[k]; if (Math.abs(d) < 1 || calm) clear[k] = to[k]; else { clear[k] += d * .14; slide = true; } }
   camera.updateMatrixWorld(); renderer.setRenderTarget(sheet); renderer.render(ground, camera); show(now); placeNames(); if (more || slide) draw(); }); };
