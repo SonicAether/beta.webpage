@@ -28,7 +28,7 @@ export const SHRINES = [
     coords: "≈ 52.23° N, 6.32° W",
     date: "2025-11-20",
     time: "19:32",
-    temp: "13 °C",
+    temp: "—",
     weather: "—",
     wind: "—",
     rig: "—",
