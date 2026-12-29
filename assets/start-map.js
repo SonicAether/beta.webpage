@@ -1,5 +1,5 @@
 /* The start page: a stretch of the High Coast (Höga Kusten, Sweden) around the island of Mjältön, to be shifted and brought closer.
-   The land is drawn beforehand from the height model of Lantmäteriet (1 m, CC0; tools/start_map.py) as tiles in six steps,
+   The land is drawn beforehand from the height model of Lantmäteriet (1 m, CC0; tools/start_map/) as tiles in six steps,
    assets/start/<step>/<x>-<y>.webp: grey = light on the relief, alpha = land. Step 0 has one metre to the pixel, each further
    step twice as much. The shading is that of the Swedish map service (light from the north-west at 45 degrees, heights doubled),
    on its own grid (SWEREF 99 TM). The tones are put on here, so they can be changed without drawing the land again.

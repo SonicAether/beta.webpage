@@ -15,7 +15,9 @@ s, n = re.subn(r'from "\./shrines-data\.js(\?v=[0-9]+)?"', f'from "./shrines-dat
 assert n == 1
 open(f, "w").write(s)
 f = "index.html"; s = open(f).read()
-s = re.sub(r'assets/aether-transmission\.js(\?v=[0-9]+)?"', f'assets/aether-transmission.js?v={v}"', s)
+for name in ("assets/start/tiles.js", "assets/start-map.js"):
+    s, n = re.subn(re.escape(name) + r'(\?v=[0-9]+)?"', f'{name}?v={v}"', s)
+    assert n == 1, name
 open(f, "w").write(s)
 # the land of the Aron Stadler page
 f = "aronstadler.html"; s = open(f).read()
