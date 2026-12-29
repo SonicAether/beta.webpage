@@ -12,9 +12,9 @@ export const ALBUMS = {
 const bc = (slug) => "https://aronstadler.bandcamp.com/track/" + slug;
 const mp3 = (name) => `assets/audio/aron-stadler/${name}.mp3`;       // 320 kb/s, from the masters
 export const TRACKS = [
-  { album: "rivers", title: "Rivers of Frequency", dur: "18:55", kind: "water", line: [[.115, .145], [.200, .200], [.300, .248], [.390, .272], [.450, .295], [.485, .335]], spotify: "41QmvOBLrjVWXSHeEb2YhH", bandcamp: bc("rivers-of-frequency") },
-  { album: "rivers", title: "Maritime", dur: "6:32", kind: "water", line: [[.245, .646], [.330, .645], [.410, .658], [.495, .690]], spotify: "6Kb9zRmdOaFk3O03Eix017", bandcamp: bc("maritime") },
-  { album: "rivers", title: "Schöpfung", dur: "20:20", kind: "land", line: [[.170, .105], [.300, .155], [.420, .188], [.530, .228]], spotify: "2XsDd1PidDo0rywSVUhS22", bandcamp: bc("sch-pfung") },
+  { album: "rivers", title: "Rivers of Frequency", dur: "18:55", kind: "water", line: [[.115, .145], [.200, .200], [.300, .248], [.390, .272], [.450, .295], [.485, .335]], spotify: "41QmvOBLrjVWXSHeEb2YhH", bandcamp: bc("rivers-of-frequency"), audio: mp3("rivers-of-frequency") },
+  { album: "rivers", title: "Maritime", dur: "6:32", kind: "water", line: [[.245, .646], [.330, .645], [.410, .658], [.495, .690]], spotify: "6Kb9zRmdOaFk3O03Eix017", bandcamp: bc("maritime"), audio: mp3("maritime") },
+  { album: "rivers", title: "Schöpfung", dur: "20:20", kind: "land", line: [[.170, .105], [.300, .155], [.420, .188], [.530, .228]], spotify: "2XsDd1PidDo0rywSVUhS22", bandcamp: bc("sch-pfung"), audio: mp3("schoepfung") },
   { album: "fragile", title: "Love Reminds", dur: "3:28", kind: "land", line: [[.560, .125], [.690, .130]], bandcamp: bc("love-reminds-2"), audio: mp3("love-reminds") },
   { album: "fragile", title: "Waypoint Error", dur: "4:32", kind: "land", line: [[[.835, .285], [.960, .275]], [[.080, .475], [.210, .490]], [[.385, .478], [.520, .462]]], spotify: "4wQuCmRnpUxLOzDydeovIk", bandcamp: bc("waypoint-error"), audio: mp3("waypoint-error") },
   { album: "fragile", title: "Healing Fountain", dur: "4:50", kind: "land", line: [[.290, .540], [.440, .536]], spotify: "1SgVrW0woLj0S9fbMOiLlM", bandcamp: bc("healing-fountain-2"), audio: mp3("healing-fountain") },
