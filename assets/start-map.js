@@ -3,16 +3,16 @@
    assets/start/<step>/<x>-<y>.webp: grey = light on the relief, alpha = land. Step 0 has one metre to the pixel, each further
    step twice as much. The shading is that of the Swedish map service (light from the north-west at 45 degrees, heights doubled),
    on its own grid (SWEREF 99 TM). The tones are put on here, so they can be changed without drawing the land again.
-   The water moves as on Sound For Film (assets/film-water.js). */
+   The water is that of the Field Recordings map, and it comes closer with the land. */
 (() => {
   const root = document.currentScript.dataset, BASE = root.tiles, V = root.v ? "?v=" + root.v : "";
   const $ = (s) => document.querySelector(s), body = document.body;
   const W = 32768, H = 24576, T = 1024, STEPS = 6, U = 1;           // the map in metres, which are the pixels of step 0
   // the light of the relief t becomes land * t ^ depth; flat ground has t = 0.708
   const TONES = {
-    scan: { land: [0.90, 0.91, 0.92], depth: 2.5, sea: [0.372, 0.378, 0.384], shoal: 0.0, glint: [0.86, 0.89, 0.90], deep: [0.14, 0.15, 0.16] },
-    night: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.050, 0.078, 0.096], shoal: 0.10, glint: [0.62, 0.80, 0.86], deep: [0.0, 0.0, 0.0] },
-    fjord: { land: [0.88, 0.89, 0.89], depth: 2.4, sea: [0.110, 0.196, 0.226], shoal: 0.10, glint: [0.72, 0.88, 0.90], deep: [0.03, 0.06, 0.07] },
+    scan: { land: [0.90, 0.91, 0.92], depth: 2.5, sea: [0.372, 0.378, 0.384], shoal: 0.0, cool: [0.55, 0.58, 0.62], ice: [0.80, 0.86, 0.90] },
+    night: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.050, 0.078, 0.096], shoal: 0.10, cool: [0.50, 0.55, 0.66], ice: [0.663, 0.859, 0.910] },
+    fjord: { land: [0.88, 0.89, 0.89], depth: 2.4, sea: [0.110, 0.196, 0.226], shoal: 0.10, cool: [0.42, 0.56, 0.62], ice: [0.70, 0.90, 0.92] },
   };
   let tone = TONES[root.tone] || TONES.night;
   const START = { x: 17727.6, y: 11092.6, w: 13229.6, h: 7441.7 };   // the first view: this stretch whole, as large as the window allows
@@ -46,22 +46,23 @@
       }
       gl_FragColor = vec4(c, 1.0);
     }`);
+  // the water of the Field Recordings map (assets/shrines.js): sparse, cool returns, each going a short way along a slowly
+  // bending current and glinting in its own time. They lie on the map and come closer with it: a layer of points is as wide
+  // as uP screen pixels, and when it has spread too far the next, finer one has filled in between.
   const DOT = prog(`
-    attribute vec4 a; uniform vec2 uBox, uOff; uniform float uTime, uPx; varying float vShade, vA, vLift;
+    attribute vec4 a; uniform vec2 uBox, uOff; uniform float uTime, uPx, uP, uBig, uShow; varying float vShade, vA;
     void main() {
-      vec2 per = uBox + 40.0, q = (a.xy * per) / 3.8;
-      float ph = fract(a.w * 7.31 + uTime * (0.028 + 0.03 * a.z)), ang = 2.4 + 0.7 * sin(q.x * 0.031 + q.y * 0.023) + 0.4 * sin(uTime * 0.05 + q.y * 0.05);
-      vec2 p = mod(a.xy * per + uOff + vec2(cos(ang), sin(ang)) * (ph - 0.5) * 22.0, per) - 20.0; q = (p - uOff * 0.0) / 3.8;
-      vLift = sin(q.x * 0.11 + q.y * 0.05 + uTime * 0.6) * 0.5 + sin(q.y * 0.07 - uTime * 0.45 + q.x * 0.03) * 0.5;
-      p.y += vLift * 1.1; gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = 1.7 * uPx;
-      vShade = a.z; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph));
+      float ph = fract(a.w * 7.31 + uTime * (0.028 + 0.03 * a.z)), ang = 2.4 + 0.7 * sin(6.2832 * (4.0 * a.x + 3.0 * a.y)) + 0.4 * sin(uTime * 0.05 + 6.2832 * 6.0 * a.y);
+      vec2 p = fract(a.xy - uOff) * uP - 30.0 + vec2(cos(ang), sin(ang)) * (ph - 0.5) * 26.0 * uBig;
+      p.y -= (sin(a.x * 75.4 + uTime * 0.6) * 1.0 + sin(a.y * 50.3 - uTime * 0.45 + a.x * 18.8) * 1.2) * uBig;
+      gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = 1.75 * uBig * uPx;
+      vShade = a.z; vA = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * step(0.04, fract(a.w + uTime * 0.013 * a.w)) * uShow;
     }`, `
-    uniform float uTime; uniform vec3 uGlint, uDeep; varying float vShade, vA, vLift;
+    uniform float uTime; uniform vec3 uCool, uIce; varying float vShade, vA;
     void main() {
       vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
-      float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0), crest = smoothstep(-0.25, 0.9, vLift);
-      float d = (0.03 + 0.14 * vShade) * (1.0 - 0.6 * crest), l = glint * (0.08 + 0.42 * crest), al = min(1.0, d + l) * vA;
-      gl_FragColor = vec4((uDeep * d + uGlint * l) / max(d + l, 0.001), al);
+      float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
+      gl_FragColor = vec4((uCool * (0.10 + 0.16 * vShade) + uIce * glint * 0.20) * vA, 1.0);
     }`);
   const LAND = prog(`attribute vec4 a; uniform vec4 uAt, uCut; varying vec2 v; void main() { vec2 q = a.xy * 0.5 + 0.5; v = uCut.xy + q * uCut.zw; vec2 p = uAt.xy + q * uAt.zw; gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }`, `
     varying vec2 v; uniform sampler2D uTile; uniform vec3 uLand; uniform float uA, uDepth;
@@ -92,7 +93,7 @@
   const coarse = (k, x, y) => k === 0 && (x < FINE[0] || x >= FINE[1] || y < FINE[2] || y >= FINE[3]);        // no finest tile here: the next one is used
   let shore = null;
 
-  const ring = { x: 0, y: 0, z: 0, to: 0 }; let time = 40, last = 0, off = [0, 0];
+  const ring = { x: 0, y: 0, z: 0, to: 0 }; let time = 40, last = 0;
   function draw(now) {
     time += Math.min(now - last, 100) / 1000; last = now; const s = view.s, x0 = view.x - w / 2 / s, y0 = view.y - h / 2 / s;
     ring.z += (ring.to - ring.z) * 0.04;
@@ -101,8 +102,14 @@
     gl.useProgram(SEA.p); gl.bindTexture(gl.TEXTURE_2D, shore); gl.uniform4f(SEA.u.uView, x0, y0, w / s, h / s); gl.uniform3fv(SEA.u.uSea, tone.sea); gl.uniform1f(SEA.u.uShoal, tone.shoal);
     gl.uniform4f(SEA.u.uRing, ring.x, ring.y, ring.z, 0); gl.uniform1f(SEA.u.uTime, time); gl.uniform1f(SEA.u.uCss, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
-    gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform2f(DOT.u.uOff, off[0], off[1]); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uGlint, tone.glint); gl.uniform3fv(DOT.u.uDeep, tone.deep); gl.drawArrays(gl.POINTS, 0, nDots);
+    gl.useProgram(DOT.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniform2f(DOT.u.uBox, w, h); gl.uniform1f(DOT.u.uTime, time); gl.uniform1f(DOT.u.uPx, r); gl.uniform3fv(DOT.u.uCool, tone.cool); gl.uniform3fv(DOT.u.uIce, tone.ice);
+    const L = Math.max(w, h) + 60, o = Math.ceil(Math.log2(L / s / 1024)), t = Math.log2(1024 * 2 ** o * s / L);              // 0 ≤ t < 1: how far the finer layer has spread
+    for (const [k, share, show] of [[o + 1, 1, 1 - t], [o, .25 * 4 ** t - .25 * (1 - t), 1]]) {
+      const P = 1024 * 2 ** k, m = Math.floor(nDots * Math.min(1, share)); if (m < 1 || show < .01) continue; const f = (v) => ((v / P) % 1 + 1) % 1;
+      gl.uniform1f(DOT.u.uP, P * s); gl.uniform1f(DOT.u.uBig, Math.sqrt(P * s / 2 / L)); gl.uniform1f(DOT.u.uShow, show); gl.uniform2f(DOT.u.uOff, f(x0 - 30 / s), f(y0 - 30 / s)); gl.drawArrays(gl.POINTS, 0, m);
+    }
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
     gl.useProgram(LAND.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.uniform3fv(LAND.u.uLand, tone.land); gl.uniform1f(LAND.u.uDepth, tone.depth);
     const k = Math.min(STEPS - 1, Math.max(0, Math.floor(-Math.log2(s * r) + .35))), size = T * 2 ** k; let fading = false;
@@ -134,15 +141,16 @@
 
   function size() {
     const a = innerWidth, b = innerHeight; if (a === w && b === h) return; w = a; h = b; r = Math.min(devicePixelRatio || 1, 2); tall = w < h * .8; body.classList.toggle("tall", tall);
+    for (const n of document.querySelectorAll("small[data-tall]")) { n.dataset.wide ||= n.textContent; n.textContent = tall ? n.dataset.tall : n.dataset.wide; }
     cv.width = Math.round(w * r); cv.height = Math.round(h * r);
-    const n = nDots = Math.round(w * h / 13), f = new Float32Array(n * 4); let seed = 7; for (let i = 0; i < n * 4; i++) f[i] = (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const n = nDots = Math.min(9e5, Math.round((Math.max(w, h) + 60) ** 2 * 4 / 30)), f = new Float32Array(n * 4); let seed = 7; for (let i = 0; i < n * 4; i++) f[i] = (seed = (seed * 16807) % 2147483647) / 2147483647;
     gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
     if (!touched) { begin(); first = view.s; } else hold(); due = true;
   }
 
   /* ── moving about ── */
   let speed = null, goal = null;
-  const shift = (dx, dy) => { const a = view.x, b = view.y; view.x -= dx / view.s; view.y -= dy / view.s; hold(); off[0] += (a - view.x) * view.s; off[1] += (b - view.y) * view.s; touched = due = true; };
+  const shift = (dx, dy) => { view.x -= dx / view.s; view.y -= dy / view.s; hold(); touched = due = true; };
   const zoom = (f, cx, cy) => { const s = view.s, x = view.x + (cx - w / 2) / s, y = view.y + (cy - h / 2) / s; view.s = s * f; hold(); view.x = x - (cx - w / 2) / view.s; view.y = y - (cy - h / 2) / view.s; hold(); touched = due = true; };
   const glide = (f, cx = w / 2, cy = h / 2) => { goal = { s: Math.min(most(), Math.max(least(), (goal ? goal.s : view.s) * f)), cx, cy }; if (calm) { zoom(goal.s / view.s, cx, cy); goal = null; } };
   const on = new Map(); let moved = 0, trail = [], pinch = null;
