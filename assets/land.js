@@ -14,7 +14,7 @@ const small = Math.min(innerWidth, innerHeight) < 600;
 
 /* ── the land, seen as on a relief map: from the south, without perspective ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(new THREE.Color().setRGB(.0275, .0392, .0510, THREE.LinearSRGBColorSpace), 1);   // the sea, as the shaders write it
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(new THREE.Color().setRGB(.0275, .0300, .0330, THREE.LinearSRGBColorSpace), 1);   // the sea, as the shaders write it
 $("#land").appendChild(renderer.domElement);
 const ground = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -50,8 +50,8 @@ function build(heights, scan) {
         // the scan's own light, from the north-west; a weak second one opens its shadows
         vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if (n.y < 0.0) n = -n;
         float fill = max(0.0, dot(n, normalize(vec3(0.55, 0.42, 0.62))));
-        vec3 col = mix(vec3(0.028, 0.026, 0.038), vec3(0.68, 0.665, 0.685), pow(s, 1.8)) + vec3(0.045, 0.043, 0.060) * fill * (1.0 - s);
-        vec3 sea = vec3(0.0275, 0.0392, 0.0510); col = mix(sea, col, land);
+        vec3 col = mix(vec3(0.030), vec3(0.97), pow(s, 1.75)) + vec3(0.075) * fill * (1.0 - s);
+        vec3 sea = vec3(0.0275, 0.0300, 0.0330); col = mix(sea, col, land);
         float rim = smoothstep(0.004, 0.075, min(vUv.x, 1.0 - vUv.x)) * smoothstep(0.004, 0.075, vUv.y);   // to the south there is only sea
         gl_FragColor = vec4(mix(sea, col, rim), (1.0 - land * smoothstep(0.0, 0.3, rim)) * smoothstep(0.01, 0.10, vUv.y));
       }`,
@@ -89,7 +89,7 @@ function build(heights, scan) {
       void main() {
         vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard;
         float glint = pow(0.5 + 0.5 * sin(uTime * 0.9 + vShade * 61.0), 6.0);
-        vec3 col = vec3(0.50, 0.55, 0.66) * (0.10 + 0.16 * vShade) + vec3(0.663, 0.859, 0.910) * glint * 0.16;
+        vec3 col = vec3(0.60, 0.62, 0.65) * (0.10 + 0.18 * vShade) + vec3(0.84, 0.88, 0.92) * glint * 0.17;
         gl_FragColor = vec4(col, vA * texture2D(uSheet, gl_FragCoord.xy / uRes).a);
       }`,
   }));
