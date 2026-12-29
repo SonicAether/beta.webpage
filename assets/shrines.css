@@ -15,6 +15,7 @@
   --ice: #a5cfe4;
   --f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --f-text: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --f-map: "Old Standard TT", "Newsreader", Georgia, serif;   /* names on the map, as on the start page */
   --s-0: 10px; --s-1: 11px; --s-2: 13px; --s-3: 17px; --s-4: 22px; --s-5: 44px;
   color-scheme: dark;
 }

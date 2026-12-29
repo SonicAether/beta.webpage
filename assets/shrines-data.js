@@ -110,7 +110,7 @@ export const SHRINES = [
       "I had actually come to Greenore Point for the surf. But before I could hear the sea, there was another sound: from somewhere up on the cliff came a choir, or perhaps a train that had lost its way between the harbour and the meadows.",
       "It took me a while to find the singers: a metal fence that guards someone's private land along the stormy cliff coast. A few wrecked cars also block the way. There seems to be some debate regarding the public hiking path around this remote corner.",
       "Every pale has its own pitch, and two of them are so close together that they slowly beat against each other. The stronger gusts bring in the high voices. When the wind lets go, the whole choir falls silent at once, and for a few seconds only the surf below the cliffs remains.",
-      "The wind was far too strong to leave the microphones out in the open. But two of the wrecked cars stood nose to nose in front of the fence, as if they had met there to listen, and between them was the only calm spot on the whole headland. While I was waiting in the grass, an elderly man came by with his dog, stopped, listened for a moment and said: “In good voice today.” Then he walked on. I still don't know whether he meant the fence or the dog.",
+      "The wind was far too strong to leave the microphones out in the open. But two of the wrecked cars stood nose to nose in front of the fence, as if they had met there to listen, and between them was the only calm spot on the whole headland.",
     ],
     synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
     prayer: [

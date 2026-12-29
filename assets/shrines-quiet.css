@@ -12,7 +12,7 @@ body { font-family: var(--f-text); font-size: 15px; }
 
 /* the title of the sheet */
 #title { position: fixed; z-index: 4; left: calc(var(--l) - 10px); top: 92px; margin: 0; writing-mode: vertical-rl; transform: rotate(180deg);
-  font-family: var(--f-text); font-style: italic; font-weight: 200; font-size: min(9.4vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none;
+  font-family: var(--f-text); font-weight: 300; letter-spacing: -.015em; font-size: min(9.4vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none;
   text-shadow: 0 0 40px rgba(8, 7, 12, .8); transition: opacity 1.2s ease; }
 body.listening #title { opacity: .35; }
 body.detail #title, body.journey #title { opacity: 0; }
@@ -22,13 +22,15 @@ body.detail #title, body.journey #title { opacity: 0; }
   background: linear-gradient(180deg, rgba(8,7,12,.82) 0, rgba(8,7,12,.4) 70px, rgba(8,7,12,0) 160px), linear-gradient(0deg, rgba(8,7,12,.92) 0, rgba(8,7,12,.66) 70px, rgba(8,7,12,0) 190px), linear-gradient(90deg, rgba(8,7,12,.7) 0, rgba(8,7,12,.42) 90px, rgba(8,7,12,0) 220px); }
 
 /* names on the land */
-.shrine-label, .cluster-list button, .cluster-list button span { font-family: var(--f-text); font-size: 17px; font-weight: 400; color: var(--ink) !important; opacity: 1; line-height: 1.25;
-  text-shadow: 0 0 2px var(--void), 0 0 6px var(--void), 0 0 14px rgba(8, 7, 12, .8); }
-.shrine-label, #archive-link { letter-spacing: 0 !important; }
+.shrine-label, .cluster-list button, .cluster-list button span { font-family: var(--f-map); font-style: italic; font-size: 18px; font-weight: 400; color: var(--ink) !important; opacity: 1; line-height: 1.25;
+  text-shadow: 0 0 1px var(--void), 0 0 2px var(--void), 0 0 4px var(--void), 0 0 8px var(--void), 0 0 16px rgba(8, 7, 12, .9); }
+#archive-link { letter-spacing: 0 !important; } .shrine-label, .cluster-list button { letter-spacing: .06em !important; }
 .shrine-btn { gap: 8px; }
 .shrine:hover .shrine-label, .cluster-list button:hover span, .cluster-list li.hover button span { color: #fff !important; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(241, 237, 242, .5); }
 .shrine.left .shrine-btn { flex-direction: row-reverse; }
 .shrine.left { translate: calc(-100% + 13px) 0; }
+/* a name that had to change sides at the edge of the window steps up, clear of the one below it (Skedbrosjön, Engerdal) */
+.shrine.left:not(.always, .many) .shrine-label { translate: 0 -8px; }
 /* an area of many shrines: its name alone, and close by its places in a quiet column below */
 .shrine.many .shrine-label, .shrine.solo .shrine-label { white-space: nowrap; width: auto; }
 .shrine.many .cluster-list { position: absolute; display: grid; justify-items: end; right: 21px; top: calc(100% + 2px); margin: 0; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; }
@@ -40,8 +42,8 @@ body.detail #title, body.journey #title { opacity: 0; }
 .shrine.cluster .cluster-list { position: absolute; right: calc(100% + 8px); top: -3px; margin: 0; justify-items: end; }
 .shrine.cluster.right .cluster-list { right: auto; left: 21px; top: 6px; justify-items: start; }
 .cluster-list button { padding: 0; }
-.place { font-family: var(--f-text); color: rgba(241, 237, 242, .5) !important; font-size: 14px; }
-.place.water { font-style: italic; font-weight: 300; font-size: 16px; }
+.place { font-family: var(--f-map); font-style: italic; letter-spacing: .1em !important; color: rgba(241, 237, 242, .5) !important; font-size: 15px; }
+.place.water { letter-spacing: .14em !important; font-size: 16px; }
 .place.wide { font-size: 19px; }
 
 /* the legend */
@@ -126,7 +128,7 @@ body:not(.entered) #title { opacity: 1; }
 
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
   .hud-top nav a { font-size: 10px; }
-  .shrine-label, .cluster-list button, .cluster-list button span { font-size: 15px; }
+  .shrine-label, .cluster-list button, .cluster-list button span { font-size: 16px; } .shrine-label, .cluster-list button { letter-spacing: .03em !important; }
   .place.wide { font-size: 16px; } .place.water { font-size: 14px; } .hud-index #album-btn { margin-left: 0 !important; margin-right: auto !important; }
   .p-actions .p-tab, .p-actions #scan-btn { border: 0; font-size: 16px !important; padding: 10px 2px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(241, 237, 242, .35); text-underline-offset: 4px; }
   .p-scroll .sheet-close { font-size: 16px; }
