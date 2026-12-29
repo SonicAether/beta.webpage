@@ -37,6 +37,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #radio i::before { background: var(--name); } #radio i::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--name); border-radius: 50%; }
 .town svg { position: absolute; left: 0; top: 0; overflow: visible; } .town text { fill: currentColor; paint-order: stroke; stroke: rgba(3, 5, 10, .8); stroke-width: 4px; stroke-linejoin: round; pointer-events: bounding-box; cursor: pointer; }
 .town :is(a, button):is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--ice); outline: 0; } .town :focus-visible text { text-decoration: underline; }
+/* a sign without a name */
+#flock { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; padding: 0; visibility: hidden; } .ready #stage > #flock { opacity: 0; transition: opacity .8s, visibility 0s .8s; } .ready #stage > #flock.near { opacity: 1; visibility: visible; transition: opacity .8s; }
+#flock::before { content: ""; position: absolute; left: 12px; top: 12px; width: 6px; height: 6px; box-sizing: border-box; border: 1.25px solid var(--name); border-radius: 50%; background: #0a0e11; box-shadow: 0 0 3px 1px var(--halo); } #flock:is(:hover, :focus-visible)::before { border-color: var(--ice); } #flock[aria-pressed=true]::before { background: var(--name); }
 /* the name of the site belongs to the page, not to the map */
 #word { position: fixed; z-index: 1; margin: 0; right: max(2.6vw, env(safe-area-inset-right, 0px)); bottom: calc(max(52px, 4vw) + env(safe-area-inset-bottom, 0px)); font-family: var(--f-text); font-weight: 300; font-variation-settings: "opsz" 72; font-size: min(8vw, 22vh); line-height: .84; letter-spacing: -.015em; color: var(--ink); pointer-events: none; }
 #word span { display: block; } .tall #word { right: auto; left: 20px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: min(23vw, 14vh); }
@@ -61,6 +64,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="town right" data-page data-at="25255,15690" data-site="25325,15690" data-line="25170,15640 25200,15800 25270,16010 25430,16165 25650,16205 25870,16150 26040,16010 26130,15860 26190,15700" data-below><a href="about.html"><i></i><span>About Contact</span></a></div>
   </nav>
   <div class="town" id="radio" data-at="26850,15868" data-site="26706,15868" data-line="26500,15930 26590,16060 26700,16180 26830,16150 26895,15970 26905,15700 26870,15480 26800,15330" data-below><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><i></i><span>Aether Radio</span></button></div>
+  <button id="flock" type="button" aria-pressed="false" aria-label="Listen"></button>
 </main>
 <header id="top" class="top">
   <div class="brand"><a href="index.html" id="home" title="Back to the beginning">SONIC AETHER</a></div>
