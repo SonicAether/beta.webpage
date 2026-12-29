@@ -22,20 +22,20 @@
 <link rel="stylesheet" href="assets/site.css?v=202612281535">
 <style>
 /* Sound For Film: one screen in the films' own format, the credits beneath it.
-   Light page: dark lettering on the pale relief (assets/scans/film.jpg, made by tools/film_bg.py). */
-:root { --void: #dfe2e4; --ink: #14181b; --dim: #3d464b; --line: rgba(18, 24, 28, .28); --faint: rgba(18, 24, 28, .4); --ice: #0d5468; color-scheme: light; }
-.bg img { opacity: 1; }
-.bg::after { background: rgba(232, 235, 237, .34); }
+   Light page: dark lettering over the sea of a pale coast (assets/scans/film-sea.jpg, made by tools/film_bg.py). */
+:root { --void: #c6d1d6; --ink: #14181b; --dim: #3d464b; --line: rgba(18, 24, 28, .28); --faint: rgba(18, 24, 28, .4); --ice: #0d5468; color-scheme: light; }
+.bg img { opacity: 1; object-position: 100% 50%; }
+.bg::after { background: none; }
 .wrap { gap: 34px; }
-.stage { width: min(100%, max(560px, (100vh - 334px) * 2.347)); margin-inline: auto; }
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 40px; margin-bottom: 18px; }
+.stage { width: min(100%, clamp(520px, 54vw, 860px)); }
+.head { display: grid; gap: 14px; margin-bottom: 22px; }
 .head .display { font-size: clamp(38px, 4.2vw, 60px); }
-.head .lede { font-size: 16px; font-weight: 400; line-height: 1.4; max-width: 46ch; text-align: right; }
+.head .lede { font-size: 16px; font-weight: 400; line-height: 1.4; max-width: 46ch; }
 .head .lede a { text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--faint); }
 .head .lede a:hover { color: var(--ice); text-decoration-color: currentColor; }
 
 /* 1920 x 818 is the format of the films, so Vimeo has no bars to add */
-.screen { position: relative; aspect-ratio: 1920 / 818; background: #0c0f11; overflow: hidden; box-shadow: 0 24px 70px rgba(10, 14, 17, .32); }
+.screen { position: relative; aspect-ratio: 1920 / 818; background: #0c0f11; overflow: hidden; box-shadow: 0 16px 44px rgba(20, 34, 42, .26); }
 .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s ease; }
 .screen img.on { opacity: 1; }
 .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0c0f11; color-scheme: light; } /* Vimeo's page has no dark scheme; with one here the browser would paint it white */
@@ -44,7 +44,7 @@
 .play span::after { content: ""; display: inline-block; margin-left: 10px; border-left: 9px solid currentColor; border-block: 5.5px solid transparent; }
 .play:focus-visible { outline-offset: -5px; }
 
-.credits { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; }
+.credits { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 .credits button {
   width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 1px 10px;
   padding: 9px 0 13px; border-top: 1px solid var(--line); text-align: left;
@@ -55,10 +55,9 @@
 .credits .client { grid-column: 1; }
 .credits button:hover .title, .credits [aria-current] .title { color: var(--ice); }
 .credits [aria-current] { border-top-color: var(--ice); }
-@media (max-width: 900px) { .stage { width: 100%; } .credits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .bg::after { background: rgba(214, 223, 227, .5); } }
 @media (max-width: 720px) {
-  .head { display: grid; gap: 14px; }
-  .head .lede { text-align: left; }
+  .stage { width: 100%; }
   .screen { margin-inline: -22px; }
   .credits { grid-template-columns: 1fr; }
   .credits .title { font-size: 19px; }
@@ -68,7 +67,7 @@
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><img src="assets/scans/film.jpg" alt=""></div>
+<div class="bg" aria-hidden="true"><img src="assets/scans/film-sea.jpg" alt=""></div>
 <div class="wrap">
   <header class="top">
     <div class="brand"><a href="index.html">SONIC AETHER</a></div>

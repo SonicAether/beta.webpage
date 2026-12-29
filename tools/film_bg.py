@@ -1,28 +1,41 @@
-"""Brighter background relief for Sound For Film, made from one of the dark scans.
+"""Background of Sound For Film: a coast from one of the laser scans (screenshots of the map viewer), bright and quiet.
 
-Usage: python3 tools/film_bg.py            -> assets/scans/film.jpg
-       python3 tools/film_bg.py mid OUT    -> a darker version for light lettering
+The land keeps its relief in pale greys. The viewer leaves the sea an even grey (or light blue where it has no data);
+here it becomes a pale blue-grey, a little lighter along the shore.
+
+Usage: python3 tools/film_bg.py SCREENSHOT OUT [scale x y]     scale and place the scan on the 2560 x 1440 picture
 """
 import sys
-from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets/scans/174b0097.jpg"
-TONES = {"pale": (150, 246, .75), "mid": (52, 208, .9)}   # darkest, brightest grey, gamma
+W, H = 2560, 1440
+SEA, SHORE = np.array([196, 207, 213.]), np.array([218, 226, 229.])   # open water, water along the coast
+src, out = sys.argv[1:3]
+scale, x0, y0 = map(float, sys.argv[3:6]) if len(sys.argv) > 5 else (1, 0, 0)
 
-tone = sys.argv[1] if len(sys.argv) > 1 else "pale"
-out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "assets/scans/film.jpg"
-lo, hi, gamma = TONES[tone]
+rgb = np.asarray(Image.open(src).convert("RGB")).astype("f4")[:, :-64]             # without the viewer's button
+g = rgb.mean(-1)
+vals, n = np.unique(g.round().astype(int), return_counts=True)
+flat = vals[n.argmax()]
+blue = rgb[..., 2] - rgb[..., 0] > 14
+dev = cv2.blur((np.abs(g - flat) > 1.5).astype("f4"), (5, 5))
+sea = ((dev < .3) | (cv2.dilate(blue.astype("u1"), np.ones((9, 9))) > 0)).astype("u1")
+k, lab, st, _ = cv2.connectedComponentsWithStats(sea)
+sea = np.isin(lab, [i for i in range(1, k) if st[i, 4] > 9000]).astype("u1")       # lakes and level fields stay land
+k, lab, st, _ = cv2.connectedComponentsWithStats(1 - sea)
+sea[np.isin(lab, [i for i in range(1, k) if st[i, 4] < 90 or min(st[i, 2], st[i, 3]) < 16 < 400 < max(st[i, 2], st[i, 3])])] = 1   # lines of the viewer
+M = np.float32([[scale, 0, x0], [0, scale, y0]])
+land = cv2.warpAffine((1 - sea).astype("f4"), M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0).clip(0, 1)
+g = cv2.warpAffine(np.where(sea, flat, g), M, (W, H), flags=cv2.INTER_CUBIC, borderValue=float(flat))
 
-a = np.asarray(Image.open(SRC).convert("L")).astype("f4")
-a = a[: a.shape[0] - 34, : a.shape[1] - 40]               # the viewer's button in the corner
-p0, p1 = np.percentile(a, [.5, 99.5])
-t = cv2.resize((a - p0) / (p1 - p0), None, fx=1.3, fy=1.3, interpolation=cv2.INTER_CUBIC).clip(0, 1)
-v = lo + (hi - lo) * t ** gamma
-v += np.random.default_rng(3).normal(0, 1.2, v.shape)     # fine grain against banding
-rgb = np.stack([v * .985, v, v * 1.012], -1).clip(0, 255).astype("u1")
-Image.fromarray(rgb).save(out, quality=80, optimize=True, progressive=True)
-print(out, rgb.shape, out.stat().st_size // 1024, "KB")
+lo, hi = np.percentile(g[land > .5], [.5, 99.5])
+t = ((g - lo) / (hi - lo)).clip(0, 1)
+v = 112 + 136 * t ** .75
+relief = np.stack([v * .99, v, v * 1.008], -1)
+near = sum(cv2.GaussianBlur(land, (0, 0), s) for s in (14, 45, 110)) / 3
+water = SEA + (SHORE - SEA) * (near * 1.9).clip(0, 1)[..., None]
+a = cv2.GaussianBlur(land, (0, 0), .8)[..., None]
+img = water * (1 - a) + relief * a + np.random.default_rng(3).normal(0, 1.1, (H, W, 1))
+Image.fromarray(img.clip(0, 255).astype("u1")).save(out, quality=82, optimize=True, progressive=True)
