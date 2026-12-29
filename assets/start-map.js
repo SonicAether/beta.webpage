@@ -14,7 +14,7 @@
   };
   let tone = TONES[root.tone] || TONES.deep;
   // the first view: the southern half of Mjältön whole, as large as the window allows; on a phone the island from the top down, with open sea below
-  const START = { x: 26881, y: 14465, w: 6961, h: 3814 }, TALL = { x: 26190, y: 12230, w: 3230, h: 3900 };
+  const START = { x: 26881, y: 14465, w: 6961, h: 3814 }, TALL = { x: 26215, y: 11720, w: 3620, h: 4750 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const cv = $("#map"), gl = cv.getContext("webgl", { alpha: false, antialias: false });
@@ -78,34 +78,6 @@
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   };
 
-  /* ── the places (tools/start_signs.py): each is built into the height model and lit like the land, a piece of 512 m; its name lies
-        off the coast, as low islands of 1024 x 512 m or as light on the water ── */
-  const GLOW = prog(`
-    attribute vec4 a; uniform vec2 uBox, uAt; uniform float uS, uTime, uPx, uLit; varying float vA;
-    void main() {
-      vec2 p = uAt + a.xy * uS + vec2(sin(uTime * 0.5 + a.z * 40.0), cos(uTime * 0.43 + a.w * 50.0)) * 0.5;
-      gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = clamp(uS * 7.0, 1.25, 3.4) * uPx;
-      vA = (0.5 + 0.5 * pow(0.5 + 0.5 * sin(uTime * (0.5 + 1.6 * a.z) + a.w * 61.0), 3.0)) * uLit;
-    }`, `uniform vec3 uIce; varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uIce * vA, 1.0); }`);
-  const sign = (src) => { const o = {}; load(src).then((img) => {
-    o.img = img; const t = o.tex = texture(img, gl.RGBA); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); due = true; }, () => {}); return o; };
-  function sprinkle(o) {                                      // the name as points: spread over the letters, a few beside them
-    const c = document.createElement("canvas"), W0 = c.width = 512, H0 = c.height = 256, x = c.getContext("2d"); x.drawImage(o.img, 0, 0, W0, H0); const d = x.getImageData(0, 0, W0, H0).data, f = []; let seed = 11; const n = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70000; i++) { const a = n() * W0, b = n() * H0, q = d[((b | 0) * W0 + (a | 0)) * 4 + 3] / 255; if (q > .8 || n() < q * .03) f.push(a * 2, b * 2, n(), n()); }
-    o.buf = gl.createBuffer(); o.n = f.length / 4; gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f), gl.STATIC_DRAW);
-  }
-  function signs(x0, y0, s) {
-    const box = (t, x, y, a, b, lit) => { const px = (x - x0) * s, py = (y - y0) * s; if (px > w || py > h || px + a * s < 0 || py + b * s < 0) return;
-      gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform3f(LAND.u.uLand, ...tone.land.map((v) => v * lit)); gl.uniform4f(LAND.u.uCut, 0, 0, 1, 1); gl.uniform4f(LAND.u.uAt, px / w, py / h, a * s / w, b * s / h); gl.uniform1f(LAND.u.uA, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    const kind = document.documentElement.dataset.names || "land";
-    for (const p of places) { p.lit += ((p.hot ? 1 : 0) - p.lit) * .16; if (Math.abs((p.hot ? 1 : 0) - p.lit) > .01) due = true;
-      if (p.mark.tex) box(p.mark.tex, p.site[0] - 256, p.site[1] - 256, 512, 512, 1 + .3 * p.lit); if (kind === "land" && p.name.tex) { const [x, y] = at(p); box(p.name.tex, x, y, 1024, 512, 1.5 + 3 * Math.max(0, .3 - s) + .55 * p.lit); } }
-    if (kind !== "light") return;
-    gl.useProgram(GLOW.p); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform2f(GLOW.u.uBox, w, h); gl.uniform1f(GLOW.u.uS, s); gl.uniform1f(GLOW.u.uTime, time); gl.uniform1f(GLOW.u.uPx, r); gl.uniform3fv(GLOW.u.uIce, tone.ice);
-    for (const p of places) { if (!p.name.img) continue; if (!p.name.buf) sprinkle(p.name); const [x, y] = at(p); gl.bindBuffer(gl.ARRAY_BUFFER, p.name.buf); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.uniform2f(GLOW.u.uAt, (x - x0) * s, (y - y0) * s); gl.uniform1f(GLOW.u.uLit, .8 + .5 * p.lit); gl.drawArrays(gl.POINTS, 0, Math.ceil(p.name.n * Math.min(1, 9 * s * s))); }
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
-  }
-
   /* ── the tiles: fetched when they come into view; until then the coarser one stands in ── */
   const HAVE = window.START_TILES.map((l) => new Set(l.split(" "))), FINE = window.START_FINE, tiles = new Map(), KEEP = Math.min(innerWidth, innerHeight) < 600 ? 40 : 90;
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = no; i.src = src; });
@@ -154,19 +126,29 @@
       if (a < 1) { for (let j = k + 1; j < STEPS; j++) { const o = tiles.get(j + "/" + (x >> (j - k)) + "-" + (y >> (j - k))); if (o && o.tex) { put(o, j, x, y, 1); break; } } if (a) fading = true; }
       if (a) put(t, k, x, y, a);
     }
-    tidy(); due = fading || (due && waiting > 0); signs(x0, y0, s); names(x0, y0, s);
+    tidy(); due = fading || (due && waiting > 0); names(x0, y0, s);
   }
 
-  /* ── the links: each lies over its name and moves with the map ── */
-  const places = [...document.querySelectorAll("[data-at]")].map((el) => {
-    const p = (v) => v.split(",").map((n) => n * U), id = el.dataset.sign, o = { el, wide: p(el.dataset.at), tall: p(el.dataset.tall || el.dataset.at), site: p(el.dataset.site), lit: 0, hot: false, mark: sign(`${BASE}signs/${id}-place.webp${V}`), name: sign(`${BASE}signs/${id}-name.webp${V}`) };
-    for (const [n, v] of [["pointerenter", true], ["pointerleave", false], ["focusin", true], ["focusout", false]]) el.addEventListener(n, () => { o.hot = v; due = true; }); return o;
+  /* ── the places: a small sign on the shore, the name beside it in the water. The lettering keeps its size, as on a map
+        that is drawn anew for each scale; a name that follows the coast (data-line) takes its course from the map ── */
+  const NS = "http://www.w3.org/2000/svg", places = [...document.querySelectorAll("[data-at]")].map((el, n) => {
+    const p = (v) => v.split(",").map((q) => +q), line = el.dataset.line.split(" ").map(p), g = (t, o, to) => { const e = document.createElementNS(NS, t); for (const k in o) e.setAttribute(k, o[k]); return to.appendChild(e); };
+    const svg = g("svg", { width: 1, height: 1, "aria-hidden": "true" }, el.firstElementChild), path = g("path", { id: "line" + n, fill: "none" }, svg), text = g("text", { "text-anchor": "middle" }, svg); g("textPath", { href: "#line" + n, startOffset: "50%" }, text).textContent = el.querySelector("span").textContent;
+    return { el, at: p(el.dataset.at), site: p(el.dataset.site), sign: el.querySelector("i"), line, path };
   });
-  const at = (p) => (tall ? p.tall : p.wide);                 // the corner of the name's piece
-  let away = false;
+  let away = false, drawn = 0;
   function names(x0, y0, s) {
-    let out = s < first * .55 ? 1 : 0; $("#stage").style.setProperty("--m", s.toFixed(5) + "px");
-    for (const p of places) { const [x, y] = at(p), a = (x - x0) * s, b = (y - y0) * s; p.el.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`; const c = (p.site[0] - x0) * s, d = (p.site[1] - y0) * s; if (p.el.dataset.page !== undefined && (c < 0 || d < 0 || c > w || d > h)) out++; if (p.el.id === "radio") { ring.x = p.site[0]; ring.y = p.site[1]; } }
+    let out = s < first * .55 ? 1 : 0; const again = s !== drawn; drawn = s;
+    for (const p of places) {
+      const f = ([x, y]) => [((x - p.at[0]) * s).toFixed(1), ((y - p.at[1]) * s).toFixed(1)], c = (p.site[0] - x0) * s, d = (p.site[1] - y0) * s;
+      p.el.style.transform = `translate(${((p.at[0] - x0) * s).toFixed(1)}px, ${((p.at[1] - y0) * s).toFixed(1)}px)`;
+      if (again) {
+        const [a, b] = f(p.site); p.sign.style.transform = `translate(${a}px, ${b}px)`;
+        const l = p.el.dataset.below === undefined ? p.line : p.line.map((e, i) => { const a = p.line[Math.max(0, i - 1)], b = p.line[Math.min(p.line.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) * s / 12; return [e[0] - (b[1] - a[1]) / n, e[1] + (b[0] - a[0]) / n]; }), q = (i) => l[Math.max(0, Math.min(l.length - 1, i))];
+        p.path.setAttribute("d", "M" + f(l[0]) + l.slice(1).map((e, i) => { const a = q(i - 1), b = q(i), c = q(i + 2); return "C" + f([b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6]) + " " + f([e[0] - (c[0] - b[0]) / 6, e[1] - (c[1] - b[1]) / 6]) + " " + f(e); }).join(""));
+      }
+      if (p.el.dataset.page !== undefined && (c < 0 || d < 0 || c > w || d > h)) out++; if (p.el.id === "radio") { ring.x = p.site[0]; ring.y = p.site[1]; }
+    }
     if (!!out !== away) { away = !!out; body.classList.toggle("away", away); }
   }
   let first = 1;
@@ -175,7 +157,6 @@
     const a = innerWidth, b = innerHeight; if (a === w && b === h) return; w = a; h = b; r = Math.min(devicePixelRatio || 1, 2); tall = w < h * .8; body.classList.toggle("tall", tall);
     cv.width = Math.round(w * r); cv.height = Math.round(h * r);
     const n = nDots = Math.min(9e5, Math.round((Math.max(w, h) + 60) ** 2 * 4 / 30)), f = new Float32Array(n * 4); let seed = 7; for (let i = 0; i < n * 4; i++) f[i] = (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const p of places) { const l = p.el.firstElementChild, i = l.querySelector("i") || l.appendChild(document.createElement("i")), [x, y] = at(p), right = p.el.classList.contains("right") ? 940 - +p.el.style.getPropertyValue("--wide") : 36; i.style.setProperty("--x", p.site[0] - x - right); i.style.setProperty("--y", p.site[1] - y - 72); }
     gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
     if (!touched) { begin(); first = view.s; } else hold(); due = true;
   }
@@ -218,7 +199,6 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("names", () => { due = true; });
   addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();

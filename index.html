@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-type="coast" lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Sofia+Sans+Extra+Condensed:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=202612281535">
 <style>
 /* Start: a map to be shifted and brought closer (assets/start-map.js). The pages of the site are the towns on it. */
@@ -29,17 +29,26 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #stage > :not(#map) { opacity: 0; transition: opacity 1.1s ease .15s; } .ready #stage > :not(#map) { opacity: 1; }
 [data-at] { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: 0; }
-/* the names are drawn into the map; the links lie over them, --m is the length of a metre */
-.town a, .town button { position: absolute; left: calc(var(--m) * 36); top: calc(var(--m) * 72); height: calc(var(--m) * 300); width: calc(var(--m) * (var(--wide) + 48)); font-size: calc(var(--m) * 152); color: transparent; text-decoration: none; white-space: nowrap; user-select: none; -webkit-user-select: none; }
-.town.right a { left: auto; right: calc(var(--m) * -988); }
-.town span { display: block; font: 700 1em/calc(var(--m) * 150) "Sofia Sans Extra Condensed", sans-serif; letter-spacing: calc(var(--m) * 13); text-transform: uppercase; text-align: left; padding-left: calc(var(--m) * 24); } .town.right span { text-align: right; padding: 0 calc(var(--m) * 11) 0 0; }
-.town i { position: absolute; left: calc(var(--m) * (var(--x) - 125)); top: calc(var(--m) * (var(--y) - 125)); width: calc(var(--m) * 250); height: calc(var(--m) * 250); border-radius: 50%; }                      /* the place itself is part of the link */
-.town :focus-visible { outline: 1.5px solid var(--ice); outline-offset: 2px; }
-/* draft: the names as plain lettering */
-[data-names=type] .town span { color: var(--name); font-weight: 500; } [data-names=type] .town :is(a, button):is(:hover, :focus-visible, [aria-pressed=true]) span { color: var(--ice); }
+/* a place: a sign on the shore and its name in the water. --k lets the lettering grow a little on large screens */
+#stage { --k: clamp(1, calc(.55 + 100vw / 3200px), 1.35); }
+.town a, .town button { color: var(--name); text-decoration: none; font: var(--t-font); letter-spacing: var(--t-space, 0); text-transform: var(--t-case, none); font-size: calc(var(--t-size) * var(--k, 1)); }
+.town span { position: absolute; left: 0; top: 0; transform: translateY(-50%); padding: 12px 14px 12px 4px; white-space: nowrap; line-height: 1.15; text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 7px var(--halo); }
+.town.right span { left: auto; right: 0; padding: 12px 4px 12px 14px; }
+.town i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; } .town i::before { content: ""; position: absolute; left: 12px; top: 12px; width: 6px; height: 6px; box-sizing: border-box; border: 1.25px solid var(--name); border-radius: 50%; background: #0a0e11; box-shadow: 0 0 3px 1px var(--halo); }
+#radio i::before { background: var(--name); } #radio i::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--name); border-radius: 50%; }
+.town svg { position: absolute; left: 0; top: 0; overflow: visible; display: none; } .town text { fill: currentColor; paint-order: stroke; stroke: rgba(3, 5, 10, .75); stroke-width: 3px; stroke-linejoin: round; pointer-events: bounding-box; cursor: pointer; }
+.town :is(a, button):is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--ice); outline: 0; } .town :focus-visible span { outline: 1px solid var(--ice); outline-offset: -6px; }
+/* the lettering: draft, six proposals after printed maps */
+:root { --t-font: 400 14px "Old Standard TT", serif; --t-size: 16px; --t-space: .02em; }
+[data-type=coast] { --t-font: italic 400 14px "Old Standard TT", serif; --t-size: 17px; --t-space: .14em; } [data-type=coast] .town svg { display: block; } [data-type=coast] .town span { opacity: 0; pointer-events: none; }
+[data-type=swiss] { --t-font: 400 14px "Istok Web", sans-serif; --t-size: 13px; --t-space: .015em; }
+[data-type=survey] { --t-font: 400 14px "Archivo", sans-serif; --t-size: 11px; --t-space: .16em; --t-case: uppercase; }
+[data-type=stencil] { --t-font: 400 14px "National Park", sans-serif; --t-size: 13.5px; --t-space: .06em; }
+[data-type=sheet] { --t-font: 300 14px "Martian Mono", monospace; --t-size: 10px; --t-space: .02em; }
+.tall #stage { --k: .9; } .tall { --t-size: 14.5px; } [data-type=coast] .tall { --t-size: 15px; --t-space: .05em; } [data-type=swiss] .tall { --t-size: 13px; } [data-type=survey] .tall { --t-size: 10.5px; --t-space: .06em; } [data-type=stencil] .tall { --t-size: 13px; --t-space: .02em; } [data-type=sheet] .tall { --t-size: 10px; --t-space: 0; }
 /* the name of the site belongs to the page, not to the map */
-#word { position: fixed; z-index: 1; margin: 0; right: max(2.6vw, env(safe-area-inset-right, 0px)); bottom: calc(5.2vw + env(safe-area-inset-bottom, 0px)); font-family: var(--f-text); font-weight: 300; font-variation-settings: "opsz" 72; font-size: min(11.2vw, 30vh); line-height: .84; letter-spacing: -.015em; color: var(--ink); pointer-events: none; }
-#word span { display: block; } .tall #word { right: auto; left: 20px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: min(29vw, 17vh); }
+#word { position: fixed; z-index: 1; margin: 0; right: max(2.6vw, env(safe-area-inset-right, 0px)); bottom: calc(max(52px, 4vw) + env(safe-area-inset-bottom, 0px)); font-family: var(--f-text); font-weight: 300; font-variation-settings: "opsz" 72; font-size: min(8vw, 22vh); line-height: .84; letter-spacing: -.015em; color: var(--ink); pointer-events: none; }
+#word span { display: block; } .tall #word { right: auto; left: 20px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: min(23vw, 14vh); }
 .ready.away #stage > #word { opacity: 0; transition: opacity .5s; }
 /* once the towns are out of sight: the way back, and the menu as on the other pages */
 #top { position: fixed; z-index: 2; inset: 0 0 auto 0; padding: calc(18px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) 0 max(22px, env(safe-area-inset-left, 0px)); opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; pointer-events: none; text-shadow: 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 7px var(--halo); }
@@ -55,12 +64,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   <canvas id="map" aria-hidden="true"></canvas>
   <h1 id="word"><span>Sonic</span><span>Aether</span></h1>
   <nav aria-label="Places">
-    <div class="town right" data-page data-sign="field" data-at="24540,13260" data-tall="24540,13260" data-site="25712,13490" style="--wide: 698"><a href="fieldrec.html"><span>Field</span><span>Recordings</span></a></div>
-    <div class="town" data-page data-sign="aron" data-at="26930,14790" data-tall="26930,14790" data-site="26775,14590" style="--wide: 473"><a href="aronstadler.html"><span>Aron</span><span>Stadler</span></a></div>
-    <div class="town" data-page data-sign="film" data-at="27160,13130" data-tall="27160,13130" data-site="26800,13545" style="--wide: 495"><a href="sound.html"><span>Sound</span><span>For Film</span></a></div>
-    <div class="town right" data-page data-sign="about" data-at="24000,15060" data-tall="24240,15560" data-site="25290,15260" style="--wide: 501"><a href="about.html"><span>About</span><span>Contact</span></a></div>
+    <div class="town right" data-page data-at="25545,13490" data-site="25605,13490" data-line="25395,14110 25500,13850 25530,13550 25505,13250 25460,13000 25390,12700"><a href="fieldrec.html"><i></i><span>Field Recordings</span></a></div>
+    <div class="town" data-page data-at="27175,14770" data-site="27090,14770" data-line="26890,14920 27050,14930 27190,14870 27260,14740 27310,14480 27340,14200" data-below><a href="aronstadler.html"><i></i><span>Aron Stadler</span></a></div>
+    <div class="town" data-page data-at="27085,13490" data-site="27015,13490" data-line="27190,12800 27145,13150 27125,13480 27180,13700 27265,13950 27350,14120"><a href="sound.html"><i></i><span>Sound For Film</span></a></div>
+    <div class="town right" data-page data-at="25255,15690" data-site="25325,15690" data-line="25200,15800 25270,16010 25430,16165 25650,16205 25870,16150 26040,16010 26130,15860" data-below><a href="about.html"><i></i><span>About Contact</span></a></div>
   </nav>
-  <div class="town" id="radio" data-sign="radio" data-at="26850,15640" data-tall="26850,15640" data-site="26706,15868" style="--wide: 411"><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><span>Aether</span><span>Radio</span></button></div>
+  <div class="town" id="radio" data-at="26850,15868" data-site="26706,15868" data-line="26590,16050 26700,16180 26830,16150 26895,15970 26905,15700 26860,15480" data-below><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><i></i><span>Aether Radio</span></button></div>
 </main>
 <header id="top" class="top">
   <div class="brand"><a href="index.html" id="home" title="Back to the beginning">SONIC AETHER</a></div>
