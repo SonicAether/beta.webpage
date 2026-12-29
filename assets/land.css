@@ -1,8 +1,9 @@
-/* Aron Stadler: a map, and the names on it. The serif is for the artist and the tracks, the mono face for all else. */
+/* Aron Stadler: a map, and the names on it. The artist and the tracks are lettered like title and map of the start page, the mono face is for all else. */
 :root {
   --void: #070a0d; --ink: #f2f3f4; --dim: #a7abaf; --accent: #8fcbf5;
   --f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --f-text: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --f-map: "Old Standard TT", "Newsreader", Georgia, serif;
   --l: max(22px, env(safe-area-inset-left, 0px)); --r: max(22px, env(safe-area-inset-right, 0px));
   color-scheme: dark;
 }
@@ -25,10 +26,9 @@ footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; b
 
 #names { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .name { cursor: pointer; outline: none; transition: opacity .9s ease; }
-.name text { fill: #d8edfb; stroke: rgba(7, 8, 8, .8); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; user-select: none; -webkit-user-select: none; transition: fill .3s; }
+.name text { font-family: var(--f-map); font-style: italic; fill: #d8edfb; stroke: rgba(7, 8, 8, .8); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; user-select: none; -webkit-user-select: none; transition: fill .3s; }
 .name path { fill: none; stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
 .name:hover text, .name:focus-visible text, .name.on text { fill: var(--accent); }
-.water text { font-style: italic; }
 .chosen .name { opacity: .4; }
 .chosen .name:hover, .chosen .name:focus-visible { opacity: .85; }
 .chosen .name.on { opacity: 1; }
@@ -41,14 +41,14 @@ nav a { font-family: var(--f-mono); color: var(--dim); text-decoration: none; fo
 nav a:hover, nav a[aria-current] { color: var(--ink); }
 
 /* the title of the sheet */
-h1 { position: fixed; left: calc(var(--l) - 10px); top: 92px; margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-style: italic; font-weight: 200; font-size: min(10.2vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none; }
+h1 { position: fixed; left: calc(var(--l) - 10px); top: 92px; margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 300; letter-spacing: -.015em; font-size: min(10.2vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none; }
 
 /* the legend */
 footer { font-stretch: 87.5%; }
 footer { position: fixed; left: var(--l); right: var(--r); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 12px 32px; pointer-events: none; }
 footer a, footer button, footer input { pointer-events: auto; }
 #line { grid-area: 1 / 2; padding-bottom: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .06em; color: var(--dim); }
-#line b { font-family: var(--f-text); letter-spacing: 0; font-weight: 300; font-style: italic; font-size: 24px; color: var(--ink); }
+#line b { font-family: var(--f-map); letter-spacing: .04em; font-weight: 400; font-style: italic; font-size: 24px; color: var(--ink); }
 #line a, #line button { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgba(242, 243, 244, .35); text-underline-offset: 4px; }
 #line a:hover, #line button:hover { color: var(--accent); }
 #line .t { font-variant-numeric: tabular-nums; }
@@ -79,7 +79,7 @@ summary { display: block; list-style: none; } summary::-webkit-details-marker { 
   .roam h1, .roam .rest, .roam #albums { opacity: 0; } .roam .rest *, .roam #albums * { pointer-events: none; } .roam .shade { opacity: .45; }
   footer { grid-template-columns: 1fr; gap: 0; } #line, #albums, .rest { grid-area: auto; }
   nav ul { gap: 4px 12px; max-width: 58vw; }
-  h1 { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 40px; font-weight: 300; }
+  h1 { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 40px; }
   .shade { background: linear-gradient(180deg, rgba(7,10,13,.92) 0, rgba(7,10,13,.72) 110px, rgba(7,10,13,0) 220px), linear-gradient(0deg, rgba(7,10,13,.94) 0, rgba(7,10,13,.7) 70px, rgba(7,10,13,0) 170px); }
   #line { margin-bottom: 8px; }
   footer::before { height: 360px; background: linear-gradient(0deg, rgba(7,10,13,.92) 0, rgba(7,10,13,.8) 200px, rgba(7,10,13,0) 320px); }
