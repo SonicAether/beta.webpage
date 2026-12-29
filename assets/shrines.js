@@ -1115,7 +1115,7 @@ const wayMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(mix(uFlame, vec3(1.0), core * 0.35), min(a, 1.0));
     }`,
 });
-fetch(TERRAIN + "../route.json?v=2").then((r) => r.json()).then((j) => { WAY.legs = j.legs; WAY.km = j.km; if (eu) buildWay(); }).catch(() => {});   // v=2: thirteen shrines; raise it whenever the way changes
+fetch(TERRAIN + "../route.json?v=3").then((r) => r.json()).then((j) => { WAY.legs = j.legs; WAY.km = j.km; if (eu) buildWay(); }).catch(() => {});   // v=3: fourteen shrines; raise it whenever the way changes
 function buildWay() {
   if (!WAY.legs.length || WAY.mesh) return;
   WAY.at = [0];

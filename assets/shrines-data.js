@@ -15,47 +15,28 @@
 // with the picture's id on Cloudinary (delivered small and without its metadata).
 // way: optional, the way across a scan led by hand: [u, v] points and shrine ids, from edge to edge; between
 // them it still finds its footpath over land (otherwise it is found over the ground from edge to edge).
-// Order and numbers follow the pilgrim way, from the south-west (S-01, Greenore Point) to the north-east
-// (S-13, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
+// Order and numbers follow the pilgrim way, from the south-west (S-01, St. Helens) to the north-east
+// (S-14, Skedbrosjön); the way itself is assets/route.json (tools/route.py).
 export const SHRINES = [
   {
-    id: "S-01",   // until 11/2026: S-09
-    place: "Greenore Point",   // its name on the map
-    name: "Cliff coast, singing fence, distant surf",
-    region: "Greenore Point, Rosslare, County Wexford, IE",
-    coords: "52.2412° N, 6.3161° W · 12 m",
-    date: "2025-11-28",
-    time: "17:48",
-    temp: "10 °C",
-    weather: "overcast",
-    wind: "4 Bft SW",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
+    id: "S-01",   // from the reels (Field Atlas); place approximate
+    place: "St. Helens",   // its name on the map
+    name: "Sand beach, surf",
+    region: "St. Helens Bay, Rosslare, County Wexford, IE",
+    coords: "≈ 52.23° N, 6.32° W",
+    date: "—",
+    time: "19:21",
+    temp: "7 °C",
+    weather: "—",
+    wind: "—",
     rig: "—",
-    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834151/SingenderzaunGrenorePointIrlandSHORT_mdrrik.mp3",
+    src: "assets/audio/surf-st-helens.mp3",
     area: "Wexford",
-    geo: [52.241157637124, -6.3161070557458],   // exactly as in the file's tags
-    // the scan shows the coast at Tramore, County Waterford, in its own outline, the sea filled in along the shore
-    relief: 0.3,
-    walls: true,          // cliff faces drawn down to the sea
-    spot: [0.6871, 0.7433],   // on the cliffs of the eastern headland, above the sea
-    // the way across this scan, led by hand over land: from the eastern edge along the coast to S-01,
-    // north over the headland, round the head of the bay and the town, down the western cliffs to S-02,
-    // and away to the western edge
-    way: [[0.895, 0.648], "S-01", [0.7506, 0.4642], [0.6337, 0.34], [0.50, 0.345], [0.40, 0.50], "S-02", [0.125, 0.722]],
-    near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
-    km: 7.7,              // width of the scan, for the scale bar
-    source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
-    synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
-    prayer: [
-      "Müde<br>und einsam.<br>Müde,<br>bis der Verstand schmerzt.<br>Von den Klippen<br>rinnt Salzwasser.<br>Taub die Finger,<br>bebend die Knie.<br>Jetzt gilt es,<br>jetzt darfst du nicht loslassen.",
-      "Andrer Weg<br>hat Rastplätze<br>in der Sonne<br>sich zu begegnen.<br>Aber dieser Weg<br>ist der deine,<br>und es gilt jetzt,<br>jetzt darfst du nicht versagen.",
-      "Weine,<br>wenn du kannst,<br>weine,<br>doch klage nicht.<br>Dich wählte der Weg –<br>und du sollst danken.",
-    ],
-    prayerBy: "Dag Hammarskjöld",
-    prayerEn: [
-      "Tired<br>and lonely.<br>Tired,<br>until the mind aches.<br>Down the cliffs<br>runs salt water.<br>Numb the fingers,<br>trembling the knees.<br>Now is the time,<br>now you must not let go.",
-      "Other ways<br>have resting places<br>in the sun<br>to meet one another.<br>But this way<br>is yours,<br>and now is the time,<br>now you must not fail.",
-      "Weep<br>if you can,<br>weep,<br>but do not complain.<br>The way chose you –<br>and you shall give thanks.",
-    ],
+    geo: [52.2300, -6.3220],   // approximate, on the beach
+    scan: false,          // waits for the scan of the real coast, from Rosslare Harbour to here
+    source: "",
+    synth: { wind: 0.4, water: 1.0, birds: 0.0, tone: 260 },
+    prayer: [],   // text to follow
   },
   {
     id: "S-02",   // until 11/2026: S-11
@@ -84,7 +65,47 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-03",   // until 11/2026: S-06
+    id: "S-03",   // until 11/2026: S-09
+    terrain: "s-01.png",   // the file keeps its first number
+    place: "Greenore Point",   // its name on the map
+    name: "Cliff coast, singing fence, distant surf",
+    region: "Greenore Point, Rosslare, County Wexford, IE",
+    coords: "52.2412° N, 6.3161° W · 12 m",
+    date: "2025-11-28",
+    time: "17:48",
+    temp: "10 °C",
+    weather: "overcast",
+    wind: "4 Bft SW",   // weather filled in from the Open-Meteo archive (ERA5), the hour nearest the recording
+    rig: "—",
+    src: "https://res.cloudinary.com/dainslgf8/video/upload/v1794834151/SingenderzaunGrenorePointIrlandSHORT_mdrrik.mp3",
+    area: "Wexford",
+    geo: [52.241157637124, -6.3161070557458],   // exactly as in the file's tags
+    // the scan shows the coast at Tramore, County Waterford, in its own outline, the sea filled in along the shore
+    relief: 0.3,
+    walls: true,          // cliff faces drawn down to the sea
+    spot: [0.6871, 0.7433],   // on the cliffs of the eastern headland, above the sea
+    // the way across this scan, led by hand over land: from the western edge to S-02, up the western cliffs, round the
+    // town and the head of the bay, south over the headland to S-03 and along the coast to the eastern edge
+    way: [[0.125, 0.722], "S-02", [0.40, 0.50], [0.50, 0.345], [0.6337, 0.34], [0.7506, 0.4642], "S-03", [0.895, 0.648]],
+    near: 0.74,           // the camera starts closer than in other scans: half of this one is sea
+    km: 7.7,              // width of the scan, for the scale bar
+    source: "LIDAR of the coast at Tramore, [GSI Ireland] · sea filled in",
+    synth: { wind: 0.6, water: 0.7, birds: 0.1, tone: 520 },
+    prayer: [
+      "Müde<br>und einsam.<br>Müde,<br>bis der Verstand schmerzt.<br>Von den Klippen<br>rinnt Salzwasser.<br>Taub die Finger,<br>bebend die Knie.<br>Jetzt gilt es,<br>jetzt darfst du nicht loslassen.",
+      "Andrer Weg<br>hat Rastplätze<br>in der Sonne<br>sich zu begegnen.<br>Aber dieser Weg<br>ist der deine,<br>und es gilt jetzt,<br>jetzt darfst du nicht versagen.",
+      "Weine,<br>wenn du kannst,<br>weine,<br>doch klage nicht.<br>Dich wählte der Weg –<br>und du sollst danken.",
+    ],
+    prayerBy: "Dag Hammarskjöld",
+    prayerEn: [
+      "Tired<br>and lonely.<br>Tired,<br>until the mind aches.<br>Down the cliffs<br>runs salt water.<br>Numb the fingers,<br>trembling the knees.<br>Now is the time,<br>now you must not let go.",
+      "Other ways<br>have resting places<br>in the sun<br>to meet one another.<br>But this way<br>is yours,<br>and now is the time,<br>now you must not fail.",
+      "Weep<br>if you can,<br>weep,<br>but do not complain.<br>The way chose you –<br>and you shall give thanks.",
+    ],
+  },
+  {
+    id: "S-04",   // until 11/2026: S-06
+    terrain: "s-03.png",   // the file keeps its first number
     place: "Arklow",   // its name on the map
     name: "Shingle beach, shallow waves",
     region: "South Beach, Arklow, County Wicklow, IE",
@@ -111,7 +132,8 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-04",   // until 11/2026: S-05
+    id: "S-05",   // until 11/2026: S-05
+    terrain: "s-04.png",   // the file keeps its first number
     place: "Hopelser Wald", side: "left",   // its name on the map
     name: "Hopelser Wald",
     region: "East Frisia, Lower Saxony, DE",
@@ -147,7 +169,8 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-05",   // until 11/2026: S-02
+    id: "S-06",   // until 11/2026: S-02
+    terrain: "s-05.png",   // the file keeps its first number
     place: "Spolsener Moor", side: "left",   // its name on the map
     name: "Purring moor, pine, birch",
     region: "Spolsener Moor, Uplengen, Lower Saxony, DE",
@@ -177,7 +200,7 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-06",   // from the reels (Field Atlas), December 2026; place approximate
+    id: "S-07",   // from the reels (Field Atlas), December 2026; place approximate
     place: "Spolsener Moor, cranes",   // its name on the map
     site: "Spolsener Moor",   // so close to that shrine that both share one cross, also from close by
     name: "Forest edge, moor, cranes",
@@ -202,7 +225,7 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-07",   // until 12/2026: S-06
+    id: "S-08",   // until 12/2026: S-06
     terrain: "s-06.png",   // the file keeps its first number
     place: "Bohlenbergerfeld",   // its name on the map
     name: "The night of the Billy Witch",
@@ -231,7 +254,7 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-08",   // from the reels (Field Atlas), December 2026; place approximate
+    id: "S-09",   // from the reels (Field Atlas), December 2026; place approximate
     place: "Petershörn",   // its name on the map
     name: "Dike, grazing sheep",
     region: "Petershörn, Jadebusen, Lower Saxony, DE",
@@ -251,7 +274,7 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-09",   // until 12/2026: S-07
+    id: "S-10",   // until 12/2026: S-07
     terrain: "s-07.png",   // the file keeps its first number
     place: "Vareler Schleuse",   // its name on the map
     name: "Incoming flood tide",
@@ -272,7 +295,7 @@ export const SHRINES = [
     spot: [0.2927, 0.5488],   // on the bank at the sluice, where the Jade and the harbour channel meet
     km: 4.6,              // width of the scan, for the scale bar
     // in along the harbour to the sluice, out to the shrine, and away south on the crown of the dike
-    way: [[0.01, 0.545], [0.09, 0.545], [0.165, 0.548], "S-09", [0.185, 0.575], [0.201, 0.6], [0.208, 0.63], [0.214, 0.66], [0.221, 0.69], [0.229, 0.72], [0.242, 0.75], [0.256, 0.78], [0.271, 0.81], [0.292, 0.84], [0.314, 0.87], [0.336, 0.9], [0.358, 0.93], [0.382, 0.96], [0.406, 0.99]],
+    way: [[0.01, 0.545], [0.09, 0.545], [0.165, 0.548], "S-10", [0.185, 0.575], [0.201, 0.6], [0.208, 0.63], [0.214, 0.66], [0.221, 0.69], [0.229, 0.72], [0.242, 0.75], [0.256, 0.78], [0.271, 0.81], [0.292, 0.84], [0.314, 0.87], [0.336, 0.9], [0.358, 0.93], [0.382, 0.96], [0.406, 0.99]],
     source: "LIDAR © GeoBasis-DE / [LGLN] (2020), CC BY 4.0 · Watt survey [EMODnet Bathymetry], CC BY 4.0",
     synth: { wind: 0.4, water: 0.8, birds: 0.4, tone: 380 },
     prayer: [
@@ -285,7 +308,7 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-10",   // from the reels (Field Atlas), December 2026; place approximate
+    id: "S-11",   // from the reels (Field Atlas), December 2026; place approximate
     place: "Bohusleden",   // its name on the map
     name: "Nordic spruce forest, rustling",
     region: "Bohusleden, Bohuslän, SE",
@@ -310,7 +333,7 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-11",   // until 12/2026: S-08
+    id: "S-12",   // until 12/2026: S-08
     terrain: "s-08.png",   // the file keeps its first number
     place: "Holmevatten",   // its name on the map
     name: "Lonely lake, gurgling water",
@@ -335,7 +358,7 @@ export const SHRINES = [
     prayer: [],   // text to follow
   },
   {
-    id: "S-12",   // until 12/2026: S-09
+    id: "S-13",   // until 12/2026: S-09
     terrain: "s-09.png",   // the file keeps its first number
     place: "Engerdal", side: "left",   // its name on the map
     name: "Northern forest, creek, soft rain",
@@ -358,7 +381,7 @@ export const SHRINES = [
     spot: [0.3502, 0.6442],   // the recorded coordinates
     km: 8.4,              // width of the scan, for the scale bar
     // up along the eastern foot of the fell, to the stream, then north-east between the lakes
-    way: [[0.500, 0.994], [0.506, 0.959], [0.511, 0.914], [0.509, 0.878], [0.504, 0.843], [0.496, 0.810], [0.486, 0.779], [0.471, 0.749], [0.454, 0.721], [0.432, 0.697], [0.407, 0.675], [0.373, 0.659], "S-12", [0.365, 0.625], [0.393, 0.604], [0.419, 0.580], [0.446, 0.554], [0.473, 0.524], [0.496, 0.493], [0.515, 0.461], [0.527, 0.429], [0.530, 0.396], [0.527, 0.364], [0.521, 0.335], [0.516, 0.307], [0.516, 0.279], [0.520, 0.250], [0.529, 0.221], [0.543, 0.193], [0.561, 0.165], [0.582, 0.139], [0.605, 0.115], [0.629, 0.096], [0.654, 0.089], [0.679, 0.087], [0.718, 0.095], [0.757, 0.099], [0.800, 0.087], [0.839, 0.057], [0.856, 0.030], [0.868, 0.007]],
+    way: [[0.500, 0.994], [0.506, 0.959], [0.511, 0.914], [0.509, 0.878], [0.504, 0.843], [0.496, 0.810], [0.486, 0.779], [0.471, 0.749], [0.454, 0.721], [0.432, 0.697], [0.407, 0.675], [0.373, 0.659], "S-13", [0.365, 0.625], [0.393, 0.604], [0.419, 0.580], [0.446, 0.554], [0.473, 0.524], [0.496, 0.493], [0.515, 0.461], [0.527, 0.429], [0.530, 0.396], [0.527, 0.364], [0.521, 0.335], [0.516, 0.307], [0.516, 0.279], [0.520, 0.250], [0.529, 0.221], [0.543, 0.193], [0.561, 0.165], [0.582, 0.139], [0.605, 0.115], [0.629, 0.096], [0.654, 0.089], [0.679, 0.087], [0.718, 0.095], [0.757, 0.099], [0.800, 0.087], [0.839, 0.057], [0.856, 0.030], [0.868, 0.007]],
     source: "LIDAR © [Kartverket], CC BY 4.0 · lakes and streams [NVE]",
     synth: { wind: 0.3, water: 0.8, birds: 0.2, tone: 320 },
     prayer: [
@@ -372,7 +395,7 @@ export const SHRINES = [
     ],
   },
   {
-    id: "S-13",   // until 12/2026: S-10
+    id: "S-14",   // until 12/2026: S-10
     terrain: "s-10.png",   // the file keeps its first number
     place: "Skedbrosjön",   // its name on the map
     name: "Skedbrosjön",
