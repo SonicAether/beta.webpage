@@ -171,7 +171,9 @@ function loudness(a) {
       p.el.style.transform = `translate(${((p.at[0] - x0) * s).toFixed(1)}px, ${((p.at[1] - y0) * s).toFixed(1)}px)`;
       if (again) {
         const [a, b] = f(p.site); p.sign.style.transform = `translate(${a}px, ${b}px)`;
-        const l = p.el.dataset.below === undefined ? p.line : p.line.map((e, i) => { const a = p.line[Math.max(0, i - 1)], b = p.line[Math.min(p.line.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) * s / 12; return [e[0] - (b[1] - a[1]) / n, e[1] + (b[0] - a[0]) / n]; }), q = (i) => l[Math.max(0, Math.min(l.length - 1, i))];
+        const e0 = p.el.dataset.below === undefined ? p.line : p.line.map((e, i) => { const a = p.line[Math.max(0, i - 1)], b = p.line[Math.min(p.line.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) * s / 12; return [e[0] - (b[1] - a[1]) / n, e[1] + (b[0] - a[0]) / n]; });
+        const on = ([x, y], [a, b]) => { const n = Math.hypot(x - a, y - b) * s / 30; return [x + (x - a) / n, y + (y - b) / n]; };      // 30 pixels longer at both ends: letters beyond the end of a line would be missing
+        const l = [on(e0[0], e0[1]), ...e0, on(e0[e0.length - 1], e0[e0.length - 2])], q = (i) => l[Math.max(0, Math.min(l.length - 1, i))];
         p.path.setAttribute("d", "M" + f(l[0]) + l.slice(1).map((e, i) => { const a = q(i - 1), b = q(i), c = q(i + 2); return "C" + f([b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6]) + " " + f([e[0] - (c[0] - b[0]) / 6, e[1] - (c[1] - b[1]) / 6]) + " " + f(e); }).join(""));
       }
     }

@@ -49,7 +49,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .moved #top, .still #top { opacity: 1; visibility: visible; transition: opacity .5s; } #top a { pointer-events: auto; }
 .top nav a { color: var(--ink); }
 #low { position: fixed; z-index: 2; right: max(22px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 18px; font-family: var(--f-text); font-size: 13px; color: var(--ink); text-shadow: 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 7px var(--halo); }
-#low button { font-size: 24px; font-weight: 300; line-height: 1; width: 30px; height: 34px; } #low div { display: flex; gap: 2px; }
+#low div button { font-size: 24px; font-weight: 300; line-height: 1; width: 30px; height: 34px; } #low div { display: flex; gap: 2px; }
+#source-btn { font: inherit; padding: 6px 0; margin: -6px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#source { position: fixed; left: max(22px, env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); margin: 0; line-height: 1.4; }
+.tall #low { gap: 8px; font-size: min(12.5px, 3.35vw); white-space: nowrap; } .tall #low div button { width: 27px; } @media (max-width: 860px) { #source { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); } } .tall #source { left: 20px; right: 20px; white-space: normal; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+.tall #word { transition: opacity .3s; } .tall:has(#source-btn[aria-expanded=true]) #word { opacity: 0; }
 .still #low div, .still #stage > * { display: none; } .still #stage { background: var(--void) url(assets/start/still.jpg) center / cover; }
 </style>
 </head>
@@ -78,11 +82,17 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <li><a href="about.html">ABOUT CONTACT_</a></li>
   </ul></nav>
 </header>
-<footer id="low"><div><button type="button" id="further" aria-label="Further away">−</button><button type="button" id="closer" aria-label="Closer">+</button></div><span>Daniel Aron de Jong © 2026 · <a href="privacy.html">Privacy</a></span></footer>
+<footer id="low"><div><button type="button" id="further" aria-label="Further away">−</button><button type="button" id="closer" aria-label="Closer">+</button></div><span>Daniel Aron de Jong © 2026 · <button type="button" id="source-btn" aria-expanded="false" aria-controls="source">Source</button> · <a href="privacy.html">Privacy</a></span>
+  <p id="source" hidden>Höga Kusten, Sweden. Elevation data <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a> (CC0), via <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">Mapterhorn</a></p></footer>
 
-<script src="assets/start/tiles.js?v=202612292200"></script>
-<script src="assets/start-map.js?v=202612292245" data-tiles="assets/start/"></script>
+<script src="assets/start/tiles.js?v=202612292244"></script>
+<script src="assets/start-map.js?v=202612292244" data-tiles="assets/start/"></script>
 <script>
+/* where the land comes from: opened by "Source" at the foot, closed by it, by Escape or by the next touch of the map */
+(() => {
+  const b = document.querySelector("#source-btn"), p = document.querySelector("#source"), show = (yes) => { p.hidden = !yes; b.setAttribute("aria-expanded", String(yes)); };
+  b.addEventListener("click", () => show(p.hidden)); addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); }); document.querySelector("#stage").addEventListener("pointerdown", () => show(false));
+})();
 /* Aether Radio: four stations, each a drone from the music of Aron Stadler. Rounds of five minutes (or data-round seconds),
    each begun over the long fade at the end of the last one */
 (() => {
