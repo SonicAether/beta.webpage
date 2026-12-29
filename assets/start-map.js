@@ -139,10 +139,10 @@
   let drawn = 0;
 
   /* ── found: sheep, on the islet in the south. Its sign has no name and shows only from close by; the nearer, the louder ── */
-  const flock = $("#flock"), radio = $("#radio"); let sheep = null;
+  const flock = $("#flock"); let sheep = null;
   const graze = (yes) => {
     if (yes && !sheep) { sheep = new Audio("assets/audio/sheep-petershoern.mp3"); sheep.loop = true; } if (!sheep) return;
-    if (yes) { if (radio.firstElementChild.getAttribute("aria-pressed") === "true") radio.firstElementChild.click(); sheep.volume = 0; sheep.play().catch(() => graze(false)); }
+    if (yes) { const on = $(".radio [aria-pressed=true]"); if (on) on.click(); sheep.volume = 0; sheep.play().catch(() => graze(false)); }
     flock.setAttribute("aria-pressed", String(yes)); flock.setAttribute("aria-label", yes ? "Stop listening" : "Listen");
   };
   flock.addEventListener("click", () => graze(flock.getAttribute("aria-pressed") !== "true"));
@@ -161,7 +161,6 @@
         const l = p.el.dataset.below === undefined ? p.line : p.line.map((e, i) => { const a = p.line[Math.max(0, i - 1)], b = p.line[Math.min(p.line.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) * s / 12; return [e[0] - (b[1] - a[1]) / n, e[1] + (b[0] - a[0]) / n]; }), q = (i) => l[Math.max(0, Math.min(l.length - 1, i))];
         p.path.setAttribute("d", "M" + f(l[0]) + l.slice(1).map((e, i) => { const a = q(i - 1), b = q(i), c = q(i + 2); return "C" + f([b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6]) + " " + f([e[0] - (c[0] - b[0]) / 6, e[1] - (c[1] - b[1]) / 6]) + " " + f(e); }).join(""));
       }
-      if (p.el === radio) { ring.x = p.site[0]; ring.y = p.site[1]; }
     }
     flock.style.transform = `translate(${((FLOCK.x - x0) * s).toFixed(1)}px, ${((FLOCK.y - y0) * s).toFixed(1)}px)`; flock.classList.toggle("near", s > least() * 1.7);
   }
@@ -194,7 +193,7 @@
     const t = trail.filter((q) => e.timeStamp - q[0] < 90); if (t.length > 1 && !calm) { const d = Math.max(16, e.timeStamp - t[0][0]); speed = [t.reduce((n, q) => n + q[1], 0) / d, t.reduce((n, q) => n + q[2], 0) / d]; const v = Math.hypot(...speed) * 580 / Math.min(w, h); if (v > 1) speed = speed.map((n) => n / v); }
   };
   addEventListener("pointerup", up); addEventListener("pointercancel", up);
-  stage.addEventListener("click", (e) => { if (moved >= 4) { e.preventDefault(); e.stopPropagation(); } }, true);      // a drag that began on a name is no click on it
+  stage.addEventListener("click", (e) => { if (moved >= 4 && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);      // a drag that began on a name is no click on it
   stage.addEventListener("dragstart", (e) => e.preventDefault());
   stage.addEventListener("dblclick", (e) => { if (!e.target.closest("a, button")) glide(2.2, e.clientX, e.clientY); });
   stage.addEventListener("wheel", (e) => { e.preventDefault(); speed = goal = null; const d = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 300 : 1); zoom(Math.exp(-Math.max(-160, Math.min(160, d)) * (e.ctrlKey ? .012 : .0022)), e.clientX, e.clientY); }, { passive: false });
@@ -213,6 +212,6 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     hear(dt); if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; if (e.detail) graze(false); });
+  addEventListener("radio", (e) => { const p = places.find((q) => q.el === e.detail); ring.to = p ? 1 : 0; if (p) { if (ring.x !== p.site[0]) ring.z = 0; [ring.x, ring.y] = p.site; graze(false); } });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();

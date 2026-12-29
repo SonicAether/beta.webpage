@@ -34,7 +34,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .town a, .town button { color: var(--name); text-decoration: none; font: italic 400 calc(17px * var(--k, 1)) "Old Standard TT", serif; letter-spacing: .14em; } .tall .town :is(a, button) { font-size: 13.5px; letter-spacing: .05em; }
 .town span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }                                          /* for screen readers; the drawn name follows the shore */
 .town i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; } .town i::before { content: ""; position: absolute; left: 12px; top: 12px; width: 6px; height: 6px; box-sizing: border-box; border: 1.25px solid var(--name); border-radius: 50%; background: #0a0e11; box-shadow: 0 0 3px 1px var(--halo); }
-#radio i::before { background: var(--name); } #radio i::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--name); border-radius: 50%; }
+.radio i::before { background: var(--name); } .radio i::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; box-sizing: border-box; border: 1px solid var(--name); border-radius: 50%; }
 .town svg { position: absolute; left: 0; top: 0; overflow: visible; } .town text { fill: currentColor; paint-order: stroke; stroke: rgba(3, 5, 10, .8); stroke-width: 4px; stroke-linejoin: round; pointer-events: bounding-box; cursor: pointer; }
 .town :is(a, button):is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--ice); outline: 0; } .town :focus-visible text { text-decoration: underline; }
 /* a sign without a name */
@@ -63,7 +63,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
     <div class="town" data-page data-at="27085,13490" data-site="27015,13490" data-line="27215,12560 27175,12850 27140,13150 27130,13480 27185,13700 27270,13950 27355,14130 27420,14330"><a href="sound.html"><i></i><span>Sound For Film</span></a></div>
     <div class="town right" data-page data-at="25255,15690" data-site="25325,15690" data-line="25170,15640 25200,15800 25270,16010 25430,16165 25650,16205 25870,16150 26040,16010 26130,15860 26190,15700" data-below><a href="about.html"><i></i><span>About Contact</span></a></div>
   </nav>
-  <div class="town" id="radio" data-at="26850,15868" data-site="26706,15868" data-line="26500,15930 26590,16060 26700,16180 26830,16150 26895,15970 26905,15700 26870,15480 26800,15330" data-below><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><i></i><span>Aether Radio</span></button></div>
+  <div class="town radio" data-at="26850,15868" data-site="26706,15868" data-line="26500,15930 26590,16060 26700,16180 26830,16150 26895,15970 26905,15700 26870,15480 26800,15330" data-below><button type="button" aria-pressed="false"><i></i><span>Aether Radio</span></button></div>
+  <div class="town radio" data-src="assets/audio/radio/aether-radio-ii.mp3" data-at="29626,8662" data-site="29626,8662" data-line="29690,8230 29830,8370 29895,8570 29860,8790 29750,8990 29590,9140 29390,9220"><button type="button" aria-pressed="false"><i></i><span>Aether Radio II</span></button></div>
+  <div class="town radio" data-src="assets/audio/radio/aether-radio-iii.mp3" data-at="23072,9380" data-site="23072,9380" data-line="23240,8940 23400,9090 23500,9290 23450,9510 23320,9700 23255,9900 23240,10120"><button type="button" aria-pressed="false"><i></i><span>Aether Radio III</span></button></div>
   <button id="flock" type="button" aria-pressed="false" aria-label="Listen"></button>
 </main>
 <header id="top" class="top">
@@ -81,14 +83,31 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <script src="assets/start/tiles.js"></script>
 <script src="assets/start-map.js" data-tiles="assets/start/" data-v=""></script>
 <script>
-/* Aether Radio: the transmission itself is assets/aether-transmission.js */
+/* Aether Radio. The first station is made as it plays (assets/aether-transmission.js). The other two are drones from the music
+   of Aron Stadler: rounds of five minutes, each begun over the long fade at the end of the last one */
 (() => {
-  const b = document.getElementById("listen"); let ctx = null, tx = null;
-  b.addEventListener("click", () => {
-    if (tx) { tx.stop(); tx = null; } else { const AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); ctx.resume(); tx = window.createTransmission(ctx, ctx.destination); tx.start(); }
-    b.setAttribute("aria-pressed", String(!!tx)); b.setAttribute("aria-label", tx ? "Aether Radio, end transmission" : "Aether Radio, start transmission");
-    dispatchEvent(new CustomEvent("radio", { detail: !!tx }));
-  });
+  const ROUND = 300; let ctx = null, on = null;
+  const live = () => { const AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); ctx.resume(); const tx = window.createTransmission(ctx, ctx.destination); return { start: () => tx.start(), stop: () => tx.stop() }; };
+  const rounds = (src) => {
+    const two = [new Audio(src), new Audio(src)]; let now = 0, level = 0, to = 0, timer = 0;
+    const next = (e) => { if (to && e.target === two[now]) { now = 1 - now; two[now].currentTime = 0; two[now].play().catch(() => {}); } };
+    for (const a of two) { a.addEventListener("timeupdate", (e) => { if (a.currentTime >= ROUND) next(e); }); a.addEventListener("ended", next); }
+    const fade = () => { level += Math.max(-.02, Math.min(.05, to - level)); for (const a of two) a.volume = level; if (Math.abs(to - level) < .001) { clearInterval(timer); if (!to) for (const a of two) a.pause(); } };
+    const go = (v) => { to = v; clearInterval(timer); timer = setInterval(fade, 50); };
+    return {
+      start() { two[1].muted = true; two[1].play().then(() => { two[1].pause(); two[1].currentTime = 0; two[1].muted = false; }, () => {}); two[0].volume = 0; two[0].play().catch(() => {}); go(1); },          // the second is started once now, so that a phone lets it play later
+      stop() { go(0); },
+    };
+  };
+  for (const place of document.querySelectorAll(".radio")) {
+    const b = place.querySelector("button"), name = place.querySelector("span").textContent, say = (yes) => { b.setAttribute("aria-pressed", String(yes)); b.setAttribute("aria-label", name + (yes ? ", end transmission" : ", start transmission")); };
+    say(false);
+    b.addEventListener("click", () => {
+      const mine = on && on.b === b; if (on) { on.tx.stop(); on.say(false); on = null; }
+      if (!mine) { on = { b, say, tx: place.dataset.src ? rounds(place.dataset.src) : live() }; on.tx.start(); say(true); }
+      dispatchEvent(new CustomEvent("radio", { detail: on ? place : null }));
+    });
+  }
 })();
 </script>
 </body>
