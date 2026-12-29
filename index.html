@@ -18,40 +18,29 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Sofia+Sans+Extra+Condensed:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=202612281535">
 <style>
 /* Start: a map to be shifted and brought closer (assets/start-map.js). The pages of the site are the towns on it. */
-:root { --void: #0d1418; --ink: #eef1f2; --dim: #c9d0d3; --faint: #c9d0d3; --ice: #a9dbe8; --name: #f4f6f6; --water: #a9c6cf; --halo: rgba(6, 9, 11, .8); color-scheme: dark; }
+:root { --void: #03050a; --ink: #eef1f2; --dim: #c9d0d3; --faint: #c9d0d3; --ice: #a9dbe8; --name: #f4f6f6; --halo: rgba(6, 9, 11, .8); color-scheme: dark; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--void); }
 .drag #stage, .drag #stage a, .drag #stage button { cursor: grabbing; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #stage > :not(#map) { opacity: 0; transition: opacity 1.1s ease .15s; } .ready #stage > :not(#map) { opacity: 1; }
 [data-at] { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: 0; }
-.town a, .town button { position: absolute; left: -14px; top: 0; transform: translateY(-50%); display: grid; grid-template-columns: 11px auto; column-gap: 11px; align-items: center; padding: 9px 14px 9px 9px; text-align: left; font-family: var(--t-face); font-weight: var(--t-weight, 400); font-size: var(--t-size); letter-spacing: var(--t-space, 0); text-transform: var(--t-case, none); line-height: 1.1; color: var(--name); text-decoration: none; white-space: nowrap; text-shadow: 0 0 2px var(--halo), 0 0 5px var(--halo), 0 0 9px var(--halo), 0 0 14px var(--halo); }
-:is(.town.left, .tall .town.turn) :is(a, button) { left: auto; right: -14px; grid-template-columns: auto 11px; padding: 9px 9px 9px 14px; text-align: right; } :is(.town.left, .tall .town.turn) i { order: 2; }
-.town small { font-family: var(--t-note, var(--t-face)); font-weight: 400; font-size: 10.5px; letter-spacing: .04em; text-transform: none; line-height: 1.5; color: #c3cdd1; position: absolute; top: calc(50% + var(--t-size) * .62); left: 31px; }
-:is(.town.left, .tall .town.turn) small { left: auto; right: 31px; }
-.town i { position: relative; width: 11px; height: 11px; color: var(--name); }
-.town i::before, .town i::after { content: ""; position: absolute; transition: background .25s, box-shadow .25s; }
-.town a:hover span, .town button:hover span, .town a:focus-visible span { color: var(--ice); } .town a:hover i, .town button:hover i, .town [aria-pressed="true"] i { color: var(--ice); }
-.town.small button { font-size: calc(var(--t-size) * .82); }
-#sea span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-family: var(--t-face); font-weight: var(--s-weight, 300); font-size: calc(var(--s-size) * var(--z, 1)); letter-spacing: var(--s-space, .3em); margin-left: calc(var(--s-space, .3em) / 2); text-transform: var(--s-case, uppercase); line-height: 1; color: var(--water); pointer-events: none; }
-.tall .town small { font-size: 9px; }
-/* the lettering: draft, five proposals */
-:root { --t-face: "Martian Mono", monospace; --t-size: 13px; --t-space: .1em; --t-case: uppercase; --t-weight: 400; --s-size: 34px; --s-space: .55em; --s-weight: 200; }
-.tall { --t-size: 11px; --t-space: .04em; --s-size: 17px; }
-/* cross of a measuring point */
-.town i::before { left: 5px; top: -2px; width: 1px; height: 15px; background: currentColor; } .town i::after { top: 5px; left: -2px; height: 1px; width: 15px; background: currentColor; }
-[data-type=cockpit] { --t-face: "B612 Mono", monospace; --t-size: 16px; --t-space: 0; --t-case: none; --s-size: 46px; --s-space: .2em; --s-weight: 400; --s-case: none; } [data-type=cockpit] .tall { --t-size: 13px; --s-size: 23px; }
-[data-type=cockpit] .town i::before { inset: 0 auto 0 0; width: 11px; height: 11px; background: none; border: 1.5px solid currentColor; box-sizing: border-box; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); } [data-type=cockpit] .town i::after { left: 4px; top: 4px; width: 3px; height: 3px; }
-[data-type=observatorium] { --t-face: "Michroma", sans-serif; --t-note: "Martian Mono", monospace; --t-size: 13px; --t-space: .08em; --s-size: 38px; --s-space: .34em; --s-weight: 400; } [data-type=observatorium] .tall { --t-size: 11px; --t-space: .02em; --s-size: 17px; }
-[data-type=observatorium] .town i::before { inset: 0; width: 11px; height: 11px; background: none; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; } [data-type=observatorium] .town i::after { left: 4px; top: 4px; width: 3px; height: 3px; border-radius: 50%; }
-[data-type=punktwolke] { --t-face: "Doto", monospace; --t-note: "Martian Mono", monospace; --t-size: 23px; --t-space: 0; --t-case: none; --t-weight: 800; --s-size: 78px; --s-space: .06em; --s-weight: 700; --s-case: none; } [data-type=punktwolke] .tall { --t-size: 18px; --s-size: 38px; }
-[data-type=punktwolke] .town i::before { left: 1px; top: 1px; width: 3px; height: 3px; border-radius: 50%; box-shadow: 6px 0 currentColor, 0 6px currentColor, 6px 6px currentColor; } [data-type=punktwolke] .town i::after { display: none; }
-[data-type=expedition] { --t-face: "Sofia Sans Extra Condensed", sans-serif; --t-note: "Martian Mono", monospace; --t-size: 24px; --t-space: .09em; --t-weight: 500; --s-size: 88px; --s-space: .3em; --s-weight: 200; } [data-type=expedition] .tall { --t-size: 19px; --s-size: 42px; }
-[data-type=expedition] .town i::before { left: 0; top: 0; width: 11px; height: 10px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%, 50% 0, 50% 22%, 16% 90%, 84% 90%, 50% 22%); } [data-type=expedition] .town i::after { left: 5px; top: 6px; width: 1.5px; height: 1.5px; }
+/* the names are drawn into the map; the links lie over them, --m is the length of a metre */
+.town a, .town button { position: absolute; left: calc(var(--m) * 36); top: calc(var(--m) * 72); height: calc(var(--m) * 300); width: calc(var(--m) * (var(--wide) + 48)); font-size: calc(var(--m) * 152); color: transparent; text-decoration: none; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.town.right a { left: auto; right: calc(var(--m) * -988); }
+.town span { display: block; font: 700 1em/calc(var(--m) * 150) "Sofia Sans Extra Condensed", sans-serif; letter-spacing: calc(var(--m) * 13); text-transform: uppercase; text-align: left; padding-left: calc(var(--m) * 24); } .town.right span { text-align: right; padding: 0 calc(var(--m) * 11) 0 0; }
+.town i { position: absolute; left: calc(var(--m) * (var(--x) - 125)); top: calc(var(--m) * (var(--y) - 125)); width: calc(var(--m) * 250); height: calc(var(--m) * 250); border-radius: 50%; }                      /* the place itself is part of the link */
+.town :focus-visible { outline: 1.5px solid var(--ice); outline-offset: 2px; }
+/* draft: the names as plain lettering */
+[data-names=type] .town span { color: var(--name); font-weight: 500; } [data-names=type] .town :is(a, button):is(:hover, :focus-visible, [aria-pressed=true]) span { color: var(--ice); }
+/* the name of the site belongs to the page, not to the map */
+#word { position: fixed; z-index: 1; margin: 0; right: max(2.6vw, env(safe-area-inset-right, 0px)); bottom: calc(5.2vw + env(safe-area-inset-bottom, 0px)); font-family: var(--f-text); font-weight: 300; font-variation-settings: "opsz" 72; font-size: min(11.2vw, 30vh); line-height: .84; letter-spacing: -.015em; color: var(--ink); pointer-events: none; }
+#word span { display: block; } .tall #word { right: auto; left: 20px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); font-size: min(29vw, 17vh); }
+.ready.away #stage > #word { opacity: 0; transition: opacity .5s; }
 /* once the towns are out of sight: the way back, and the menu as on the other pages */
 #top { position: fixed; z-index: 2; inset: 0 0 auto 0; padding: calc(18px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) 0 max(22px, env(safe-area-inset-left, 0px)); opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; pointer-events: none; text-shadow: 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 7px var(--halo); }
 .away #top, .still #top { opacity: 1; visibility: visible; transition: opacity .5s; } #top a { pointer-events: auto; }
@@ -64,14 +53,14 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 <body>
 <main id="stage">
   <canvas id="map" aria-hidden="true"></canvas>
-  <h1 id="sea" data-at="19071,12307" data-tall="17521,12307"><span>Sonic Aether</span></h1>
+  <h1 id="word"><span>Sonic</span><span>Aether</span></h1>
   <nav aria-label="Places">
-    <div class="town turn" data-page data-at="19020,9077" data-tall="18710,7992"><a href="fieldrec.html"><i></i><span>Field Recordings</span><small data-tall="55 m">63.0396 N 18.5008 E · 24 m</small></a></div>
-    <div class="town" data-page data-at="12482,9594" data-tall="12482,9594"><a href="aronstadler.html"><i></i><span>Aron Stadler</span><small data-tall="164 m">63.0381 N 18.3713 E · 164 m</small></a></div>
-    <div class="town" data-page data-at="15557,14038" data-tall="15247,14038"><a href="sound.html"><i></i><span>Sound For Film</span><small data-tall="107 m">62.9968 N 18.4273 E · 120 m</small></a></div>
-    <div class="town left" data-page data-at="17107,10524" data-tall="19400,20560"><a href="about.html"><i></i><span>About Contact</span><small data-tall="48 m">63.0276 N 18.4615 E · 43 m</small></a></div>
+    <div class="town right" data-page data-sign="field" data-at="24540,13260" data-tall="24540,13260" data-site="25712,13490" style="--wide: 698"><a href="fieldrec.html"><span>Field</span><span>Recordings</span></a></div>
+    <div class="town" data-page data-sign="aron" data-at="26930,14790" data-tall="26930,14790" data-site="26775,14590" style="--wide: 473"><a href="aronstadler.html"><span>Aron</span><span>Stadler</span></a></div>
+    <div class="town" data-page data-sign="film" data-at="27160,13130" data-tall="27160,13130" data-site="26800,13545" style="--wide: 495"><a href="sound.html"><span>Sound</span><span>For Film</span></a></div>
+    <div class="town right" data-page data-sign="about" data-at="24000,15060" data-tall="24240,15560" data-site="25290,15260" style="--wide: 501"><a href="about.html"><span>About</span><span>Contact</span></a></div>
   </nav>
-  <div class="town small left" id="radio" data-at="22999,9568"><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><i></i><span>Aether Radio</span><small data-tall="18 m">63.0332 N 18.5788 E · 18 m</small></button></div>
+  <div class="town" id="radio" data-sign="radio" data-at="26850,15640" data-tall="26850,15640" data-site="26706,15868" style="--wide: 411"><button id="listen" type="button" aria-pressed="false" aria-label="Aether Radio, start transmission"><span>Aether</span><span>Radio</span></button></div>
 </main>
 <header id="top" class="top">
   <div class="brand"><a href="index.html" id="home" title="Back to the beginning">SONIC AETHER</a></div>
@@ -86,7 +75,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 <script src="assets/aether-transmission.js?v=202612291608"></script>
 <script src="assets/start/tiles.js"></script>
-<script src="assets/start-map.js" data-tiles="assets/start/" data-v="" data-tone="night"></script>
+<script src="assets/start-map.js" data-tiles="assets/start/" data-v="" data-tone="deep"></script>
 <script>
 /* Aether Radio: the transmission itself is assets/aether-transmission.js */
 (() => {

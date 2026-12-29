@@ -10,12 +10,11 @@
   const W = 32768, H = 24576, T = 1024, STEPS = 6, U = 1;           // the map in metres, which are the pixels of step 0
   // the light of the relief t becomes land * t ^ depth; flat ground has t = 0.708
   const TONES = {
-    scan: { land: [0.90, 0.91, 0.92], depth: 2.5, sea: [0.372, 0.378, 0.384], shoal: 0.0, cool: [0.55, 0.58, 0.62], ice: [0.80, 0.86, 0.90] },
-    night: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.050, 0.078, 0.096], shoal: 0.10, cool: [0.50, 0.55, 0.66], ice: [0.663, 0.859, 0.910] },
-    fjord: { land: [0.88, 0.89, 0.89], depth: 2.4, sea: [0.110, 0.196, 0.226], shoal: 0.10, cool: [0.42, 0.56, 0.62], ice: [0.70, 0.90, 0.92] },
+    deep: { land: [0.88, 0.90, 0.91], depth: 2.3, sea: [0.012, 0.020, 0.027], shoal: 0.055, cool: [0.46, 0.53, 0.66], ice: [0.663, 0.859, 0.910] },
   };
-  let tone = TONES[root.tone] || TONES.night;
-  const START = { x: 17727.6, y: 11092.6, w: 13229.6, h: 7441.7 };   // the first view: this stretch whole, as large as the window allows
+  let tone = TONES[root.tone] || TONES.deep;
+  // the first view: the southern half of Mjältön whole, as large as the window allows; on a phone the island from the top down, with open sea below
+  const START = { x: 26881, y: 14465, w: 6961, h: 3814 }, TALL = { x: 26190, y: 12230, w: 3230, h: 3900 };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const cv = $("#map"), gl = cv.getContext("webgl", { alpha: false, antialias: false });
@@ -28,7 +27,9 @@
     view.s = Math.min(most(), Math.max(least(), view.s)); const a = w / 2 / view.s, b = h / 2 / view.s;
     view.x = Math.min(W - a, Math.max(a, view.x)); view.y = Math.min(H - b, Math.max(b, view.y));
   }
-  function begin() { view.x = START.x; view.y = START.y; view.s = Math.min(w / START.w, h / START.h); hold(); }
+  function begin() {
+    if (tall) { view.s = Math.min(w / TALL.w, (h - $("#word").offsetHeight - 80) / TALL.h); view.x = TALL.x; view.y = TALL.y + h / 2 / view.s; } else { view.x = START.x; view.y = START.y; view.s = Math.min(w / START.w, h / START.h); } hold();
+  }
 
   /* ── drawing ── */
   const prog = (vs, fs) => {
@@ -76,6 +77,34 @@
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, form, form, gl.UNSIGNED_BYTE, img);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   };
+
+  /* ── the places (tools/start_signs.py): each is built into the height model and lit like the land, a piece of 512 m; its name lies
+        off the coast, as low islands of 1024 x 512 m or as light on the water ── */
+  const GLOW = prog(`
+    attribute vec4 a; uniform vec2 uBox, uAt; uniform float uS, uTime, uPx, uLit; varying float vA;
+    void main() {
+      vec2 p = uAt + a.xy * uS + vec2(sin(uTime * 0.5 + a.z * 40.0), cos(uTime * 0.43 + a.w * 50.0)) * 0.5;
+      gl_Position = vec4(p.x / uBox.x * 2.0 - 1.0, 1.0 - p.y / uBox.y * 2.0, 0.0, 1.0); gl_PointSize = clamp(uS * 7.0, 1.25, 3.4) * uPx;
+      vA = (0.5 + 0.5 * pow(0.5 + 0.5 * sin(uTime * (0.5 + 1.6 * a.z) + a.w * 61.0), 3.0)) * uLit;
+    }`, `uniform vec3 uIce; varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uIce * vA, 1.0); }`);
+  const sign = (src) => { const o = {}; load(src).then((img) => {
+    o.img = img; const t = o.tex = texture(img, gl.RGBA); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); due = true; }, () => {}); return o; };
+  function sprinkle(o) {                                      // the name as points: spread over the letters, a few beside them
+    const c = document.createElement("canvas"), W0 = c.width = 512, H0 = c.height = 256, x = c.getContext("2d"); x.drawImage(o.img, 0, 0, W0, H0); const d = x.getImageData(0, 0, W0, H0).data, f = []; let seed = 11; const n = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70000; i++) { const a = n() * W0, b = n() * H0, q = d[((b | 0) * W0 + (a | 0)) * 4 + 3] / 255; if (q > .8 || n() < q * .03) f.push(a * 2, b * 2, n(), n()); }
+    o.buf = gl.createBuffer(); o.n = f.length / 4; gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f), gl.STATIC_DRAW);
+  }
+  function signs(x0, y0, s) {
+    const box = (t, x, y, a, b, lit) => { const px = (x - x0) * s, py = (y - y0) * s; if (px > w || py > h || px + a * s < 0 || py + b * s < 0) return;
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform3f(LAND.u.uLand, ...tone.land.map((v) => v * lit)); gl.uniform4f(LAND.u.uCut, 0, 0, 1, 1); gl.uniform4f(LAND.u.uAt, px / w, py / h, a * s / w, b * s / h); gl.uniform1f(LAND.u.uA, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const kind = document.documentElement.dataset.names || "land";
+    for (const p of places) { p.lit += ((p.hot ? 1 : 0) - p.lit) * .16; if (Math.abs((p.hot ? 1 : 0) - p.lit) > .01) due = true;
+      if (p.mark.tex) box(p.mark.tex, p.site[0] - 256, p.site[1] - 256, 512, 512, 1 + .3 * p.lit); if (kind === "land" && p.name.tex) { const [x, y] = at(p); box(p.name.tex, x, y, 1024, 512, 1.5 + 3 * Math.max(0, .3 - s) + .55 * p.lit); } }
+    if (kind !== "light") return;
+    gl.useProgram(GLOW.p); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform2f(GLOW.u.uBox, w, h); gl.uniform1f(GLOW.u.uS, s); gl.uniform1f(GLOW.u.uTime, time); gl.uniform1f(GLOW.u.uPx, r); gl.uniform3fv(GLOW.u.uIce, tone.ice);
+    for (const p of places) { if (!p.name.img) continue; if (!p.name.buf) sprinkle(p.name); const [x, y] = at(p); gl.bindBuffer(gl.ARRAY_BUFFER, p.name.buf); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.uniform2f(GLOW.u.uAt, (x - x0) * s, (y - y0) * s); gl.uniform1f(GLOW.u.uLit, .8 + .5 * p.lit); gl.drawArrays(gl.POINTS, 0, Math.ceil(p.name.n * Math.min(1, 9 * s * s))); }
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+  }
 
   /* ── the tiles: fetched when they come into view; until then the coarser one stands in ── */
   const HAVE = window.START_TILES.map((l) => new Set(l.split(" "))), FINE = window.START_FINE, tiles = new Map(), KEEP = Math.min(innerWidth, innerHeight) < 600 ? 40 : 90;
@@ -125,25 +154,28 @@
       if (a < 1) { for (let j = k + 1; j < STEPS; j++) { const o = tiles.get(j + "/" + (x >> (j - k)) + "-" + (y >> (j - k))); if (o && o.tex) { put(o, j, x, y, 1); break; } } if (a) fading = true; }
       if (a) put(t, k, x, y, a);
     }
-    tidy(); due = fading || (due && waiting > 0); names(x0, y0, s);
+    tidy(); due = fading || (due && waiting > 0); signs(x0, y0, s); names(x0, y0, s);
   }
 
-  /* ── the places: the pages of the site, as towns on the map ── */
-  const places = [...document.querySelectorAll("[data-at]")].map((el) => { const p = (v) => v.split(",").map((n) => n * U); return { el, wide: p(el.dataset.at), tall: p(el.dataset.tall || el.dataset.at) }; });
+  /* ── the links: each lies over its name and moves with the map ── */
+  const places = [...document.querySelectorAll("[data-at]")].map((el) => {
+    const p = (v) => v.split(",").map((n) => n * U), id = el.dataset.sign, o = { el, wide: p(el.dataset.at), tall: p(el.dataset.tall || el.dataset.at), site: p(el.dataset.site), lit: 0, hot: false, mark: sign(`${BASE}signs/${id}-place.webp${V}`), name: sign(`${BASE}signs/${id}-name.webp${V}`) };
+    for (const [n, v] of [["pointerenter", true], ["pointerleave", false], ["focusin", true], ["focusout", false]]) el.addEventListener(n, () => { o.hot = v; due = true; }); return o;
+  });
+  const at = (p) => (tall ? p.tall : p.wide);                 // the corner of the name's piece
   let away = false;
   function names(x0, y0, s) {
-    let out = 0;
-    for (const p of places) { const [x, y] = tall ? p.tall : p.wide, a = (x - x0) * s, b = (y - y0) * s; p.el.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`; if (p.el.dataset.page !== undefined && (a < 10 || b < 10 || a > w - 10 || b > h - 10)) out++; if (p.el.id === "radio") { ring.x = x; ring.y = y; } }
+    let out = s < first * .55 ? 1 : 0; $("#stage").style.setProperty("--m", s.toFixed(5) + "px");
+    for (const p of places) { const [x, y] = at(p), a = (x - x0) * s, b = (y - y0) * s; p.el.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`; const c = (p.site[0] - x0) * s, d = (p.site[1] - y0) * s; if (p.el.dataset.page !== undefined && (c < 0 || d < 0 || c > w || d > h)) out++; if (p.el.id === "radio") { ring.x = p.site[0]; ring.y = p.site[1]; } }
     if (!!out !== away) { away = !!out; body.classList.toggle("away", away); }
-    const z = Math.sqrt(s / first); $("#sea").style.setProperty("--z", Math.min(2.2, Math.max(.85, z)).toFixed(3));
   }
   let first = 1;
 
   function size() {
     const a = innerWidth, b = innerHeight; if (a === w && b === h) return; w = a; h = b; r = Math.min(devicePixelRatio || 1, 2); tall = w < h * .8; body.classList.toggle("tall", tall);
-    for (const n of document.querySelectorAll("small[data-tall]")) { n.dataset.wide ||= n.textContent; n.textContent = tall ? n.dataset.tall : n.dataset.wide; }
     cv.width = Math.round(w * r); cv.height = Math.round(h * r);
     const n = nDots = Math.min(9e5, Math.round((Math.max(w, h) + 60) ** 2 * 4 / 30)), f = new Float32Array(n * 4); let seed = 7; for (let i = 0; i < n * 4; i++) f[i] = (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const p of places) { const l = p.el.firstElementChild, i = l.querySelector("i") || l.appendChild(document.createElement("i")), [x, y] = at(p), right = p.el.classList.contains("right") ? 940 - +p.el.style.getPropertyValue("--wide") : 36; i.style.setProperty("--x", p.site[0] - x - right); i.style.setProperty("--y", p.site[1] - y - 72); }
     gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
     if (!touched) { begin(); first = view.s; } else hold(); due = true;
   }
@@ -177,7 +209,7 @@
     if (m) shift(...m); else if (e.key === "+" || e.key === "=") glide(1.6); else if (e.key === "-") glide(1 / 1.6); else return; e.preventDefault();
   });
   $("#closer").addEventListener("click", () => glide(2)); $("#further").addEventListener("click", () => glide(.5));
-  document.addEventListener("focusin", (e) => { const p = places.find((q) => q.el.contains(e.target)); if (!p || !e.target.matches(":focus-visible")) return; const [x, y] = tall ? p.tall : p.wide; if (Math.abs(x - view.x) * view.s > w / 2 - 60 || Math.abs(y - view.y) * view.s > h / 2 - 60) { view.x = x; view.y = y; hold(); due = true; } });
+  document.addEventListener("focusin", (e) => { const p = places.find((q) => q.el.contains(e.target)); if (!p || !e.target.matches(":focus-visible")) return; const [x, y] = p.site; if (Math.abs(x - view.x) * view.s > w / 2 - 60 || Math.abs(y - view.y) * view.s > h / 2 - 60) { view.x = x; view.y = y; hold(); due = true; } });
   $("#home").addEventListener("click", (e) => { e.preventDefault(); touched = false; speed = goal = null; begin(); due = true; });
 
   function run(now) {
@@ -186,7 +218,7 @@
     if (goal) { const q = Math.log(goal.s / view.s); if (Math.abs(q) < .004) goal = null; else { const s = view.s; zoom(Math.exp(q * (1 - Math.exp(-dt / 130))), goal.cx, goal.cy); if (view.s === s) goal = null; } }
     if (due || (!calm && now - last > 32)) draw(now);
   }
-  addEventListener("tone", (e) => { tone = TONES[e.detail] || tone; due = true; });
+  addEventListener("names", () => { due = true; });
   addEventListener("radio", (e) => { ring.to = e.detail ? 1 : 0; });
   load(BASE + "shore.png" + V).then((i) => { shore = texture(i, gl.LUMINANCE); size(); for (const id of HAVE[5]) { const [x, y] = id.split("-").map(Number); tile(5, x, y); } requestAnimationFrame(run); body.classList.add("ready"); }, () => body.classList.add("still"));
 })();
