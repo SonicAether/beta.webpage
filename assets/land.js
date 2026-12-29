@@ -4,7 +4,7 @@
    closer, right button (or two fingers) to turn. */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ALBUMS, TRACKS } from "./land-data.js?v=202612292244";
+import { ALBUMS, TRACKS } from "./land-data.js?v=202612292248";
 
 const $ = (s) => document.querySelector(s);
 const TERRAIN = new URL("./terrain/", import.meta.url).href;
@@ -133,7 +133,7 @@ function placeNames() {
     const size = (phone ? 14.5 : Math.min(18, 15 + w / 720)) * Math.pow(Math.max(1, camera.zoom), .3), total = len[len.length - 1];
     pen.font = `italic 400 ${size}px ${FACE}`;
     const adv = t.text.map((_, i) => pen.measureText(t.text.slice(0, i + 1).join("")).width), nat = adv[adv.length - 1], wide = t.text.reduce((o, ch) => { o.push((o[o.length - 1] ?? 0) + (ch === " " ? 1.6 : 1)); return o; }, []), n = wide[wide.length - 1];   // a word space grows with the spacing
-    const gap = size * (phone ? .05 : .14), run = nat + gap * (n - 1), from = (total - run) / 2;
+    const gap = size * (phone ? .05 : Math.max(.05, Math.min(.14, (w - 760) / 4800))), run = nat + gap * (n - 1), from = (total - run) / 2;
     const at = (s) => { let i = 1; while (i < len.length - 1 && len[i] < s) i++; const k = (s - len[i - 1]) / (len[i] - len[i - 1] || 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
     t.glyphs.forEach((e, i) => {
       const a = i ? adv[i - 1] : 0, m = from + (a + adv[i]) / 2 + gap * (i ? wide[i - 1] : 0), half = size * .6, [x, y] = at(m), [x0, y0] = at(m - half), [x1, y1] = at(m + half);
