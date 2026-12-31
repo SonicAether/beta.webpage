@@ -5,7 +5,7 @@
    A path leads past the tracks of one album, along ways that are really there; one begins beside it, close to the ground.
    Drag to shift, scroll to come closer (the view sinks towards the land). Drag the sky, or drag with the right button, to turn all the way round and to look up and down. */
 import * as THREE from "three";
-import { ALBUMS, TRACKS, TRAIL, RADIO } from "./femund-data.js?v=202612311432";
+import { ALBUMS, TRACKS, TRAIL, RADIO } from "./femund-data.js?v=202612311625";
 
 const picture = (url) => { const i = new Image(); i.decoding = "async"; i.crossOrigin = "anonymous"; i.src = url; return i.decode().then(() => i); };
 const $ = (s) => document.querySelector(s), body = document.body, { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -153,18 +153,18 @@ const STEP = 1.5, steps = Math.ceil(way_.long / STEP), SPOTS = Array.from({ leng
 function lay() {
   const n = SPOTS.length, p = new Float32Array(n * 6), a = new Float32Array(n * 8), ix = []; for (let i = 0; i < n; i++) { const o = SPOTS[Math.max(0, i - 1)], q = SPOTS[Math.min(n - 1, i + 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; for (let j = 0; j < 2; j++) { p.set([SPOTS[i][0], 0, SPOTS[i][1]], i * 6 + j * 3); a.set([(q[0] - o[0]) / l, (q[1] - o[1]) / l, j * 2 - 1, i * STEP], i * 8 + j * 4); } if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("a", new THREE.BufferAttribute(a, 4)); g.setIndex(ix);
-  path = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, uBeat: { value: 1 }, uPass: { value: 0 }, uFat: { value: 1 }, uFar: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendAlpha: .5, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `${RISES} attribute vec4 a; uniform vec2 uRes; uniform vec3 uEye; uniform float uPx, uFat, uLow, uFar; varying float vS, vX, vF, vO;
+  path = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, uBeat: { value: 1 }, uReach: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendAlpha: .5, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: `${RISES} attribute vec4 a; uniform vec2 uRes; uniform vec3 uEye; uniform float uPx, uLow, uReach; varying float vS, vX, vF, vO, vL;
       vec4 lie(vec2 p) { vec3 w = vec3(p.x, rise(p) + 0.12, p.y); w += normalize(uEye - w) * min(1.4, distance(uEye, w) * 0.012); return projectionMatrix * viewMatrix * vec4(w, 1.0); }
       float open(vec2 p) { vec3 w = vec3(p.x, rise(p) + 0.7, p.y), v = uEye - w; float l = length(v); for (int i = 1; i <= 48; i++) { vec3 q = w + v * (3.0 + (l - 3.0) * pow(float(i) / 49.0, 1.5)) / l; if (rise(q.xz) > q.y && q.x > 0.0 && q.z > 0.0 && q.x < ${W}.0 && q.z < ${D}.0) return 0.0; } return 1.0; }
-      void main() { vO = uLow > 0.0 ? open(position.xz) : 1.0; vec4 c = lie(position.xz), d = lie(position.xz + a.xy * 0.5); vec2 t = (d.xy / d.w - c.xy / c.w) * uRes; t = length(t) > 0.0001 ? normalize(t) : vec2(1.0, 0.0);
-        vF = uFat * mix(1.0, clamp(uFar / distance(uEye, vec3(position.x, uEye.y, position.z)), 0.42, 1.25), uLow); vS = a.w; vX = a.z * 5.0 * uPx; c.xy += vec2(-t.y, t.x) * vX * 2.0 / uRes * c.w; gl_Position = c; }`,
-    fragmentShader: `uniform float uBeat, uPass, uPx; varying float vS, vX, vF, vO;
-      vec2 dash(float P, float u) { float x = max(abs(fract(vS / P) - 0.5) * P / u - 0.17 * P / u, 0.0), l = length(vec2(x, vX)) / uPx; return vec2(1.0 - smoothstep(1.05 * vF, 1.05 * vF + 0.9, l), 1.0 - smoothstep(1.8 * vF, 1.8 * vF + 1.7, l)); }
-      void main() { if (vO < 0.5) discard; float u = max(fwidth(vS), 0.0001); vec2 m = mix(dash(uBeat, u), dash(uBeat * 2.0, u), uPass); float a = max(m.x, m.y * 0.62); if (a < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.05, 0.04, 0.10), vec3(0.99, 0.97, 0.90), m.x), a); }` }));
+      void main() { vL = distance(uEye, vec3(position.x, rise(position.xz), position.z)); vO = 1.0 - smoothstep(0.5, 1.0, vL / uReach); if (vO > 0.0 && uLow > 0.0) vO *= open(position.xz); vec4 c = lie(position.xz), d = lie(position.xz + a.xy * 0.5); vec2 t = (d.xy / d.w - c.xy / c.w) * uRes; t = length(t) > 0.0001 ? normalize(t) : vec2(1.0, 0.0);
+        vF = mix(1.0, clamp(uReach * 0.4 / vL, 0.55, 1.2), uLow); vS = a.w; vX = a.z * 5.0 * uPx; c.xy += vec2(-t.y, t.x) * vX * 2.0 / uRes * c.w; gl_Position = c; }`,
+    fragmentShader: `uniform float uBeat, uPx; varying float vS, vX, vF, vO, vL;
+      vec2 dash(float P, float u) { float x = max(abs(fract(vS / P) - 0.5) * P / u - 0.17 * P / u, 0.0), l = length(vec2(x, vX)) / uPx; return vec2(1.0 - smoothstep(0.62 * vF, 0.62 * vF + 0.8, l), 1.0 - smoothstep(1.2 * vF, 1.2 * vF + 1.4, l)); }
+      void main() { if (vO < 0.02) discard; float u = max(length(vec2(dFdx(vS), dFdy(vS))), 0.0001), b = log2(max(vL * uBeat, u * uPx * 6.0)), P = exp2(floor(b)); vec2 m = mix(dash(P, u), dash(P * 2.0, u), smoothstep(0.55, 1.0, fract(b))); float a = max(m.x, m.y * 0.55) * vO; if (a < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.05, 0.04, 0.10), vec3(0.99, 0.97, 0.90), m.x), a); }` }));
   path.frustumCulled = false; path.renderOrder = 5; ground.add(path);
 }
-const beat = () => { const l = Math.log2(view.d * (phone ? .013 : .0095)), f = Math.floor(l), u = path.material.uniforms; u.uFar.value = view.d; u.uBeat.value = 2 ** f; u.uPass.value = smoothstep(l - f, .55, 1); u.uFat.value = lerp(1.35, .95, smoothstep(view.d, 150, 700) * (1 - smoothstep(view.d, 800, 1100))); };
+const beat = () => { const u = path.material.uniforms; u.uBeat.value = 20 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; u.uReach.value = phone ? 230 : lerp(150, 95, relief); };          // a dash every five to ten pixels; from a distance there is no path
 const bend = (m) => { if (phone || wanted === 0) return 0; const [x, z] = heading(m, 34); return Math.atan2(-x, -z); };            // one looks where the path leads
 
 const spot = (t) => (t.mile === undefined ? t.at[t.at.length >> 1] : mile(t.mile));            // where a track lies
@@ -231,6 +231,7 @@ const shift = (ax, ay, bx, by) => { if (low) { const o = Math.max(0, skyline(8) 
 const zoom = (f, cx, cy) => { if (low) { cx = lerp(cx, innerWidth / 2, low * .6); cy = Math.max(cy, skyline(8)); } const a = under(cx, cy); view.d = Math.min(view.d * f, widest()); look(); const b = under(cx, cy); if (a && b) { view.x += a[0] - b[0]; view.z += a[1] - b[1]; look(); } due = true; };
 const REF = () => phone ? 1960 : far.d * .75;                         // the distance at which only the albums are named
 const leave = () => { body.classList.add("moved"); };
+let open_ = false, lit = 0; const open = () => { if (open_) return; open_ = due = true; body.classList.add("open"); };          // before the first click there is only the land: no beams, no covers, no small map
 function glide(to, ms = 3800) {                               // a flight: up, across and down again
   speed = goal = null; const from = { ...view }, far = Math.hypot(to.x - from.x, to.z - from.z) / Math.max(from.d, to.d) / TAN; if (calm) { Object.assign(view, to); look(); due = true; return; }
   to = { turn: from.turn, lean: from.lean, ...to }; to.turn = from.turn + wrap(to.turn - from.turn); trip = { from, to, t: 0, ms: ms * (.7 + .3 * Math.min(1.6, far)), hump: Math.min(.55, far * .22) };
@@ -246,17 +247,17 @@ const toTrack = (t) => {                                      // to where its na
 let back = null; const all = $("#all");
 const stop = () => { if (back) { back = null; all.setAttribute("aria-pressed", "false"); due = true; } };
 const whole = () => ({ x: 848, z: phone ? 800 : lerp(800, 768, relief), d: phone ? Math.min(most(), 1980) : 1160, turn: 0, lean: 0 });
-all.addEventListener("click", () => { if (back) { const b = back; stop(); glide(b); } else { const b = { x: view.x, z: view.z, d: Math.min(view.d, CLOSE * 1.6), turn: view.turn, lean: view.lean }; stop(); drop(); leave(); back = b; all.setAttribute("aria-pressed", "true"); glide(whole()); } });
+all.addEventListener("click", () => { open(); if (back) { const b = back; stop(); glide(b); } else { const b = { x: view.x, z: view.z, d: Math.min(view.d, CLOSE * 1.6), turn: view.turn, lean: view.lean }; stop(); drop(); leave(); back = b; all.setAttribute("aria-pressed", "true"); glide(whole()); } });
 {
-  const on = new Map(); let trail = [], pinch = null, turning = 0;
-  for (const el of [cv, $("#names")]) el.addEventListener("pointerdown", (e) => { on.set(e.pointerId, [e.clientX, e.clientY]); if (on.size === 1) moved = 0; speed = goal = trip = null; trail = []; pinch = null; const air = low > .3 && e.clientY < skyline(1); turning = e.button === 2 || e.ctrlKey || e.shiftKey || air ? (low > .5 ? 2 : 1) : 0; });
+  const on = new Map(); let trail = [], pinch = null, turning = 0, fresh = false;
+  for (const el of [cv, $("#names")]) el.addEventListener("pointerdown", (e) => { on.set(e.pointerId, [e.clientX, e.clientY]); if (on.size === 1) { moved = 0; fresh = !open_; } speed = goal = trip = null; trail = []; pinch = null; const air = low > .3 && e.clientY < skyline(1); turning = e.button === 2 || e.ctrlKey || e.shiftKey || air ? (low > .5 ? 2 : 1) : 0; });
   addEventListener("pointermove", (e) => {
     const p = on.get(e.pointerId); if (!p) return; const x = e.clientX, y = e.clientY;
     if (on.size === 1) { moved += Math.hypot(x - p[0], y - p[1]); if (moved < 4) return; if (!body.classList.contains("drag")) { body.classList.add("drag"); try { cv.setPointerCapture(e.pointerId); } catch {} } if (turning) turn(x - p[0], y - p[1], turning === 2); else { shift(p[0], p[1], x, y); trail.push([e.timeStamp, x - p[0], y - p[1]]); } p[0] = x; p[1] = y; return; }
     p[0] = x; p[1] = y; const [a, b] = [...on.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w = Math.atan2(b[1] - a[1], b[0] - a[0]);
     if (pinch) { shift(pinch.m[0], pinch.m[1], m[0], m[1]); zoom(pinch.d / d, m[0], m[1]); if (!phone) { view.turn = wrap(view.turn + wrap(w - pinch.w)); look(); } } pinch = { d, m, w }; moved = 99;
   });
-  const up = (e) => { if (!on.delete(e.pointerId)) return; pinch = null; if (on.size) return; body.classList.remove("drag"); if (moved < 4 && e.type === "pointerup" && e.button === 0 && e.target === cv) { const t = struck(e.clientX, e.clientY, e.pointerType === "touch" ? 20 : 9); t ? choose(t) : drop(); }
+  const up = (e) => { if (!on.delete(e.pointerId)) return; pinch = null; if (on.size) return; body.classList.remove("drag"); if (e.type === "pointerup") open(); if (!fresh && moved < 4 && e.type === "pointerup" && e.button === 0 && e.target === cv) { const t = struck(e.clientX, e.clientY, e.pointerType === "touch" ? 20 : 9); t ? choose(t) : drop(); }
     const t = trail.filter((q) => e.timeStamp - q[0] < 90); if (t.length > 1 && !calm) { const d = Math.max(16, e.timeStamp - t[0][0]); speed = [t.reduce((n, q) => n + q[1], 0) / d, t.reduce((n, q) => n + q[2], 0) / d]; const v = Math.hypot(...speed); if (v > 2) speed = speed.map((n) => n / v * 2); } };
   addEventListener("pointerup", up); addEventListener("pointercancel", up); for (const el of [cv, $("#names")]) el.addEventListener("contextmenu", (e) => e.preventDefault());
   const wheel = (e) => { e.preventDefault(); speed = trip = null; if (back) stop(); const d = clamp(e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 300 : 1), -160, 160); goal = { d: clamp((goal?.d ?? view.d) * Math.exp(d * (e.ctrlKey ? .012 : .0022)), near, widest()), x: e.clientX, y: e.clientY }; leave(); };
@@ -285,11 +286,11 @@ function letter(t, region) {
 const v3 = new THREE.Vector3(), veiled = (x, y, z, part = 1) => {          // does the land stand between the eye and this point, l away?
   const o = camera.position, l = Math.hypot(x - o.x, y - o.y, z - o.z), end = Math.min(part, 1 - Math.max(10, l * .05) / l), n = Math.ceil(clamp(l / 5, 24, 90)); for (let i = 1; i <= n; i++) { const k = end * i / n, a = lerp(o.x, x, k), b = lerp(o.z, z, k); if (a > 0 && b > 0 && a < W && b < D && heightAt(a, b) > lerp(o.y, y, k)) return true; } return false;
 };
-const shine = () => { const u = beams.material.uniforms, o = camera.position; u.uUp.value = smoothstep(relief, .4, 1); beams.visible = relief > .4; TRACKS.forEach((t, i) => { const on = t.g?.classList.contains("on"), off = Math.hypot(t.foot.x - o.x, t.foot.z - o.z); u.uShow.value[i] = cur && !on && !t.g.classList.contains("on-album") ? .35 : on ? 1 : lerp(.95, .6, smoothstep(off, 150, 700)); }); };
+const shine = () => { const u = beams.material.uniforms, o = camera.position; u.uUp.value = smoothstep(relief, .4, 1) * lit * (2 - lit); beams.visible = relief > .4 && lit > 0; TRACKS.forEach((t, i) => { const on = t.g?.classList.contains("on"), off = Math.hypot(t.foot.x - o.x, t.foot.z - o.z); u.uShow.value[i] = cur && !on && !t.g.classList.contains("on-album") ? .35 : on ? 1 : lerp(.95, .6, smoothstep(off, 150, 700)); }); };
 /* the beams stand without a word; the name of the one that has been chosen appears beside it, level, dark where the sky is behind it */
 function beside(t, taken) {
   const w = innerWidth, h = innerHeight, o = camera.position, on = t.g.classList.contains("on"), hide = () => { if (t.shown !== 0) { t.svg.style.display = "none"; t.shown = 0; } };
-  const y0 = t.foot.y * RISE * relief, off = Math.hypot(t.foot.x - o.x, y0 - o.y, t.foot.z - o.z), show = smoothstep(relief, .6, 1), tall = beamed(off), on_ = (k) => { v3.set(t.foot.x, y0 + tall * k, t.foot.z).project(camera); return Math.abs(v3.z) > 1 ? null : [(v3.x * .5 + .5) * w, (.5 - v3.y * .5) * h]; };
+  const y0 = t.foot.y * RISE * relief, off = Math.hypot(t.foot.x - o.x, y0 - o.y, t.foot.z - o.z), show = open_ ? smoothstep(relief, .6, 1) : 0, tall = beamed(off), on_ = (k) => { v3.set(t.foot.x, y0 + tall * k, t.foot.z).project(camera); return Math.abs(v3.z) > 1 ? null : [(v3.x * .5 + .5) * w, (.5 - v3.y * .5) * h]; };
   const clear = [0, .1, .2, .3, .4, .5, .6, .7].find((k) => !veiled(t.foot.x, y0 + tall * k + .6, t.foot.z)), low_ = clear === undefined ? null : on_(clear), top = on_(.8); t.ray = show > .4 && low_ && [low_, top ?? on_(clear + .1) ?? low_];          // the part of it that can be seen, and touched
   if (show < .01 || !on) return hide();
   const size = clamp(15 + w / 420, 17, 22) * (back ? .9 : clamp(Math.sqrt(Math.max(view.d, 110) * 1.1 / off), .72, 1.15)); pen.font = `italic 400 ${size}px ${FACE}`; const adv = t.text.map((_, i) => pen.measureText(t.text.slice(0, i + 1).join("")).width), gap = size * .04, run = adv[adv.length - 1] + gap * (adv.length - 1);
@@ -313,7 +314,7 @@ function placeNames() {
     if (!t.region) { if (relief > .5) { beside(t, taken); continue; } t.svg.classList.remove("sky"); }
     const s = REF() / lerp(view.d, Math.max(view.d * .5, t.off) * (t.region ? 1 : 1.5), low);
     const chosen = t.g?.classList.contains("on") && !t.region, a = t.region ? back ? 0 : 1 - smoothstep(s, 1.08, 1.26) : Math.max(smoothstep(s, 1.18, 1.4), chosen || back ? 1 : 0);
-    let show = t.region ? a : a * (1 - smoothstep(relief, .1, .5)), p = null, hold = t.hold ?? .5, behind = false; if (a > .01) { p = t.pts.map((q) => { q.y = (q.h * RISE + Math.min(t.region ? 3 : 1, view.d * .004) + low * 5) * relief; v3.copy(q).project(camera); if (Math.abs(v3.z) > 1) behind = true; return [(v3.x * .5 + .5) * w, (.5 - v3.y * .5) * h]; }); if (behind) show = 0; if (p[0][0] > p[48][0] + 30) { p.reverse(); hold = 1 - hold; } if (Math.max(...p.map((q) => q[0])) < 0 || Math.min(...p.map((q) => q[0])) > w || Math.max(...p.map((q) => q[1])) < 0 || Math.min(...p.map((q) => q[1])) > h) show = 0; }
+    let show = a * (1 - smoothstep(relief, .1, .5)), p = null, hold = t.hold ?? .5, behind = false; if (a > .01) { p = t.pts.map((q) => { q.y = (q.h * RISE + Math.min(t.region ? 3 : 1, view.d * .004) + low * 5) * relief; v3.copy(q).project(camera); if (Math.abs(v3.z) > 1) behind = true; return [(v3.x * .5 + .5) * w, (.5 - v3.y * .5) * h]; }); if (behind) show = 0; if (p[0][0] > p[48][0] + 30) { p.reverse(); hold = 1 - hold; } if (Math.max(...p.map((q) => q[0])) < 0 || Math.min(...p.map((q) => q[0])) > w || Math.max(...p.map((q) => q[1])) < 0 || Math.min(...p.map((q) => q[1])) > h) show = 0; }
     if (show < .01) { if (t.shown !== 0) { t.svg.style.display = "none"; t.shown = 0; } continue; } if (t.shown === 0 || t.shown === undefined) t.svg.style.display = ""; t.shown = show;
     let size = t.region ? clamp(w / 50, phone ? 18 : 22, 36) : (phone ? back && !trip ? 13.5 : 17 : clamp(16 + w / 360, 18, 23)) * Math.pow(Math.max(1, s / 2), .16) * lerp(1, clamp(Math.sqrt(view.d * 1.1 / t.off), .8, 1.25), low);
     pen.font = `italic 400 ${size}px ${FACE}`; const adv = t.text.map((_, i) => pen.measureText(t.text.slice(0, i + 1).join("")).width), nat = adv[adv.length - 1], wide = t.text.reduce((o, ch) => { o.push((o[o.length - 1] ?? 0) + (ch === " " ? 1.6 : 1)); return o; }, []), n = wide[wide.length - 1];
@@ -367,6 +368,7 @@ const listen = (a) => { a.addEventListener("play", radio.back); a.addEventListen
 const albums = Object.entries(ALBUMS).map(([id, a]) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<img src="${COVERS + a.cover}" width="720" height="720" alt=""><span>${esc(a.title)}</span> <small>${a.year}</small>`; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => pick(a)); a.g = b; a.id = id; $("#albums").appendChild(b); return a; });
 function pick(a) { toAlbum(a); if (cur !== a && !(cur && audio && !audio.paused && cur.album === a.id)) choose(a); }
 function choose(t, travel) {
+  open();
   if (cur === t) { if (t.audio) audio.paused ? audio.play() : audio.pause(); return; }
   drop(); cur = t; body.classList.add("chosen"); line.hidden = false; t.g.setAttribute("aria-pressed", "true");
   if (albums.includes(t)) {
@@ -388,8 +390,8 @@ const more = document.querySelectorAll("details"), shut = (t) => more.forEach((m
 $("#home")?.addEventListener("click", () => { drop(); stop(); glide({ ...first }); body.classList.remove("moved"); });
 
 /* ── the small map: the path, where one is, a ring for each track; its name comes only once one has been there ── */
-const chart = $("#way"), pencil = chart.getContext("2d"), CROP = [540, 440, 850, 720]; let sheet_ = null, at_ = null;          // grey beside the coloured land, coloured beside the grey one
-Promise.all(["small-grey.jpg", "small.jpg?v=2"].map((n) => picture(BASE + n))).then((i) => { sheet_ = i; due = true; }, () => { chart.hidden = true; });
+const chart = $("#way"), pencil = chart.getContext("2d"), CROP = [320, 320, 1080, 915]; let sheet_ = null, at_ = null;          // grey beside the coloured land, coloured beside the grey one
+Promise.all(["small-grey.jpg?v=2", "small.jpg?v=3"].map((n) => picture(BASE + n))).then((i) => { sheet_ = i; due = true; }, () => { chart.hidden = true; });
 function small() {
   if (!sheet_) return; const q = Math.min(3, devicePixelRatio), w = Math.round(chart.clientWidth * q), h = Math.round(chart.clientHeight * q); if (!w) return; if (chart.width !== w || chart.height !== h) { chart.width = w; chart.height = h; }
   const c = pencil, k = w / CROP[2], X = (x) => (x - CROP[0]) * k, Y = (z) => (z - CROP[1]) * k, u = phone ? .72 * q : q; c.drawImage(sheet_[0], 0, 0, w, h); if (grey) { c.globalAlpha = U.uGrey.value; c.drawImage(sheet_[1], 0, 0, w, h); c.globalAlpha = 1; } c.fillStyle = "rgba(11,10,20,.34)"; c.fillRect(0, 0, w, h);
@@ -403,20 +405,23 @@ function small() {
   chart.addEventListener("click", (e) => { const { x, z, t } = under(e); if (t) return toTrack(t); stop(); leave(); glide({ x, z, d: Math.min(view.d, CLOSE), lean: view.lean < .2 ? LEAN : view.lean }); }); }
 
 /* ── flat or in the round; in colour or not ── */
-const kinds = document.querySelectorAll("#kind button"), kind = (n) => { wanted = n; kinds.forEach((b) => b.setAttribute("aria-pressed", String(+b.value === n))); due = true; }; kinds.forEach((b) => b.addEventListener("click", () => { trip = null; kind(+b.value); }));
-const shade = $("#shade"), BLEND = .82; let grey = 0, greyer = 0;                 // the shading alone, black and white, or under the colours of the heights
-shade.addEventListener("click", () => { greyer = greyer ? 0 : 1; shade.textContent = greyer ? "Colours" : "Hillshade"; due = true; });
-const wash = (dt) => { grey = clamp(grey + Math.sign(greyer - grey) * (calm ? 1 : dt / 1100), 0, 1); const g = grey * grey * (3 - 2 * grey); U.uGrey.value = g; U.uSides.value = lerp(BLEND, 1, g); due = true; };
+const shade = $("#shade"), BLEND = .82; let grey = phone ? 0 : 1, greyer = grey;                 // the shading alone, black and white, or under the colours of the heights: the first in the round, the second on the flat map
+const tone = (n) => { greyer = n; shade.textContent = n ? "Colours" : "Hillshade"; due = true; };
+const kinds = document.querySelectorAll("#kind button"), kind = (n) => { wanted = n; kinds.forEach((b) => b.setAttribute("aria-pressed", String(+b.value === n))); tone(n); }; kinds.forEach((b) => b.addEventListener("click", () => { trip = null; open(); if (wanted !== +b.value) kind(+b.value); }));
+shade.addEventListener("click", () => tone(greyer ? 0 : 1));
+const wash = (dt) => { grey = clamp(grey + Math.sign(greyer - grey) * (calm ? 1 : dt / 1100), 0, 1); const g = grey * grey * (3 - 2 * grey); U.uGrey.value = g; U.uSides.value = lerp(BLEND, 1, g); due = true; }; tone(greyer); wash(0);
 
 /* ── drawing: the land when something has moved, the water all the time ── */
 function fit() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; renderer.setSize(w, h); renderer.getDrawingBufferSize(U.uRes.value); sheet.setSize(U.uRes.value.x, U.uRes.value.y); const a = $("#albums").getBoundingClientRect(), m = $("nav").getBoundingClientRect(); const o = $("#way").getBoundingClientRect(); keep = { x: a.right + 6, y: a.top - 6, m: m.left - 10, v: o.left - 8, w: o.top - 8 }; if (first) look(); due = true; }
+/* where one may begin, all low over the ground: on the plain by the path, by the long lake in the north, before the dark hill, among the hills of the path, far off in the east */
+const STARTS = [[721.72, 860.3, 55, -.3312, 1.101], [591.61, 290.09, 227.08, 2.4565, 1.3467], [927.16, 239.43, 208.91, 1.7725, 1.1217], [840.69, 405.22, 210.06, 2.2883, 1.3464], [1370.57, 215.19, 159.47, 2.4165, 1.2494]];
 let last = 0, before = 0;
 function run(now) {
   requestAnimationFrame(run); const dt = Math.min(50, now - (before || now)); before = now;
   if (trip) { trip.t = Math.min(1, trip.t + dt / trip.ms); const q = trip.t, e = q * q * q * (q * (q * 6 - 15) + 10), a = trip.from, b = trip.to; view.x = lerp(a.x, b.x, e); view.z = lerp(a.z, b.z, e); view.turn = lerp(a.turn, b.turn, e); view.lean = lerp(a.lean, b.lean, e); view.d = Math.exp(lerp(Math.log(a.d), Math.log(b.d), e) + trip.hump * Math.sin(Math.PI * e)); look(); due = true; if (q === 1) { view.turn = wrap(view.turn); trip = null; } }
   if (speed) { const f = Math.exp(-dt / 280), c = [innerWidth / 2, innerHeight / 2]; shift(c[0], c[1], c[0] + speed[0] * dt, c[1] + speed[1] * dt); speed = speed.map((n) => n * f); if (Math.hypot(...speed) < .012) speed = null; }
   if (goal) { const q = Math.log(clamp(goal.d, near, widest()) / view.d); if (Math.abs(q) < .003) goal = null; else zoom(Math.exp(q * (1 - Math.exp(-dt / 120))), goal.x, goal.y); if (!phone && !cur && !back && view.d > far.d * .97) body.classList.remove("moved"); }
-  unpack(); if (grey !== greyer) wash(dt);
+  unpack(); if (grey !== greyer) wash(dt); if (open_ && lit < 1) { lit = calm ? 1 : Math.min(1, lit + dt / 1600); due = true; }
   if (way !== wanted) { way = clamp(way + Math.sign(wanted - way) * (calm ? 1 : dt / 1800), 0, 1); relief = way * way * (3 - 2 * way); if (!wanted) view.turn *= relief; look(); due = true; }
   if (due) { due = false; beat(); small(); shine(); if (cover(now) || waiting) due = true; renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(ground, camera); renderer.setRenderTarget(null); placeNames(); last = 0; }
   if (now - last > (calm ? 1e9 : 32) || !last) { U.uTime.value = calm ? 20 : now / 1000; tide(); renderer.render(scene, camera); last = now; }
@@ -428,8 +433,10 @@ Promise.all([picture(BASE + (phone ? "height-s.png" : "height.png")), face]).the
   const h = new THREE.DataTexture(H, NX, NZ, THREE.RedFormat, THREE.FloatType); h.needsUpdate = true; const q = new THREE.DataTexture(wet, NX, NZ, THREE.RedFormat, THREE.UnsignedByteType); q.minFilter = q.magFilter = THREE.LinearFilter; q.unpackAlignment = 1; q.needsUpdate = true; U.uH.value = h; U.uWet.value = q; U.uN.value.set(NX, NZ);
   water(); lay(); kindle(); fit(); albums.forEach((a) => letter(a, true)); TRACKS.forEach((t) => letter(t, false));
   first = phone ? { x: 820, z: 760, d: Math.min(most(), 1960) } : { x: W / 2, z: 760, d: most() }; Object.assign(view, first); look(); far = { x: view.x, z: view.z, d: view.d };
-  { const p = calmMile(16, 8); first = phone ? { x: p[0], z: p[1], d: CLOSE, turn: 0, lean: 0 } : { x: 721.72, z: 860.3, d: 55, turn: -.3312, lean: 1.101 }; Object.assign(view, first); look(); }          // one begins on the plain by the path, under the hills; the look is level, so that the beam stands upright
+  { const p = calmMile(16, 8); let n = Math.floor(Math.random() * STARTS.length); try { if (n === history.state?.start) n = (n + 1 + Math.floor(Math.random() * (STARTS.length - 1))) % STARTS.length; history.replaceState({ start: n }, ""); } catch {}          // never the same twice in a row
+    if (location.search.includes("probe")) n = +(location.search.match(/start=(\d)/)?.[1] ?? 0);
+    const [x, z, d, turn, lean] = STARTS[n]; first = phone ? { x: p[0], z: p[1], d: CLOSE, turn: 0, lean: 0 } : { x, z, d, turn, lean }; Object.assign(view, first); look(); }
   addEventListener("resize", fit); requestAnimationFrame(run); setTimeout(() => body.classList.add("ready"), 60);
   const word = decodeURIComponent(location.hash.slice(1)).toLowerCase(), slug = (s) => s.toLowerCase().replace(/[^a-zà-ÿ]+/g, "-"), wish = TRACKS.find((t) => slug(t.title) === word); if (wish) choose(wish, true);
 }).catch((e) => { console.error(e); $("#fail").hidden = false; });
-if (location.search.includes("probe")) window.probe = { radio, turn, get eye() { return camera.position.toArray(); }, get low() { return low; }, skyline, kind, stop, toTrack, get relief() { return relief; }, landed, view, look, glide, get trip() { return trip; }, tiles, get due() { return due; }, set due(v) { due = v; }, get shown() { return shown; }, get waiting() { return waiting; }, choose, TRACKS, ALBUMS, pick };
+if (location.search.includes("probe")) window.probe = { radio, open, turn, get eye() { return camera.position.toArray(); }, get low() { return low; }, skyline, kind, stop, toTrack, get relief() { return relief; }, landed, view, look, glide, get trip() { return trip; }, tiles, get due() { return due; }, set due(v) { due = v; }, get shown() { return shown; }, get waiting() { return waiting; }, choose, TRACKS, ALBUMS, pick };

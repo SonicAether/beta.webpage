@@ -19,7 +19,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #land canvas { display: block; }
 #land, #names { opacity: 0; transition: opacity 1.6s ease; }
 .ready #land, .ready #names { opacity: 1; }
-.shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(11,10,20,.9) 0, rgba(11,10,20,.55) 70px, rgba(11,10,20,0) 210px); }
+.shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(11,10,20,.9) 0, rgba(11,10,20,.55) min(70px, 7.5vh), rgba(11,10,20,0) min(210px, 21vh)); }
 
 footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(0deg, rgba(11,10,20,.8) 0, rgba(11,10,20,.5) 80px, rgba(11,10,20,0)); opacity: 0; transition: opacity .9s; }
 .chosen footer::before { opacity: 1; }
@@ -81,7 +81,8 @@ summary { display: block; list-style: none; } summary::-webkit-details-marker { 
 .more p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin: 0; line-height: 26px; }
 .more a { padding: 0; color: var(--ink); } .more a:hover { color: var(--accent); }
 #kind, .walk { display: flex; gap: 10px; } .walk { gap: 20px; } #kind button, .walk button, #shade { padding: 6px 0; pointer-events: auto; color: var(--dim); } #kind button:hover, #kind button[aria-pressed="true"], .walk button:hover, #shade:hover, .walk button[aria-pressed="true"] { color: var(--ink); } #kind button[aria-pressed="true"], .walk button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-#way { position: absolute; right: 0; bottom: 44px; width: 184px; height: 156px; cursor: pointer; pointer-events: auto; transition: opacity 1.2s ease; outline: 1px solid rgba(242, 243, 244, .14); }
+#way { position: absolute; right: 0; bottom: 44px; width: 210px; height: 178px; cursor: pointer; pointer-events: auto; transition: opacity 1.2s ease; outline: 1px solid rgba(242, 243, 244, .14); }
+#albums, #way { transition: opacity 1.4s ease, visibility 1.4s; } body:not(.open) #albums, body:not(.open) #way { opacity: 0; visibility: hidden; }          /* there from the first click on the land */
 .more { z-index: 2; }
 #land.air canvas { cursor: move; } #land.beam canvas { cursor: pointer; }
 .shade::before { content: ""; position: absolute; inset: 0 0 auto; height: 170px; background: linear-gradient(180deg, rgba(11,10,20,.82) 0, rgba(11,10,20,.55) 60px, rgba(11,10,20,0)); transition: opacity 1.4s ease; } .bright .shade::before { opacity: 0; }
@@ -105,7 +106,7 @@ summary { display: block; list-style: none; } summary::-webkit-details-marker { 
   #line { margin-bottom: 8px; }
   footer::before { height: 360px; background: linear-gradient(0deg, rgba(11,10,20,.92) 0, rgba(11,10,20,.8) 200px, rgba(11,10,20,0) 320px); }
   footer { font-stretch: 80%; } #line { font-size: 10.5px; letter-spacing: 0; } #albums { gap: 10px; font-size: 10.5px; letter-spacing: 0; } #albums button { width: 132px; padding: 0 0 4px; } #albums img { width: 88px; margin-bottom: 7px; }
-  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary, .walk button, #shade { padding: 11px 0; } .rest { gap: 0 11px; position: relative; } .walk { gap: 11px; } details { position: static; } #way { width: 86px; height: 73px; bottom: 82px; } .more { background: rgba(11, 10, 20, .98); left: 0; right: auto; bottom: calc(100% + 6px); } .more p { line-height: 34px; } .more a { padding: 0; }
+  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary, .walk button, #shade { padding: 11px 0; } .rest { gap: 0 11px; position: relative; } .walk { gap: 11px; } details { position: static; } #way { width: 98px; height: 83px; bottom: 82px; } .more { background: rgba(11, 10, 20, .98); left: 0; right: auto; bottom: calc(100% + 6px); } .more p { line-height: 34px; } .more a { padding: 0; }
   #line a, #line button { padding: 6px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
