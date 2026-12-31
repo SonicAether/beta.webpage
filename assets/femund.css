@@ -1,6 +1,6 @@
 /* Aron Stadler: a map, and the names on it. The artist and the tracks are lettered like title and map of the start page, the mono face is for all else. */
 :root {
-  --void: #070a0d; --ink: #f2f3f4; --dim: #a7abaf; --accent: #8fcbf5;
+  --void: #0b0a14; --ink: #f2f3f4; --dim: #a7abaf; --accent: #8fcbf5;
   --f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --f-text: "Newsreader", "Iowan Old Style", Georgia, serif;
   --f-map: "Old Standard TT", "Newsreader", Georgia, serif;
@@ -19,16 +19,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #land canvas { display: block; }
 #land, #names { opacity: 0; transition: opacity 1.6s ease; }
 .ready #land, .ready #names { opacity: 1; }
-.shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,10,13,.86) 0, rgba(7,10,13,.6) 90px, rgba(7,10,13,0) 240px), linear-gradient(0deg, rgba(7,10,13,.92) 0, rgba(7,10,13,.6) 50px, rgba(7,10,13,0) 150px), linear-gradient(90deg, rgba(7,10,13,.6) 0, rgba(7,10,13,.4) 80px, rgba(7,10,13,0) 210px); }
+.shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(11,10,20,.9) 0, rgba(11,10,20,.55) 70px, rgba(11,10,20,0) 210px); }
 
-footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(0deg, rgba(7,10,13,.8) 0, rgba(7,10,13,.5) 80px, rgba(7,10,13,0)); opacity: 0; transition: opacity .9s; }
+footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(0deg, rgba(11,10,20,.8) 0, rgba(11,10,20,.5) 80px, rgba(11,10,20,0)); opacity: 0; transition: opacity .9s; }
 .chosen footer::before { opacity: 1; }
 
 #names { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
-.name { cursor: pointer; outline: none; transition: opacity .9s ease; }
-.name text { font-family: var(--f-map); font-style: italic; fill: #d8edfb; stroke: rgba(7, 8, 8, .8); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; user-select: none; -webkit-user-select: none; transition: fill .3s; }
+.name { touch-action: none; cursor: pointer; outline: none; transition: opacity .9s ease; }
+.name text { font-family: var(--f-map); font-style: italic; fill: #f1f4ff; stroke: rgba(11, 10, 30, .88); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; user-select: none; -webkit-user-select: none; transition: fill .3s, opacity .35s; }
+.name.water text { fill: #17163c; stroke: rgba(214, 226, 226, .4); stroke-width: 2.5px; }
+.name.sky text { fill: #1b1836; stroke: rgba(219, 229, 204, .55); stroke-width: 3px; } .name.sky:hover text, .name.sky:focus-visible text, .name.sky.on text { fill: #0b0a14; stroke: rgba(236, 242, 226, .9); }
+.name.region text { stroke-width: 4px; }
 .name path { fill: none; stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
-.name:hover text, .name:focus-visible text, .name.on text { fill: var(--accent); }
+.name:hover text, .name:focus-visible text, .name.on text { fill: #fff; stroke: rgba(11, 10, 20, .95); }
 .chosen .name { opacity: .4; }
 .chosen .name:hover, .chosen .name:focus-visible { opacity: .85; }
 .chosen .name.on { opacity: 1; }
@@ -40,8 +43,15 @@ nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap
 nav a { font-family: var(--f-mono); color: var(--dim); text-decoration: none; font-size: 10px; letter-spacing: .18em; }
 nav a:hover, nav a[aria-current] { color: var(--ink); }
 
+.brand a, nav a { transition: color 1s; } .bright .brand a, .bright nav a { text-shadow: 0 0 7px rgba(219,229,204,.75), 0 0 2px rgba(219,229,204,.6); } .bright .brand a { color: #1b1836; } .bright nav a { color: #4a4766; } .bright nav a:hover, .bright nav a[aria-current] { color: #14112c; }
+
 /* the title of the sheet */
 h1 { position: fixed; left: calc(var(--l) - 10px); top: 92px; margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 300; letter-spacing: -.015em; font-size: min(10.2vh, 7vw); line-height: 1; white-space: nowrap; pointer-events: none; }
+
+.shade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,10,20,.88) 0, rgba(11,10,20,.74) 70px, rgba(11,10,20,.3) 150px, rgba(11,10,20,0) 250px); transition: opacity 1.2s ease; }
+.moved .shade::after { opacity: 0; }
+.moved h1 { opacity: 0; } h1 { transition: opacity 1.2s ease; }
+#land canvas { cursor: grab; } .drag #land canvas { cursor: grabbing; }
 
 /* the legend */
 footer { font-stretch: 87.5%; }
@@ -60,15 +70,24 @@ footer a, footer button, footer input { pointer-events: auto; }
 #albums span { white-space: nowrap; }
 #albums small { display: block; font-size: inherit; color: var(--dim); }
 #albums button:hover span, #albums button[aria-pressed="true"] span { color: var(--accent); }
-.album #albums button[aria-pressed="false"]:not(:hover) { opacity: .45; }
+#albums img, #albums span { transition: filter .6s, opacity .6s; }
+.album #albums button[aria-pressed="false"]:not(:hover) img { filter: brightness(.5); } .album #albums button[aria-pressed="false"]:not(:hover) span { opacity: .6; }
 .rest { justify-content: flex-end; }
 .rest a, summary { padding: 6px 0; text-decoration: none; cursor: pointer; pointer-events: auto; }
 .rest a:hover, summary:hover, details[open] summary { color: var(--ink); }
 details { position: relative; }
 summary { display: block; list-style: none; } summary::-webkit-details-marker { display: none; }
-.more { position: absolute; right: -14px; bottom: calc(100% + 8px); width: max-content; max-width: calc(100vw - 44px); padding: 12px 16px; background: rgba(7, 8, 8, .94); }
+.more { position: absolute; right: -14px; bottom: calc(100% + 8px); width: max-content; max-width: min(440px, calc(100vw - 44px)); padding: 12px 16px; background: rgba(11, 10, 20, .94); }
 .more p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin: 0; line-height: 26px; }
 .more a { padding: 0; color: var(--ink); } .more a:hover { color: var(--accent); }
+#kind, .walk { display: flex; gap: 10px; } .walk { gap: 20px; } #kind button, .walk button, #shade { padding: 6px 0; pointer-events: auto; color: var(--dim); } #kind button:hover, #kind button[aria-pressed="true"], .walk button:hover, #shade:hover, .walk button[aria-pressed="true"] { color: var(--ink); } #kind button[aria-pressed="true"], .walk button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+#way { position: absolute; right: 0; bottom: 44px; width: 184px; height: 156px; cursor: pointer; pointer-events: auto; transition: opacity 1.2s ease; outline: 1px solid rgba(242, 243, 244, .14); }
+.more { z-index: 2; }
+#land.air canvas { cursor: move; } #land.beam canvas { cursor: pointer; }
+.shade::before { content: ""; position: absolute; inset: 0 0 auto; height: 170px; background: linear-gradient(180deg, rgba(11,10,20,.82) 0, rgba(11,10,20,.55) 60px, rgba(11,10,20,0)); transition: opacity 1.4s ease; } .bright .shade::before { opacity: 0; }
+.bright .shade::after { mask-image: linear-gradient(180deg, transparent calc(var(--sky) + 6px), #000 calc(var(--sky) + 170px)); -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--sky) + 6px), #000 calc(var(--sky) + 170px)); }
+.bright h1 { color: transparent; background: linear-gradient(0deg, #1b1836 calc(var(--sky) - 92px + 2.4vh), var(--ink) calc(var(--sky) - 92px + 5.4vh)); -webkit-background-clip: text; background-clip: text; }
+.flat #kind { display: none; }
 #seek { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 14px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(var(--ink), var(--ink)) left bottom / var(--p, 0%) 1px no-repeat; cursor: pointer; }
 #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: transparent; }
 #seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: transparent; }
@@ -79,12 +98,14 @@ summary { display: block; list-style: none; } summary::-webkit-details-marker { 
   .roam h1, .roam .rest, .roam #albums { opacity: 0; } .roam .rest *, .roam #albums * { pointer-events: none; } .roam .shade { opacity: .45; }
   footer { grid-template-columns: 1fr; gap: 0; } #line, #albums, .rest { grid-area: auto; }
   nav ul { gap: 4px 12px; max-width: 58vw; }
+  .shade::after { display: none; }
   h1 { writing-mode: horizontal-tb; transform: none; left: calc(var(--l) - 2px); top: 118px; font-size: 40px; }
-  .shade { background: linear-gradient(180deg, rgba(7,10,13,.92) 0, rgba(7,10,13,.72) 110px, rgba(7,10,13,0) 220px), linear-gradient(0deg, rgba(7,10,13,.94) 0, rgba(7,10,13,.7) 70px, rgba(7,10,13,0) 170px); }
+  .shade::before { height: 220px; background: linear-gradient(180deg, rgba(11,10,20,.92) 0, rgba(11,10,20,.72) 110px, rgba(11,10,20,0)); }
+  .shade { background: linear-gradient(0deg, rgba(11,10,20,.94) 0, rgba(11,10,20,.7) 70px, rgba(11,10,20,0) 170px); }
   #line { margin-bottom: 8px; }
-  footer::before { height: 360px; background: linear-gradient(0deg, rgba(7,10,13,.92) 0, rgba(7,10,13,.8) 200px, rgba(7,10,13,0) 320px); }
+  footer::before { height: 360px; background: linear-gradient(0deg, rgba(11,10,20,.92) 0, rgba(11,10,20,.8) 200px, rgba(11,10,20,0) 320px); }
   footer { font-stretch: 80%; } #line { font-size: 10.5px; letter-spacing: 0; } #albums { gap: 10px; font-size: 10.5px; letter-spacing: 0; } #albums button { width: 132px; padding: 0 0 4px; } #albums img { width: 88px; margin-bottom: 7px; }
-  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary { padding: 11px 0; } .more { background: rgba(7, 8, 8, .98); left: -8px; right: auto; bottom: calc(100% + 6px); } .more p { line-height: 34px; } .more a { padding: 0; }
+  .rest { justify-content: flex-start; font-size: 10.5px; letter-spacing: 0; } .rest a, summary, .walk button, #shade { padding: 11px 0; } .rest { gap: 0 11px; position: relative; } .walk { gap: 11px; } details { position: static; } #way { width: 86px; height: 73px; bottom: 82px; } .more { background: rgba(11, 10, 20, .98); left: 0; right: auto; bottom: calc(100% + 6px); } .more p { line-height: 34px; } .more a { padding: 0; }
   #line a, #line button { padding: 6px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,4 +1,4 @@
-/* The water of Sound For Film, moving as on the Aron Stadler page (assets/land.js): sparse returns that drift a short way
+/* The water of Sound For Film, moving as on the Aron Stadler page (its first map): sparse returns that drift a short way
    along a slowly bending current, some of them glinting. The island stays a picture; film-sea-mask.png says where water is.
    Without WebGL, or before this has loaded, the picture alone is shown. */
 (() => {

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Aron Stadler</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Aron Stadler: experimental ambient and noise. An imaginary land whose places are named after the tracks.">
+<meta name="description" content="Aron Stadler: experimental ambient and noise. A wide land from laser scans, with a beam of light where each track lies.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sonic Aether">
 <meta property="og:title" content="Aron Stadler">
-<meta property="og:description" content="Aron Stadler: experimental ambient and noise. An imaginary land whose places are named after the tracks.">
+<meta property="og:description" content="Aron Stadler: experimental ambient and noise. A wide land from laser scans, with a beam of light where each track lies.">
 <meta property="og:url" content="https://sonicaether.com/aronstadler.html">
-<meta property="og:image" content="https://sonicaether.com/assets/share/aronstadler.jpg?v=202612292">
+<meta property="og:image" content="https://sonicaether.com/assets/share/aronstadler.jpg?v=20261231">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,200..500&family=Old+Standard+TT:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,200;1,6..72,300;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/land.css?v=202612292336">
+<link rel="stylesheet" href="assets/femund.css?v=202612311417">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -29,8 +29,9 @@
 </head>
 <body>
 <div id="land" aria-hidden="true"></div>
-<div class="shade" aria-hidden="true"></div>
 <svg id="names" role="group" aria-label="Tracks"></svg>
+<div class="shade" aria-hidden="true"></div>
+<h1>Aron Stadler</h1>
 
 <header>
   <div class="brand"><a href="./">SONIC AETHER</a></div>
@@ -44,19 +45,26 @@
     </nav>
 </header>
 
-<h1>Aron Stadler</h1>
-
 <footer>
   <div id="line" role="status" hidden></div>
   <div id="albums"></div>
+  <canvas id="way" width="1" height="1" aria-hidden="true"></canvas>
   <div class="rest">
+    <div class="walk"><button type="button" id="all" aria-pressed="false">All tracks</button><button type="button" id="radio" aria-pressed="false">Radio</button></div>
+    <div id="kind" role="group" aria-label="View"><button type="button" value="0" aria-pressed="false">2D</button><button type="button" value="1" aria-pressed="true">3D</button></div>
+    <button type="button" id="shade">Hillshade</button>
     <details>
       <summary>Links</summary>
       <div class="more">
         <p><a href="https://midirarecords.com/release/md-125-aron-stadler-rivers-of-frequency/" target="_blank" rel="noopener noreferrer">Midira</a> <a href="https://aronstadler.bandcamp.com/" target="_blank" rel="noopener noreferrer">Bandcamp</a> <a href="https://music.apple.com/de/album/rivers-of-frequency/1710731325" target="_blank" rel="noopener noreferrer">Apple Music</a></p>
         <p><span>Moving image</span> <a href="https://www.youtube.com/watch?v=Is61Fw3eyeU" target="_blank" rel="noopener noreferrer" aria-label="Video 1">I</a> <a href="https://www.youtube.com/watch?v=yO79E6lUVYE" target="_blank" rel="noopener noreferrer" aria-label="Video 2">II</a> <a href="https://www.youtube.com/watch?v=KXtL9ygCUY8" target="_blank" rel="noopener noreferrer" aria-label="Video 3">III</a> <a href="https://www.youtube.com/watch?v=DPgM4UV4IVs" target="_blank" rel="noopener noreferrer" aria-label="Video 4">IV</a></p>
-        <p><span>Relief after laser scans by <a href="https://minkarta.lantmateriet.se" target="_blank" rel="noopener noreferrer">Lantmäteriet</a></span></p>
         <p>© 2026 Daniel Aron de Jong</p>
+      </div>
+    </details>
+    <details>
+      <summary>Map data</summary>
+      <div class="more">
+        <p><span>Femundsmarka and Rogen, after laser scans, the path after the map: <a href="https://hoydedata.no" target="_blank" rel="noopener noreferrer">©Kartverket</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), <a href="https://www.lantmateriet.se/" target="_blank" rel="noopener noreferrer">Lantmäteriet</a>, via <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">Mapterhorn</a></span></p>
       </div>
     </details>
     <a href="privacy.html">Privacy</a>
@@ -67,6 +75,6 @@
 <script>
 addEventListener("error", (e) => { if (!document.body.classList.contains("ready") && (!e.target || e.target === window || e.target.id === "land-js")) document.getElementById("fail").hidden = false; }, true);
 </script>
-<script type="module" id="land-js" src="assets/land.js?v=202612292336"></script>
+<script type="module" id="land-js" src="assets/femund.js?v=202612311417"></script>
 </body>
 </html>

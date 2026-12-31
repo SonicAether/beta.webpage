@@ -21,12 +21,12 @@ for name in ("assets/start/tiles.js", "assets/start-map.js"):
 open(f, "w").write(s)
 # the land of the Aron Stadler page
 f = "aronstadler.html"; s = open(f).read()
-for name in ("assets/land.css", "assets/land.js"):
+for name in ("assets/femund.css", "assets/femund.js"):
     s, n = re.subn(re.escape(name) + r'(\?v=[0-9]+)?"', f'{name}?v={v}"', s)
     assert n == 1, name
 open(f, "w").write(s)
-f = "assets/land.js"; s = open(f).read()
-s, n = re.subn(r'from "\./land-data\.js(\?v=[0-9]+)?"', f'from "./land-data.js?v={v}"', s)
+f = "assets/femund.js"; s = open(f).read()
+s, n = re.subn(r'from "\./femund-data\.js(\?v=[0-9]+)?"', f'from "./femund-data.js?v={v}"', s)
 assert n == 1
 open(f, "w").write(s)
 print(v)

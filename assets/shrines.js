@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SHRINES } from "./shrines-data.js?v=202612292336";
+import { SHRINES } from "./shrines-data.js?v=202612311417";
 import { ALBUM } from "./album-data.js?v=202612281924";
 
 /* ───────────── constants ───────────── */
