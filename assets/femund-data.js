@@ -9,7 +9,7 @@ export const ALBUMS = {
 };
 const bc = (slug) => "https://aronstadler.bandcamp.com/track/" + slug;
 export const RADIO = "assets/audio/aron-stadler/radio.mp3";          // a drone, 76 s and a fade of 20 s
-const mp3 = (name) => `assets/audio/aron-stadler/${name}.mp3`;       // 320 kb/s, from the masters
+const mp3 = (name) => `assets/audio/aron-stadler/${name}.mp3?v=256`;       // 256 kb/s, from the masters
 export const TRACKS = [
   { album: "rivers", title: "Rivers of Frequency", dur: "18:55", at: [[1119, 484], [1184, 492], [1246, 514], [1302, 547], [1346, 592]], spotify: "41QmvOBLrjVWXSHeEb2YhH", bandcamp: bc("rivers-of-frequency"), audio: mp3("rivers-of-frequency") },
   { album: "rivers", title: "Maritime", dur: "6:32", at: [[1154, 592], [1199, 612], [1234, 650], [1264, 692]], spotify: "6Kb9zRmdOaFk3O03Eix017", bandcamp: bc("maritime"), audio: mp3("maritime") },

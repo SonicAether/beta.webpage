@@ -5,7 +5,7 @@
    A path leads past the tracks of one album, along ways that are really there; one begins beside it, close to the ground.
    Drag to shift, scroll to come closer (the view sinks towards the land). Drag the sky, or drag with the right button, to turn all the way round and to look up and down. */
 import * as THREE from "three";
-import { ALBUMS, TRACKS, TRAIL, RADIO } from "./femund-data.js?v=202612311417";
+import { ALBUMS, TRACKS, TRAIL, RADIO } from "./femund-data.js?v=202612311432";
 
 const picture = (url) => { const i = new Image(); i.decoding = "async"; i.crossOrigin = "anonymous"; i.src = url; return i.decode().then(() => i); };
 const $ = (s) => document.querySelector(s), body = document.body, { clamp, lerp, smoothstep } = THREE.MathUtils;
@@ -388,11 +388,11 @@ const more = document.querySelectorAll("details"), shut = (t) => more.forEach((m
 $("#home")?.addEventListener("click", () => { drop(); stop(); glide({ ...first }); body.classList.remove("moved"); });
 
 /* ── the small map: the path, where one is, a ring for each track; its name comes only once one has been there ── */
-const chart = $("#way"), pencil = chart.getContext("2d"), CROP = [540, 440, 850, 720]; let sheet_ = null, at_ = null;
-picture(BASE + "small.jpg").then((i) => { sheet_ = i; due = true; }, () => { chart.hidden = true; });
+const chart = $("#way"), pencil = chart.getContext("2d"), CROP = [540, 440, 850, 720]; let sheet_ = null, at_ = null;          // grey beside the coloured land, coloured beside the grey one
+Promise.all(["small-grey.jpg", "small.jpg?v=2"].map((n) => picture(BASE + n))).then((i) => { sheet_ = i; due = true; }, () => { chart.hidden = true; });
 function small() {
   if (!sheet_) return; const q = Math.min(3, devicePixelRatio), w = Math.round(chart.clientWidth * q), h = Math.round(chart.clientHeight * q); if (!w) return; if (chart.width !== w || chart.height !== h) { chart.width = w; chart.height = h; }
-  const c = pencil, k = w / CROP[2], X = (x) => (x - CROP[0]) * k, Y = (z) => (z - CROP[1]) * k, u = phone ? .72 * q : q; c.drawImage(sheet_, 0, 0, w, h); c.fillStyle = "rgba(11,10,20,.34)"; c.fillRect(0, 0, w, h);
+  const c = pencil, k = w / CROP[2], X = (x) => (x - CROP[0]) * k, Y = (z) => (z - CROP[1]) * k, u = phone ? .72 * q : q; c.drawImage(sheet_[0], 0, 0, w, h); if (grey) { c.globalAlpha = U.uGrey.value; c.drawImage(sheet_[1], 0, 0, w, h); c.globalAlpha = 1; } c.fillStyle = "rgba(11,10,20,.34)"; c.fillRect(0, 0, w, h);
   c.lineJoin = c.lineCap = "round"; c.beginPath(); for (let i = 0; i < SPOTS.length; i += 3) c.lineTo(X(SPOTS[i][0]), Y(SPOTS[i][1])); c.strokeStyle = "rgba(11,10,20,.6)"; c.lineWidth = 3 * u; c.stroke(); c.strokeStyle = "rgba(252,247,230,.9)"; c.lineWidth = 1.1 * u; c.stroke();
   for (const t of TRACKS) { const [x, z] = spot(t), on = t.g?.classList.contains("on"); c.beginPath(); c.arc(X(x), Y(z), (on ? 4.2 : 3) * u, 0, 7); c.fillStyle = t.seen || on ? "#fcf7e6" : "#0f0d1c"; c.fill(); c.strokeStyle = "#fcf7e6"; c.lineWidth = 1.1 * u; c.stroke(); }
   const x = clamp(X(lerp(view.x, spot_.x, low)), 5 * u, w - 5 * u), y = clamp(Y(lerp(view.z, spot_.z, low)), 5 * u, h - 5 * u), r = 24 * u, up = -Math.PI / 2 - view.turn, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(143,203,245,.95)"); g.addColorStop(1, "rgba(143,203,245,0)");
